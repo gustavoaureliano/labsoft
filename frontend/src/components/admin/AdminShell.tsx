@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { WorkspaceShell } from "@/components/layout/WorkspaceShell";
+import { roleHome } from "@/data/demoAccount";
 
 type AdminPage = "overview" | "moderation";
 
@@ -15,10 +16,10 @@ export function AdminShell({
   return (
     <WorkspaceShell
       footer="Ambiente administrativo"
-      homeHref="/admin"
+      homeHref={roleHome.admin}
       navigation={[
         { href: "/admin", icon: "home", label: "Visão geral", selected: activePage === "overview" },
-        { href: "/admin/moderacao", icon: "help", label: "Moderação", selected: activePage === "moderation" },
+        { href: roleHome.admin, icon: "help", label: "Moderação", selected: activePage === "moderation" },
       ]}
       role="admin"
       header={{ type: "title", title: topbarTitle }}

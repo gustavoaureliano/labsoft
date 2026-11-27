@@ -7,7 +7,7 @@ export type DemoRole = "student" | "teacher" | "admin";
 export const roleHome: Record<DemoRole, string> = {
   student: "/",
   teacher: "/professor/cursos",
-  admin: "/admin",
+  admin: "/admin/moderacao",
 };
 
 export function parseDemoRole(value?: string): DemoRole | null {

@@ -52,11 +52,11 @@ test("professor e admin recebem seus próprios menus e destinos", async () => {
 
   await withBrowser(async (driver) => {
     await driver.get(baseUrl);
-    await driver.wait(until.urlIs(`${baseUrl}/admin`), 10000);
-    assert.equal(await driver.findElement(By.css('header a[aria-label="Ir para a página inicial da AprovaAí"]')).getAttribute("href"), `${baseUrl}/admin`);
+    await driver.wait(until.urlIs(`${baseUrl}/admin/moderacao`), 10000);
+    assert.equal(await driver.findElement(By.css('header a[aria-label="Ir para a página inicial da AprovaAí"]')).getAttribute("href"), `${baseUrl}/admin/moderacao`);
     assert.equal((await driver.findElements(By.css('nav[aria-label="Navegação administrativa"] a[href="/admin/moderacao"]'))).length, 1);
     await driver.get(`${baseUrl}/meus-cursos`);
-    await driver.wait(until.urlIs(`${baseUrl}/admin`), 10000);
+    await driver.wait(until.urlIs(`${baseUrl}/admin/moderacao`), 10000);
     await driver.findElement(By.css('details[aria-label="Conta de demonstração"] summary')).click();
     await driver.findElement(By.xpath('//button[normalize-space()="Sair"]')).click();
     await driver.wait(until.urlIs(`${baseUrl}/`), 10000);
@@ -82,6 +82,7 @@ test("o login demo abre a área escolhida para professor e admin", async () => {
     await driver.findElement(By.css('input[name="password"]')).sendKeys("demo");
     await driver.findElement(By.css("select")).sendKeys("Administrador");
     await driver.findElement(By.css('button[type="submit"]')).click();
-    await driver.wait(until.urlIs(`${baseUrl}/admin`), 10000);
+    await driver.wait(until.urlIs(`${baseUrl}/admin/moderacao`), 10000);
+    await driver.wait(until.elementLocated(By.xpath('//h1[normalize-space()="Moderação e qualidade"]')), 10000);
   }, null);
 });
