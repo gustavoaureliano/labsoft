@@ -1,7 +1,7 @@
 [project]
 name = "aprova-ai-payment-service"
 version = "0.1.0"
-description = "Protótipo do serviço de payment da plataforma AprovaAí"
+description = "Servico de pagamentos: checkout, pagamento e reconciliacao"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115,<1.0",

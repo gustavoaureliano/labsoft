@@ -1,0 +1,45 @@
+@startuml arquitetura-comercial
+!pragma layout smetana
+title Arquitetura individual — Pagamentos e Acesso (F11–F15)\nModelo MVC em camadas, dois serviços
+skinparam dpi 140
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam packageBackgroundColor #F1F4FA
+skinparam componentBackgroundColor #EAF4F4
+skinparam componentBorderColor #5F8F96
+
+component "View — Aplicação Web  |  demo/cenario.py (teste sem o sistema)" as VIEW #FFFFFF
+component "Mock PSP :8007\nprovedor de pagamento" as PSP #FFF3E3
+component "Mock Conteúdo :8006\nserviço de outro integrante" as CNT #FFF3E3
+
+package "Pagamentos :8004 · Backend MVC" {
+  component "Checkout\nController + Service" as CO
+  component "Pagamento\nController + Service\n+ reconciliação (2 s)" as PAY
+  database "schema payment" as DBP
+}
+
+package "Acesso :8001 · Backend MVC" {
+  component "Assinatura\nController + Service" as SUB
+  component "Verificação de acesso\nController" as ACC
+  database "schema access" as DBA
+}
+
+VIEW --> CO : REST
+VIEW --> ACC : REST
+VIEW --> SUB : REST
+VIEW --> CNT : REST
+PSP <--> PAY : cobrança /\nwebhook
+CNT --> ACC : posso entregar?
+
+CO -> PAY : chamada\ninterna
+CO --> DBP
+PAY --> DBP
+
+ACC -> SUB
+SUB --> DBA
+
+CO -[#1565C0,thickness=2]-> SUB : <color:#1565C0>**1. já tem acesso?**</color>
+PAY -[#2E7D32,thickness=2]-> SUB : <color:#2E7D32>**2. evento de pagamento**</color>
+PAY <-[#C62828,thickness=2]- SUB : <color:#C62828>**3. cobra renovação**</color>
+@enduml

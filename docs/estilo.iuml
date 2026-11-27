@@ -1,0 +1,17 @@
+' Estilo comum dos diagramas (mesma convenção do grupo: Aplicação Web / Backend MVC)
+skinparam shadowing false
+skinparam dpi 140
+skinparam defaultFontName Arial
+skinparam responseMessageBelowArrow false
+skinparam maxMessageSize 260
+skinparam sequence {
+  ArrowColor #1F5C66
+  LifeLineBorderColor #8A9BA8
+  ParticipantBackgroundColor #EAF4F4
+  ParticipantBorderColor #5F8F96
+  ActorBorderColor #1F5C66
+  BoxBackgroundColor #F1F4FA
+  BoxBorderColor #6A7A90
+  GroupBorderColor #6A7A90
+}
+hide footbox

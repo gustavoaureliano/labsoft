@@ -1,0 +1,63 @@
+@startuml modelo-dados-comercial
+!pragma layout smetana
+title Modelo (M do MVC) — dados dos serviços de Pagamentos e Acesso
+skinparam shadowing false
+skinparam dpi 140
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #FFF3E3
+skinparam classBorderColor #C98B3B
+hide circle
+hide methods
+
+package "schema payment (Serviço de Pagamentos)" {
+  class Checkout {
+    {field} id : str <<PK>>
+    {field} idempotency_key : str <<UK>>
+    {field} request_hash : str
+    {field} user_id : int
+    {field} item_id : int
+    {field} amount : int (centavos)
+    {field} method : str
+    {field} plan : one_time | monthly
+    {field} payment_id : int?
+    {field} created_at : datetime
+  }
+
+  class Payment {
+    {field} id : int <<PK>>
+    {field} idempotency_key : str <<UK>>
+    {field} request_hash : str
+    {field} user_id : int
+    {field} item_id : int
+    {field} amount : int (centavos)
+    {field} method : pix | credito | boleto
+    {field} kind : initial | renewal
+    {field} plan : one_time | monthly
+    {field} status : pending | paid | failed
+    {field} psp_charge_id : str?
+    {field} notified : bool
+    {field} created_at : datetime
+    {field} settled_at : datetime?
+  }
+}
+
+package "schema access (Serviço de Acesso)" {
+  class Subscription {
+    {field} user_id : int <<PK>>
+    {field} item_id : int <<PK>> (0 = plano completo)
+    {field} plan : one_time | monthly
+    {field} price : int (centavos)
+    {field} method : str
+    {field} status : active | past_due | cancelled
+    {field} next_billing_at : datetime?
+    {field} attempt : int
+  }
+  class ProcessedPayment {
+    {field} payment_id : int <<PK>>
+  }
+}
+
+Checkout "0..1" ..> "0..1" Payment : payment_id
+ProcessedPayment "0..1" ..> "1" Payment : evita aplicar\nduas vezes
+Subscription "0..1" <.. "0..*" Payment : atualizada por evento
+@enduml

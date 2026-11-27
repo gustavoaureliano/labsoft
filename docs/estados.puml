@@ -1,0 +1,34 @@
+@startuml estados
+!pragma layout smetana
+title Estados de Pagamento e Assinatura
+skinparam shadowing false
+skinparam dpi 140
+skinparam defaultFontName Arial
+skinparam stateBackgroundColor #EAF4F4
+skinparam stateBorderColor #5F8F96
+
+state "Pagamento" as P {
+  state "pending" as pending
+  state "paid" as paid
+  state "failed" as failed
+  [*] --> pending : open_payment
+  pending --> paid : webhook ou reconciliação
+  pending --> failed : webhook ou reconciliação
+  paid --> [*]
+  failed --> [*]
+}
+
+state "Assinatura" as S {
+  state "active" as active
+  state "past_due" as past
+  state "cancelled" as cancelled
+  [*] --> active : matrícula gratuita\nou pagamento inicial paid
+  active --> active : renovação paid\n(+30 dias)
+  active --> past : renovação failed
+  past --> active : nova tentativa paid
+  past --> past : nova tentativa failed
+  active --> cancelled : cancelamento
+  past --> cancelled : cancelamento
+  cancelled --> active : nova compra
+}
+@enduml

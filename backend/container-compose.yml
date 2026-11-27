@@ -1,0 +1,55 @@
+# Serviços de Pagamentos e de Acesso + mocks do PSP e do conteúdo.
+# Uso, dentro de backend/:  podman compose -f container-compose.yml up --build
+# (funciona igual com docker compose)
+
+x-database-url: &database-url
+  DATABASE_URL: postgresql+psycopg://aprovaai:aprovaai@db:5432/aprovaai
+
+services:
+  db:
+    # um único Postgres; cada serviço usa o próprio schema
+    image: docker.io/library/postgres:16-alpine
+    environment:
+      POSTGRES_USER: aprovaai
+      POSTGRES_PASSWORD: aprovaai # somente desenvolvimento local
+      POSTGRES_DB: aprovaai
+    ports: ["127.0.0.1:5433:5432"] # 5433 para não colidir com um Postgres já instalado
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aprovaai -d aprovaai"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  psp:
+    # MOCK do provedor de pagamentos externo (PSP)
+    build: ./apps/MockPSPService
+    ports: ["127.0.0.1:8007:8000"]
+
+  payment:
+    # Servico de Pagamentos: checkout + pagamento + reconciliacao
+    build: ./apps/PaymentService
+    environment:
+      <<: *database-url
+      PSP_URL: http://psp:8000
+      PAYMENT_SELF_URL: http://payment:8000 # para onde o PSP envia os webhooks
+      ACCESS_URL: http://access:8000
+    ports: ["127.0.0.1:8004:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  access:
+    # Servico de Acesso: assinaturas + verificacao de acesso
+    build: ./apps/AccessService
+    environment:
+      <<: *database-url
+      PAYMENT_URL: http://payment:8000
+    ports: ["127.0.0.1:8001:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  content:
+    # MOCK do serviço de conteúdo (outro integrante): só entrega a URL se o acesso permitir
+    build: ./apps/ContentMockService
+    environment:
+      ACCESS_URL: http://access:8000
+    ports: ["127.0.0.1:8006:8000"]

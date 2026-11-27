@@ -1,0 +1,57 @@
+@startuml assinatura-sequence
+!include estilo.iuml
+title F13/F14 — Renovação mensal e cancelamento da assinatura
+autonumber
+
+actor "Operador\n(cron ou cenário)" as Op
+actor "Aluno" as Aluno
+box "Aplicação Web"
+  participant "TelaAssinatura" as Tela
+end box
+box "Backend MVC · Serviço de Acesso :8001"
+  participant "SubscriptionController" as SUBC
+  participant "SubscriptionService" as SUBS
+  database "BancoDados\naccess" as SUBDB
+end box
+box "Backend MVC · Serviço de Pagamentos :8004"
+  participant "PaymentController" as PAYC
+  participant "PaymentService" as PAYS
+end box
+participant "Mock PSP\n:8007" as PSP
+
+== Renovação (F13) ==
+Op -> SUBC : POST /api/billing/run?as_of=data
+SUBC -> SUBS : run_billing(as_of)
+SUBS -> SUBDB : mensais active ou past_due\ncom next_billing_at <= as_of
+loop cada assinatura vencida
+  SUBS -> PAYC : POST /api/payments (kind = renewal)\nIdempotency-Key: renewal-user-item-vencimento-tentativa
+  PAYC -> PAYS : open_payment(dados, chave)
+  alt chave nova
+    PAYS -> PSP : submit_to_psp()\nPOST /v1/charges
+    PSP --> PAYS : pending
+  else mesma chave (cobrança repetida)
+    note over PAYS : devolve o pagamento existente
+  end
+  PAYS --> PAYC : pagamento
+  PAYC --> SUBS : pagamento {id, status}
+end
+SUBC --> Op : {charged, errors}
+
+... confirmação assíncrona (webhook ou reconciliação) ...
+
+PAYS -> SUBC : notify_subscription()\nPOST /api/subscriptions/events/payment
+SUBC -> SUBS : payment_event(evento)
+alt paid
+  SUBS -> SUBDB : active, tentativa = 0,\nvencimento + 30 dias
+else failed
+  SUBS -> SUBDB : past_due, tentativa + 1\n(acesso bloqueado; próxima execução cobra de novo)
+end
+
+== Cancelamento (F14) ==
+Aluno -> Tela : Cancelar plano
+Tela -> SUBC : DELETE /api/subscriptions/{user}/{item}
+SUBC -> SUBS : cancel_subscription()
+SUBS -> SUBDB : status = cancelled,\nnext_billing_at = null
+SUBC --> Tela : 204
+Tela --> Aluno : acesso encerrado, sem novas cobranças
+@enduml

@@ -1,0 +1,68 @@
+@startuml checkout-sequence-verificacao
+!include estilo.iuml
+title F12/F13 — Confirmação por webhook e verificação do resultado
+autonumber
+
+actor "Aluno" as Aluno
+box "Aplicação Web"
+  participant "TelaCheckout" as Tela
+end box
+participant "Mock PSP\n:8007" as PSP
+box "Backend MVC · Serviço de Pagamentos :8004"
+  participant "CheckoutController" as COC
+  participant "CheckoutService" as COS
+  participant "PaymentController" as PAYC
+  participant "PaymentService" as PAYS
+  database "BancoDados\npayment" as PAYDB
+end box
+box "Backend MVC · Serviço de Acesso :8001"
+  participant "SubscriptionController" as SUBC
+  participant "SubscriptionService" as SUBS
+  database "BancoDados\naccess" as SUBDB
+end box
+
+== Liquidação assíncrona (webhook entregue pelo menos uma vez) ==
+PSP -> PSP : liquida a cobrança após alguns segundos
+PSP -> PAYC : POST /api/payments/webhooks/psp\n{charge.succeeded | charge.failed}
+PAYC -> PAYS : psp_webhook() → settle(status)
+break cobrança ainda desconhecida
+  PAYC --> PSP : 404 (o PSP reenvia)
+end
+PAYS -> PAYDB : UPDATE status = paid | failed\nWHERE status = pending
+PAYS -> SUBC : notify_subscription()\nPOST /api/subscriptions/events/payment
+SUBC -> SUBS : payment_event(evento)
+SUBS -> SUBDB : payment_id já processado?
+alt evento novo
+  SUBS -> SUBDB : gravar processed_payment\n+ atualizar a assinatura
+else evento repetido
+  note over SUBS : ignorado ("duplicate")
+end
+SUBC --> PAYS : 200
+PAYS -> PAYDB : notified = true
+PAYC --> PSP : 200
+PSP -> PAYC : webhook duplicado
+PAYC -> PAYS : psp_webhook() → settle(status)
+PAYS -> PAYDB : status já é final: nada muda
+PAYC --> PSP : 200
+
+== Verificação: a tela consulta até haver resultado ==
+loop a cada 1 s enquanto "processing" (máx. 30 s)
+  Tela -> COC : GET /api/checkout/{checkout_id}
+  COC -> COS : view(checkout)
+  COS -> PAYDB : ler o pagamento
+  alt pagamento failed
+    COC --> Tela : payment_failed
+  else pagamento paid
+    COS -> SUBC : GET /api/subscriptions/{user}/{item}
+    SUBC --> COS : {active}
+    alt assinatura ativa
+      COC --> Tela : ok
+    else evento ainda não aplicado
+      COC --> Tela : processing
+    end
+  else pagamento pending
+    COC --> Tela : processing
+  end
+end
+Tela --> Aluno : "Acesso confirmado" ou "Pagamento recusado"
+@enduml

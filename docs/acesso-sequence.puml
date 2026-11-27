@@ -1,0 +1,46 @@
+@startuml acesso-sequence
+!include estilo.iuml
+title F11/F15 — Matrícula gratuita e verificação de acesso
+autonumber
+
+actor "Aluno" as Aluno
+box "Aplicação Web"
+  participant "TelaCurso" as Tela
+  participant "TelaVideoaula" as Video
+end box
+participant "Conteúdo (mock)\n:8006" as CNT
+box "Backend MVC · Serviço de Acesso :8001"
+  participant "AccessController" as ACC
+  participant "SubscriptionController" as SUBC
+  participant "SubscriptionService" as SUBS
+  database "BancoDados\naccess" as SUBDB
+end box
+
+== Matrícula gratuita (F11) ==
+Aluno -> Tela : Adicionar curso gratuito
+Tela -> SUBC : POST /api/subscriptions {user_id, item_id}
+SUBC -> SUBS : create_free_subscription()
+break item 0 (plano completo é pago)
+  SUBC --> Tela : 400
+end
+SUBS -> SUBDB : criar ou reativar (sem duplicar)
+SUBS --> SUBC : matrícula ativa
+SUBC --> Tela : 201 {active: true}
+
+== Verificação antes de entregar o conteúdo (F15) ==
+Aluno -> Video : Abrir aula
+Video -> CNT : GET /api/learning/lessons/{id}/playback?user_id
+CNT -> ACC : GET /api/access\n?user_id&item_id&content_type
+ACC -> SUBS : active_items(user)
+SUBS -> SUBDB : assinaturas ativas do aluno
+SUBS --> ACC : item_ids
+alt item ou plano completo (0) está ativo
+  ACC --> CNT : allowed
+  CNT --> Video : 200 URL do conteúdo
+else não está
+  ACC --> CNT : denied
+  CNT --> Video : 403 sem acesso
+else serviço de Acesso indisponível
+  CNT --> Video : 503 (na dúvida, não entrega)
+end
+@enduml

@@ -1,18 +1,24 @@
+"""Subscriptions: free enrollment, payment events, monthly billing and cancellation."""
+import logging
 import os
-from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 
 import httpx
-from fastapi import Depends, FastAPI
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
-from .db import Base, get_session, init_db, utcnow
+from .db import Base, get_session, utcnow
+
+logger = logging.getLogger("subscription")
 
 PAYMENT_URL = os.getenv("PAYMENT_URL", "http://localhost:8004")
 BILLING_PERIOD_DAYS = int(os.getenv("BILLING_PERIOD_DAYS", "30"))
+COMPLETE_PLAN_ITEM = 0  # reserved item_id: subscription to the whole catalog
+
+router = APIRouter()
 
 
 class Subscription(Base):
@@ -37,28 +43,16 @@ class ProcessedPayment(Base):
     payment_id: Mapped[int] = mapped_column(primary_key=True)
 
 
-@asynccontextmanager
-async def lifespan(_: FastAPI):
-    init_db()
-    yield
-
-
-app = FastAPI(title="Servico de Inscricoes", lifespan=lifespan)
-
-
 class SubscriptionIn(BaseModel):
     user_id: int
     item_id: int
 
 
-@app.get("/api/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
-
-
-@app.post("/api/subscriptions", status_code=201)
+@router.post("/api/subscriptions", status_code=201)
 def create_free_subscription(body: SubscriptionIn, db: Session = Depends(get_session)) -> dict:
     """Free enrollment (no payment). Idempotent. Paid access arrives via payment events instead."""
+    if body.item_id == COMPLETE_PLAN_ITEM:
+        raise HTTPException(400, "O plano completo é pago: contrate pelo checkout.")
     sub = db.get(Subscription, (body.user_id, body.item_id))
     if sub is None:
         db.add(Subscription(user_id=body.user_id, item_id=body.item_id))
@@ -79,15 +73,16 @@ class PaymentEvent(BaseModel):
     status: str  # paid | failed
 
 
-@app.post("/api/subscriptions/events/payment")
+@router.post("/api/subscriptions/events/payment")
 def payment_event(ev: PaymentEvent, db: Session = Depends(get_session)) -> dict:
     """Payment outcome -> subscription state. Idempotent by payment_id."""
     if db.get(ProcessedPayment, ev.payment_id):
+        logger.info("payment %s already applied, event ignored", ev.payment_id)
         return {"status": "duplicate"}
-    db.add(ProcessedPayment(payment_id=ev.payment_id))
     sub = db.get(Subscription, (ev.user_id, ev.item_id))
     now = utcnow()
     period = timedelta(days=BILLING_PERIOD_DAYS)
+    db.add(ProcessedPayment(payment_id=ev.payment_id))
     if ev.status == "paid":
         if ev.kind == "initial" or sub is None:
             if sub is None:
@@ -104,13 +99,18 @@ def payment_event(ev: PaymentEvent, db: Session = Depends(get_session)) -> dict:
         sub.attempt += 1
     try:
         db.commit()
-    except IntegrityError:  # same event processed concurrently
+    except IntegrityError:
         db.rollback()
-        return {"status": "duplicate"}
+        if db.get(ProcessedPayment, ev.payment_id):  # same event processed concurrently
+            return {"status": "duplicate"}
+        # lost a race against another event for the same subscription: Payment will resend
+        raise HTTPException(409, "concurrent update, retry")
+    logger.info("payment %s (%s, %s) applied: user %s item %s -> %s", ev.payment_id, ev.kind, ev.status,
+                ev.user_id, ev.item_id, sub.status if sub else "sem acesso")
     return {"status": "applied"}
 
 
-@app.post("/api/billing/run")
+@router.post("/api/billing/run")
 def run_billing(as_of: datetime | None = None, db: Session = Depends(get_session)) -> dict:
     """Create renewal charges for monthly subscriptions that are due (active, or past_due = retry).
     Run it from cron. Safe to run repeatedly: the idempotency key is derived from the billing cycle
@@ -122,7 +122,8 @@ def run_billing(as_of: datetime | None = None, db: Session = Depends(get_session
         Subscription.next_billing_at <= now)).all()
     charged, errors = [], 0
     for s in due:
-        key = f"renewal-{s.user_id}-{s.item_id}-{s.next_billing_at.date().isoformat()}-{s.attempt}"
+        # full timestamp: a cancelled and re-bought plan never reuses an old cycle's key
+        key = f"renewal-{s.user_id}-{s.item_id}-{s.next_billing_at.isoformat()}-{s.attempt}"
         try:
             r = httpx.post(f"{PAYMENT_URL}/api/payments", headers={"Idempotency-Key": key}, timeout=5, json={
                 "user_id": s.user_id, "item_id": s.item_id, "amount": s.price, "method": s.method,
@@ -135,22 +136,27 @@ def run_billing(as_of: datetime | None = None, db: Session = Depends(get_session
     return {"as_of": now.isoformat(), "charged": charged, "errors": errors}
 
 
-@app.get("/api/subscriptions/{user_id}")
+def active_items(db: Session, user_id: int) -> list[int]:
+    """Items the user can access right now."""
+    return sorted(db.scalars(select(Subscription.item_id).where(
+        Subscription.user_id == user_id, Subscription.status == "active")))
+
+
+@router.get("/api/subscriptions/{user_id}")
 def list_subscriptions(user_id: int, db: Session = Depends(get_session)) -> dict:
     """`item_ids` = items the user can access right now (active only); `items` has full detail."""
     subs = db.scalars(select(Subscription).where(Subscription.user_id == user_id)).all()
-    return {"user_id": user_id, "item_ids": sorted(s.item_id for s in subs if s.status == "active"),
-            "items": [s.view() for s in subs]}
+    return {"user_id": user_id, "item_ids": active_items(db, user_id), "items": [s.view() for s in subs]}
 
 
-@app.get("/api/subscriptions/{user_id}/{item_id}")
+@router.get("/api/subscriptions/{user_id}/{item_id}")
 def get_subscription(user_id: int, item_id: int, db: Session = Depends(get_session)) -> dict:
     sub = db.get(Subscription, (user_id, item_id))
     return {"user_id": user_id, "item_id": item_id, "active": sub is not None and sub.status == "active",
             "status": sub.status if sub else None}
 
 
-@app.delete("/api/subscriptions/{user_id}/{item_id}", status_code=204)
+@router.delete("/api/subscriptions/{user_id}/{item_id}", status_code=204)
 def cancel_subscription(user_id: int, item_id: int, db: Session = Depends(get_session)) -> None:
     """Cancel: access ends and no more renewals are billed. Idempotent."""
     sub = db.get(Subscription, (user_id, item_id))

@@ -1,0 +1,60 @@
+@startuml checkout-sequence-inicio
+!include estilo.iuml
+title F12/F13 — Início da compra (idempotente)
+autonumber
+
+actor "Aluno" as Aluno
+box "Aplicação Web"
+  participant "TelaCheckout" as Tela
+end box
+box "Backend MVC · Serviço de Pagamentos :8004"
+  participant "CheckoutController" as COC
+  participant "CheckoutService" as COS
+  participant "PaymentService" as PAYS
+  database "BancoDados\npayment" as DB
+end box
+box "Backend MVC · Serviço de Acesso :8001"
+  participant "SubscriptionController" as SUBC
+end box
+participant "Mock PSP\n:8007" as PSP
+
+Aluno -> Tela : Confirmar compra
+Tela -> COC : POST /api/checkout\nIdempotency-Key: K\n{user_id, item_id, amount, method, plan}
+COC -> COS : start_checkout(dados, K)
+COS -> DB : buscar checkout pela chave K
+
+alt chave nova
+  COS -> SUBC : GET /api/subscriptions/{user}/{item}\nensure_not_owned()
+  SUBC --> COS : {active}
+  break aluno já tem acesso
+    COC --> Tela : 409 "Você já tem acesso a este item."
+  end
+  break serviço de Acesso indisponível
+    COC --> Tela : 502 repetir com a mesma chave
+  end
+  COS -> DB : inserir checkout(K, hash do corpo)
+else chave já usada
+  break corpo diferente
+    COC --> Tela : 409 Conflict
+  end
+  DB --> COS : mesmo checkout (retoma de onde parou)
+end
+
+opt payment_id ainda não salvo (primeira vez ou falha anterior)
+  COS -> PAYS : open_payment(dados, "checkout-<id>")\nchamada interna, com chave de idempotência
+  PAYS -> DB : buscar ou inserir pagamento (status = pending)
+  PAYS -> PSP : submit_to_psp()\nPOST /v1/charges\nIdempotency-Key: payment-<id>
+  alt PSP respondeu
+    PSP --> PAYS : cobrança {id, status: pending}
+    PAYS -> DB : salvar psp_charge_id
+  else PSP fora do ar
+    note over PAYS : pagamento continua pending sem cobrança;\na reconciliação reenvia
+  end
+  PAYS --> COS : pagamento {id, status: pending}
+  COS -> DB : salvar payment_id
+end
+
+COS --> COC : view(checkout)
+COC --> Tela : 200 {checkout_id, payment_id, status: processing}
+Tela --> Aluno : "Processando pagamento..."
+@enduml

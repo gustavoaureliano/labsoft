@@ -1,0 +1,53 @@
+@startuml checkout-sequence-reconciliacao
+!include estilo.iuml
+title F12/F13 — Reconciliação: recuperação de falhas
+autonumber
+
+participant "Agendador\nreconcile_loop (2 s)" as JOB
+box "Backend MVC · Serviço de Pagamentos :8004"
+  participant "PaymentController" as PAYC
+  participant "PaymentService" as PAYS
+  database "BancoDados\npayment" as PAYDB
+end box
+participant "Mock PSP\n:8007" as PSP
+box "Backend MVC · Serviço de Acesso :8001"
+  participant "SubscriptionController" as SUBC
+end box
+
+alt automático
+  JOB -> PAYS : reconcile()
+else manual (operação)
+  PAYC -> PAYS : reconcile()\n(rota POST /api/payments/reconcile)
+end
+
+== 1. Pagamentos pendentes há mais de 5 s ==
+PAYS -> PAYDB : buscar status = pending
+loop cada pagamento pendente
+  opt sem psp_charge_id (o PSP estava fora do ar)
+    PAYS -> PSP : POST /v1/charges\nmesma chave payment-<id> (não cobra em dobro)
+    PSP --> PAYS : {id}
+    PAYS -> PAYDB : salvar psp_charge_id
+  end
+  PAYS -> PSP : GET /v1/charges/{id} (webhook pode ter se perdido)
+  alt succeeded ou failed
+    PSP --> PAYS : status final
+    PAYS -> PAYDB : settle(): pending → paid | failed
+    PAYS -> SUBC : POST /api/subscriptions/events/payment
+    SUBC --> PAYS : 200
+    PAYS -> PAYDB : notified = true
+  else ainda pending, erro ou PSP indisponível
+    note over PAYS : tenta de novo no próximo ciclo
+  end
+end
+
+== 2. Resultados que o serviço de Acesso ainda não recebeu ==
+PAYS -> PAYDB : buscar status final e notified = false
+loop cada pagamento não notificado
+  PAYS -> SUBC : reenviar evento (deduplicado por payment_id)
+  alt 200
+    PAYS -> PAYDB : notified = true
+  else serviço de Acesso indisponível
+    note over PAYS : tenta de novo no próximo ciclo
+  end
+end
+@enduml

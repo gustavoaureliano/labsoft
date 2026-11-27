@@ -1,41 +1,26 @@
-import os
-from enum import Enum
+"""Servico de Acesso: assinaturas + verificacao de acesso."""
+import logging
+from contextlib import asynccontextmanager
 
-import httpx
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 
-SUBSCRIPTION_URL = os.getenv("SUBSCRIPTION_URL", "http://localhost:8003")
+from . import access, subscription
+from .db import init_db
 
-COMPLETE_PLAN_ITEM = 0  # reserved item_id: subscription to the whole catalog
-
-app = FastAPI(title="Servico de Acesso")
+logging.basicConfig(level=logging.INFO)
 
 
-class ContentType(str, Enum):
-    VIDEO = "video"
-    RESUMO = "resumo"
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(title="Servico de Acesso", lifespan=lifespan)
+app.include_router(access.router)
+app.include_router(subscription.router)
 
 
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
-
-
-@app.get("/api/access")
-async def check_access(user_id: int, item_id: int, content_type: ContentType) -> dict:
-    """Prototype rule: allowed iff the user subscribes to the item or to the complete plan."""
-    try:
-        async with httpx.AsyncClient(timeout=5) as client:
-            r = await client.get(f"{SUBSCRIPTION_URL}/api/subscriptions/{user_id}")
-            r.raise_for_status()
-    except httpx.HTTPError as e:
-        raise HTTPException(502, f"subscription service error: {e}")
-
-    owned = r.json()["item_ids"]
-    allowed = item_id in owned or COMPLETE_PLAN_ITEM in owned
-    return {
-        "user_id": user_id,
-        "item_id": item_id,
-        "content_type": content_type,
-        "access": "allowed" if allowed else "denied",
-    }

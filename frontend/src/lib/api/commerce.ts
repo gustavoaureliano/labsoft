@@ -51,10 +51,6 @@ export async function checkAccess(itemId: number, contentType: "video" | "resumo
   return result.access === "allowed";
 }
 
-export function sendHeartbeat(itemId: number, stamp: number) {
-  void api("/api/heartbeat", jsonRequest("POST", { user_id: DEMO_USER_ID, item_id: itemId, stamp: Math.floor(stamp) })).catch(() => {});
-}
-
 // Same shape the old localStorage hook returned, now backed by the subscription service.
 export function useAccess() {
   const [access, setAccess] = useState<AccessDemo>({ courseIds: [], subscription: null });

@@ -23,7 +23,8 @@ test("o aluno contrata uma assinatura demonstrativa e encontra o acesso em Meus 
 
     await driver.findElement(By.linkText("Ir para Meus Cursos")).click();
     await driver.wait(until.urlContains("/meus-cursos"), 10000);
-    assert.match(await driver.findElement(By.css("main")).getText(), /assinatura completa está ativa/i);
+    // the access list comes from the subscription service, so wait for it
+    await driver.wait(until.elementLocated(By.xpath('//p[contains(normalize-space(),"assinatura completa está ativa")]')), 10000);
   });
 });
 

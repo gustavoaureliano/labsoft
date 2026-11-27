@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from sqlalchemy import MetaData, create_engine, text
 from sqlalchemy.orm import DeclarativeBase, Session
 
-SCHEMA = "subscription"
+SCHEMA = "access"
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./dev.db")
 
 engine = create_engine(DATABASE_URL)

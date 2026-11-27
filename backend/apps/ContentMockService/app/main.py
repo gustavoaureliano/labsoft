@@ -1,6 +1,3 @@
-"""MOCK of the media/learning team's service. Fixed sample data, no storage.
-The only real behavior: never hand out a content URL without asking AccessService first.
-Replace with the real service at integration time, keeping the same two endpoints."""
 import os
 
 import httpx
@@ -22,9 +19,6 @@ DOCUMENTS = {
     "resumo-celula": {"item_id": 3, "title": "Resumo: organelas celulares"},
 }
 
-# item_id -> owner (teacher) id
-OWNERS = {1: 101, 2: 102, 3: 103, 4: 102, 5: 104}
-
 app = FastAPI(title="Mock de Conteudo")
 
 
@@ -45,11 +39,6 @@ async def require_access(user_id: int, item_id: int, content_type: str) -> None:
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
-
-
-@app.get("/api/items/owners")
-def owners() -> dict[str, int]:
-    return {str(k): v for k, v in OWNERS.items()}
 
 
 @app.get("/api/learning/lessons/{lesson_id}/playback")
