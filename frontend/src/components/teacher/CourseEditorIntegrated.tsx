@@ -42,7 +42,6 @@ function previewToEditor(preview: ApiCoursePreview): TeacherCourse {
 
 export function CourseEditorIntegrated({ courseId }: { courseId?: string }) {
   const [initialCourse, setInitialCourse] = useState<TeacherCourse | null>(courseId ? null : blankTeacherCourse());
-  const [originalMaterialIds, setOriginalMaterialIds] = useState<string[]>([]);
   const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
@@ -50,7 +49,6 @@ export function CourseEditorIntegrated({ courseId }: { courseId?: string }) {
     apiRequest<ApiCoursePreview>(`/api/courses/${courseId}/preview`, { headers: teacherHeaders() })
       .then((preview) => {
         setInitialCourse(previewToEditor(preview));
-        setOriginalMaterialIds(preview.materials.map((material) => material.id));
       })
       .catch(() => setLoadError("Não foi possível carregar este curso."));
   }, [courseId]);
@@ -58,20 +56,19 @@ export function CourseEditorIntegrated({ courseId }: { courseId?: string }) {
   if (loadError) return <div className={styles.empty}><h1>Curso indisponível</h1><p>{loadError}</p><Link href="/professor/cursos">Voltar para meus cursos</Link></div>;
   if (!initialCourse) return <p>Carregando editor...</p>;
 
-  return <CourseEditorForm initialCourse={initialCourse} originalMaterialIds={originalMaterialIds} isNew={!courseId} />;
+  return <CourseEditorForm key={initialCourse.id} initialCourse={initialCourse} />;
 }
 
-function CourseEditorForm({ initialCourse, originalMaterialIds, isNew }: {
-  initialCourse: TeacherCourse;
-  originalMaterialIds: string[];
-  isNew: boolean;
-}) {
+function CourseEditorForm({ initialCourse }: { initialCourse: TeacherCourse }) {
   const router = useRouter();
   const [course, setCourse] = useState(initialCourse);
+  const [savedMaterialIds, setSavedMaterialIds] = useState(() => initialCourse.materials.map(({ id }) => id));
   const [preview, setPreview] = useState(false);
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [pendingMaterialFiles, setPendingMaterialFiles] = useState<Record<string, File>>({});
+  const isNew = !course.id;
+  const published = course.status === "Publicado";
 
   const update = (field: keyof TeacherCourse) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setCourse((current) => ({ ...current, [field]: event.target.value }));
   const updateMaterial = (index: number, field: "title" | "kind" | "lessonId", value: string) => setCourse((current) => ({ ...current, materials: current.materials.map((material, position) => position === index ? { ...material, [field]: value } : material) }));
@@ -84,13 +81,15 @@ function CourseEditorForm({ initialCourse, originalMaterialIds, isNew }: {
     setCourse((current) => ({ ...current, materials: [...current.materials, { id, title, kind: extension, fileName: file.name, fileType: file.type, fileSize: file.size }] }));
   }
 
-  async function synchronizeMaterials(courseId: string): Promise<ApiMaterial[]> {
+  async function synchronizeMaterials(courseId: string) {
     const currentIds = new Set(course.materials.map((material) => material.id));
-    await Promise.all(originalMaterialIds.filter((id) => !currentIds.has(id)).map((id) => apiRequest<void>(`/api/courses/${courseId}/materials/${id}`, { method: "DELETE", headers: teacherHeaders() })));
-    const saved: ApiMaterial[] = [];
+    for (const id of savedMaterialIds.filter((id) => !currentIds.has(id))) {
+      await apiRequest(`/api/courses/${courseId}/materials/${id}`, { method: "DELETE", headers: teacherHeaders() });
+      setSavedMaterialIds((ids) => ids.filter((savedId) => savedId !== id));
+    }
     for (const [position, material] of course.materials.entries()) {
-      if (originalMaterialIds.includes(material.id)) {
-        saved.push(await apiRequest<ApiMaterial>(`/api/courses/${courseId}/materials/${material.id}`, { method: "PATCH", headers: teacherHeaders(), body: JSON.stringify({ title: material.title, position, lesson_id: material.lessonId || null }) }));
+      if (savedMaterialIds.includes(material.id)) {
+        await apiRequest(`/api/courses/${courseId}/materials/${material.id}`, { method: "PATCH", headers: teacherHeaders(), body: JSON.stringify({ title: material.title, position, lesson_id: material.lessonId || null }) });
         continue;
       }
       const file = pendingMaterialFiles[material.id];
@@ -102,42 +101,64 @@ function CourseEditorForm({ initialCourse, originalMaterialIds, isNew }: {
       form.append("access_level", "enrolled");
       form.append("position", String(position));
       if (material.lessonId) form.append("lesson_id", material.lessonId);
-      saved.push(await apiRequest<ApiMaterial>(`/api/courses/${courseId}/materials/upload`, { method: "POST", headers: teacherHeaders(), body: form }));
+      const saved = await apiRequest<ApiMaterial>(`/api/courses/${courseId}/materials/upload`, { method: "POST", headers: teacherHeaders(), body: form });
+      setSavedMaterialIds((ids) => [...ids, saved.id]);
+      setCourse((current) => ({
+        ...current,
+        materials: current.materials.map((item) => item.id === material.id ? { ...item, id: saved.id } : item),
+      }));
+      setPendingMaterialFiles((files) => {
+        const remaining = { ...files };
+        delete remaining[material.id];
+        return remaining;
+      });
     }
-    return saved;
   }
 
-  async function save(status: TeacherCourse["status"]) {
+  async function save(action?: "publish" | "unpublish") {
     if (!course.title.trim() || !course.subject.trim() || !course.summary.trim()) {
       setNotice("Preencha título, matéria e descrição antes de salvar.");
       return;
     }
+    if (action === "publish" && !course.lessons.length) {
+      setNotice("Adicione pelo menos uma aula antes de publicar o curso.");
+      return;
+    }
     setSaving(true);
     setNotice("Salvando curso...");
+    let courseId = course.id;
     try {
       const payload = {
         title: course.title,
         subject: course.subject,
-        area: "Geral",
         summary: course.summary,
         exams: course.exams.split(",").map((item) => item.trim()).filter(Boolean),
         access_type: course.access,
         price: course.access === "paid" ? Number(course.price.replace(",", ".")) : null,
       };
-      const savedCourse = await apiRequest<ApiCourse>(isNew ? "/api/courses" : `/api/courses/${course.id}`, { method: isNew ? "POST" : "PATCH", headers: teacherHeaders(), body: JSON.stringify(payload) });
-      await synchronizeMaterials(savedCourse.id);
-      await apiRequest(`/api/courses/${savedCourse.id}/publication`, { method: "POST", headers: teacherHeaders(), body: JSON.stringify({ action: status === "Publicado" ? "publish" : "unpublish" }) });
-      router.push("/professor/cursos?salvo=1");
-      router.refresh();
+      const savedCourse = await apiRequest<ApiCourse>(isNew ? "/api/courses" : `/api/courses/${courseId}`, { method: isNew ? "POST" : "PATCH", headers: teacherHeaders(), body: JSON.stringify(payload) });
+      courseId = savedCourse.id;
+      setCourse((current) => ({ ...current, id: savedCourse.id }));
+      await synchronizeMaterials(courseId);
+      if (action) {
+        await apiRequest(`/api/courses/${courseId}/publication`, { method: "POST", headers: teacherHeaders(), body: JSON.stringify({ action }) });
+      }
+      if (!initialCourse.id) {
+        router.replace(`/professor/cursos/${courseId}/editar`);
+      } else {
+        router.push("/professor/cursos?salvo=1");
+        router.refresh();
+      }
     } catch (error) {
-      setNotice(apiErrorMessage(error, error instanceof Error ? error.message : "Não foi possível salvar o curso."));
+      const detail = apiErrorMessage(error, "Não foi possível salvar o curso.");
+      setNotice(isNew && courseId ? `Rascunho criado, mas o salvamento não foi concluído. ${detail}` : detail);
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <div className={styles.editor}>
+    <fieldset className={`${styles.editor} ${styles.editorFields}`} disabled={saving}>
       <header className={styles.heading}>
         <div><span>Editor de cursos</span><h1>{isNew ? "Criar curso" : "Editar curso"}</h1><p>Organize as informações e o conteúdo antes de publicar.</p></div>
         <Link href="/professor/cursos">Cancelar e voltar</Link>
@@ -158,7 +179,7 @@ function CourseEditorForm({ initialCourse, originalMaterialIds, isNew }: {
       <section className={styles.card} aria-labelledby="lessons-title">
         <h2 id="lessons-title">2. Aulas</h2>
         <p>{course.lessons.length} aulas. Vídeo, thumbnail, ordem e prévia são gerenciados na área de aulas.</p>
-        {isNew ? <p>Salve o rascunho para gerenciar suas aulas.</p> : <Link href={courseLessonsHref(course.id, "course-editor")}>Gerenciar aulas</Link>}
+        {isNew ? <p>Salve o rascunho para adicionar aulas antes de publicar.</p> : <Link href={courseLessonsHref(course.id, "course-editor")}>Gerenciar aulas</Link>}
       </section>
 
       <section className={styles.card} aria-labelledby="materials-title">
@@ -184,7 +205,12 @@ function CourseEditorForm({ initialCourse, originalMaterialIds, isNew }: {
 
       {preview && <section className={styles.preview} aria-label="Prévia do curso"><span>Prévia</span><h2>{course.title || "Curso sem título"}</h2><p>{course.summary || "Adicione uma descrição para apresentar o curso."}</p><strong>{course.lessons.length} {course.lessons.length === 1 ? "aula" : "aulas"} · {course.access === "free" ? "Gratuito" : `R$ ${course.price}`}</strong></section>}
       {notice && <p className={styles.notice} role="status">{notice}</p>}
-      <div className={styles.footerActions}><button className={styles.secondary} type="button" onClick={() => setPreview((current) => !current)}>{preview ? "Fechar prévia" : "Visualizar prévia"}</button><button className={styles.secondary} type="button" disabled={saving} onClick={() => save("Rascunho")}>Salvar rascunho</button><button className={styles.primary} type="button" disabled={saving} onClick={() => save("Publicado")}>Publicar curso</button></div>
-    </div>
+      <div className={styles.footerActions}>
+        <button className={styles.secondary} type="button" onClick={() => setPreview((current) => !current)}>{preview ? "Fechar prévia" : "Visualizar prévia"}</button>
+        {published && <button className={styles.secondary} type="button" onClick={() => void save("unpublish")}>Retirar de publicação</button>}
+        <button className={published || isNew ? styles.primary : styles.secondary} type="button" onClick={() => void save()}>{published ? "Salvar alterações" : "Salvar rascunho"}</button>
+        {!isNew && !published && <button className={styles.primary} type="button" onClick={() => void save("publish")}>Publicar curso</button>}
+      </div>
+    </fieldset>
   );
 }

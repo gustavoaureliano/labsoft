@@ -76,4 +76,13 @@ O Chromium executa sem janela por padrão, inclusive nos modos sequencial e com 
 
 Os testes percorrem descoberta e detalhes de cursos, contratação demonstrativa, navegação entre aulas e playlists, estudo da videoaula, organização de aulas, dúvidas entre aluno e professor, perfil, avisos, certificados, criação de cursos, seleção de arquivos, métricas e moderação. Também verificam os fluxos demonstrativos de entrada, solicitação docente e denúncia.
 
+Para testar cadastro de aluno e publicação no modo integrado, use um banco
+descartável com o seed local e os fluxos de e-mail desligados. Na pasta
+`frontend/`, exporte `E2E_TEACHER_EMAIL` e `E2E_TEACHER_PASSWORD` com a conta
+docente do seed e rode:
+
+```sh
+E2E_INTEGRATED=true node --test --test-concurrency=1 tests/e2e/integrated-onboarding.test.ts
+```
+
 As cinco contribuições foram incorporadas com histórico preservado. Identidade, catálogo, aulas, matrícula gratuita e acesso já se comunicam por HTTP. Pagamentos/planos e engajamento ainda estão em integração; esta branch não representa o produto completo.
