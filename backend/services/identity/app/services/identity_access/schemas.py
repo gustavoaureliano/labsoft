@@ -131,6 +131,8 @@ class PasswordResetIn(BaseModel):
 
 
 class TeacherApplicationIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     legal_name: str = Field(
         min_length=3, max_length=160
     )
@@ -156,6 +158,13 @@ class TeacherApplicationIn(BaseModel):
         return value
 
 
+class TeacherApplicationReviewIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    decision: Literal["approved", "rejected"]
+    reason: str = Field(min_length=1, max_length=1000)
+
+
 class TeacherApplicationOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -169,6 +178,7 @@ class TeacherApplicationOut(BaseModel):
     ]
     created_at: datetime
     document_ids: list[str]
+    review_reason: str | None = None
 
 
 class MediaOut(BaseModel):

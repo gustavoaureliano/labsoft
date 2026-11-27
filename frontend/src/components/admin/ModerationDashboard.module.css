@@ -49,6 +49,7 @@
 .reviewActions button:disabled { cursor: not-allowed; opacity: .5; }
 .reviewActions button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .decisionForm { display: grid; gap: 6px; margin-top: 12px; }
+.applicationSummary { white-space: pre-wrap; overflow-wrap: anywhere; }
 .decisionForm label { font-size: 12px; font-weight: 700; }
 .decisionForm textarea { border: 1px solid var(--border); border-radius: 4px; color: var(--text); font: inherit; font-size: 13px; padding: 8px; resize: vertical; width: 100%; }
 .teacherActions { display: flex; flex-wrap: wrap; gap: 6px; }

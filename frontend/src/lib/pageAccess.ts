@@ -12,6 +12,7 @@ const notificationRoles: readonly DemoRole[] = ["student", "teacher"];
 export function requiredRoles(pathname: string): readonly DemoRole[] | null {
   if (pathname === "/certificados/verificar" || pathname.startsWith("/certificados/verificar/")) return null;
   if (pathname === "/avisos") return notificationRoles;
+  if (pathname === "/professor/solicitacao" && process.env.NEXT_PUBLIC_AUTH_ENABLED === "true") return notificationRoles;
   if (studentPaths.has(pathname) || pathname.startsWith("/meus-cursos/") || pathname === "/certificados" || pathname.startsWith("/certificados/")) return studentOnly;
   if (pathname === "/professor/cursos" || pathname.startsWith("/professor/cursos/") || pathname === "/professor/duvidas" || pathname === "/professor/monetizacao") return teacherOnly;
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return adminOnly;

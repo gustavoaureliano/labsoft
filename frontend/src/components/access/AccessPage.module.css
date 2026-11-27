@@ -8,6 +8,7 @@
 .form label { color: var(--text); display: grid; font-size: 14px; gap: 7px; }
 .form input, .form select { background: #f8fafc; border: 1px solid var(--border); border-radius: 6px; color: var(--text); height: 44px; min-width: 0; padding: 0 12px; width: 100%; }
 .form input:focus-visible, .form select:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.form textarea { background: #f8fafc; border: 1px solid var(--border); border-radius: 6px; color: var(--text); font: inherit; padding: 10px 12px; resize: vertical; width: 100%; }
 .inputWithIcon { align-items: center; background: #f8fafc; border: 1px solid var(--border); border-radius: 6px; display: flex; gap: 9px; padding-left: 12px; }
 .inputWithIcon input { border: 0; background: transparent; }
 .primaryButton { background: var(--primary); border: 0; border-radius: 6px; color: #fff; cursor: pointer; font-size: 14px; font-weight: 700; min-height: 44px; }

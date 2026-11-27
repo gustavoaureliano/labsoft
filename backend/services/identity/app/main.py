@@ -49,6 +49,7 @@ from app.services.identity_access.schemas import (
     SessionOut,
     TeacherApplicationIn,
     TeacherApplicationOut,
+    TeacherApplicationReviewIn,
     TokenOut,
     UserRoleUpdateIn,
     UserStatusUpdateIn,
@@ -786,6 +787,7 @@ def create_router(
             ),
             expertise=app.expertise,
             status=app.status,
+            review_reason=app.review_reason,
             created_at=app.created_at,
             document_ids=[
                 file.id for file in app.documents
@@ -845,6 +847,31 @@ def create_router(
             )
 
         return application_output(obj)
+
+    @router.get("/admin/teacher-applications", response_model=list[TeacherApplicationOut])
+    def pending_teacher_applications(
+        actor: User = Depends(auth.roles("admin")),
+        db: Session = Depends(get_db),
+    ):
+        return [application_output(item) for item in teacher_apps.list_pending(db)]
+
+    @router.patch("/admin/teacher-applications/{application_id}", response_model=TeacherApplicationOut)
+    def review_teacher_application(
+        application_id: str,
+        body: TeacherApplicationReviewIn,
+        request: Request,
+        actor: User = Depends(auth.roles("admin")),
+        db: Session = Depends(get_db),
+    ):
+        with translate_service_error():
+            application = teacher_apps.review(db, application_id, body)
+        _record_audit(
+            db, request, "teacher_application.reviewed", "success",
+            actor_id=actor.id, subject_id=application.user_id,
+            details={"application_id": application.id, "decision": body.decision, "reason": body.reason},
+        )
+        db.commit()
+        return application_output(application)
 
     # NOTIFICACOES
 

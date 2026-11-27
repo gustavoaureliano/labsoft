@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { resolve } from "node:path";
 import { test } from "node:test";
 import { By, Key, until, type WebDriver } from "selenium-webdriver";
 import type { ApiCoursePreview, ApiCourseSummary } from "../../src/lib/api/types.ts";
 import { baseUrl, withBrowser } from "./browser.ts";
 
 const integrated = process.env.E2E_INTEGRATED === "true";
+const adminEmail = process.env.E2E_ADMIN_EMAIL;
 const wait = 15000;
 
 async function click(driver: WebDriver, locator: By) {
@@ -19,8 +21,12 @@ function button(text: string) {
 }
 
 async function notice(driver: WebDriver, text: RegExp) {
-  const element = await driver.wait(until.elementLocated(By.css('[role="status"]')), wait);
-  await driver.wait(until.elementTextMatches(element, text), wait);
+  await driver.wait(async () => {
+    const messages = await driver.executeScript<string[]>(
+      'return [...document.querySelectorAll(\'[role="status"]\')].map(item => item.innerText)',
+    );
+    return messages.some(message => text.test(message));
+  }, wait, `Aguardando mensagem ${text}`);
 }
 
 async function signIn(driver: WebDriver, email: string, password: string, destination: string) {
@@ -131,5 +137,65 @@ test("editor integrado mantém um rascunho e preserva os dados de um curso publi
     assert.equal(course.area, before.area);
     assert.equal(course.status, "published");
     assert.equal(course.published_at, before.published_at);
+  }, null);
+});
+
+test("admin aprova a candidatura e a mesma conta passa a criar cursos", { skip: !integrated || !adminEmail }, async () => {
+  const adminPassword = process.env.E2E_ADMIN_PASSWORD;
+  assert.ok(adminEmail && adminPassword, "Informe a conta administrativa do ambiente descartável.");
+  const name = `Docente de ensaio ${randomUUID()}`;
+  const email = `docente-qa-${randomUUID()}@example.com`;
+  const password = "Aula-de-teste-123456";
+  const reason = "Documento conferido na avaliação de teste.";
+  const statusUrl = `${baseUrl}/professor/solicitacao`;
+
+  await withBrowser(async (candidate) => {
+    await candidate.get(`${baseUrl}/cadastro`);
+    await candidate.findElement(By.name("name")).sendKeys(name);
+    await candidate.findElement(By.name("email")).sendKeys(email);
+    await candidate.findElement(By.name("password")).sendKeys(password);
+    await click(candidate, button("Criar conta"));
+    await notice(candidate, /Conta criada/);
+    await signIn(candidate, email, password, "/");
+    const before = await api<{ id: string; role: string }>(candidate, "/api/v1/auth/me");
+    assert.equal(before.role, "student");
+    await candidate.get(`${baseUrl}/professor/cursos/novo`);
+    await candidate.wait(until.urlIs(`${baseUrl}/`), wait);
+
+    await candidate.get(statusUrl);
+    const fullName = await candidate.wait(until.elementLocated(By.name("legal_name")), wait);
+    await fullName.sendKeys(name);
+    await candidate.findElement(By.name("expertise")).sendKeys("Física");
+    await candidate.findElement(By.name("professional_summary")).sendKeys("Experiência docente em preparação para vestibulares.");
+    await candidate.findElement(By.name("document")).sendKeys(resolve("public/teacher-kinematics.png"));
+    await click(candidate, button("Enviar candidatura"));
+    await notice(candidate, /aguardando análise/);
+
+    await withBrowser(async (admin) => {
+      await signIn(admin, adminEmail, adminPassword, "/admin/moderacao");
+      const item = await admin.wait(until.elementLocated(By.xpath(`//li[.//strong[normalize-space()="${name}"]]`)), wait);
+      await item.findElement(By.css("textarea")).sendKeys(reason);
+      const approve = await item.findElement(By.xpath('.//button[normalize-space()="Aprovar candidatura"]'));
+      await admin.executeScript("arguments[0].scrollIntoView({block:'center', behavior:'instant'})", approve);
+      await approve.click();
+      await admin.wait(until.stalenessOf(item), wait);
+    }, null);
+
+    await candidate.navigate().refresh();
+    await candidate.wait(until.urlIs(`${baseUrl}/login`), wait);
+    await signIn(candidate, email, password, "/professor/cursos");
+    const after = await api<{ id: string; role: string }>(candidate, "/api/v1/auth/me");
+    assert.equal(after.id, before.id);
+    assert.equal(after.role, "teacher");
+    await candidate.get(statusUrl);
+    await notice(candidate, /Candidatura aprovada/);
+    assert.match(await candidate.findElement(By.css("main")).getText(), /Documento conferido/);
+    await candidate.get(`${baseUrl}/professor/cursos/novo`);
+    const title = await candidate.wait(until.elementLocated(By.name("title")), wait);
+    await title.sendKeys(`Curso de ${name}`);
+    await candidate.findElement(By.name("subject")).sendKeys("Física");
+    await candidate.findElement(By.name("summary")).sendKeys("Curso criado pela conta que acabou de ser aprovada.");
+    await click(candidate, button("Salvar rascunho"));
+    await candidate.wait(until.urlMatches(/\/professor\/cursos\/[^/]+\/editar$/), wait);
   }, null);
 });

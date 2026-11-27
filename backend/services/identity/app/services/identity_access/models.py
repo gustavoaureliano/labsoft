@@ -528,6 +528,8 @@ class TeacherApplication(Base):
         back_populates="application"
     )
 
+    review_reason: Mapped[str | None] = mapped_column(Text)
+
 
 class MediaItem(Base):
     __tablename__ = "aa_media"

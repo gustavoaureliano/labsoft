@@ -85,4 +85,7 @@ docente do seed e rode:
 E2E_INTEGRATED=true node --test --test-concurrency=1 tests/e2e/integrated-onboarding.test.ts
 ```
 
+Para incluir a candidatura docente nessa rodada, exporte também
+`E2E_ADMIN_EMAIL` e `E2E_ADMIN_PASSWORD` com a conta administrativa do seed.
+
 As cinco contribuições foram incorporadas com histórico preservado. Identidade, catálogo, aulas, matrícula gratuita e acesso já se comunicam por HTTP. Pagamentos/planos e engajamento ainda estão em integração; esta branch não representa o produto completo.

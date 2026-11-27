@@ -6,6 +6,7 @@ import { apiFetch, type ApiModerationQueueItem } from "@/lib/engagementApi";
 import { isApiConfigured } from "@/lib/apiClient";
 import { useDemoStorage } from "@/lib/useDemoStorage";
 import { AdminShell } from "./AdminShell";
+import { TeacherApplicationQueue } from "./TeacherApplicationQueue";
 import styles from "./ModerationDashboard.module.css";
 
 const initialTeachers = [
@@ -261,7 +262,7 @@ export function ModerationDashboard() {
           </div>}
         </section>}
 
-        {isApiConfigured && <p>Solicitações de professores ainda não têm fila integrada. Nenhuma aprovação demonstrativa altera contas reais.</p>}
+        {isApiConfigured && <TeacherApplicationQueue />}
 
         <div className={styles.reviewGrid}>
           <section className={styles.panel} aria-labelledby="comments-title">

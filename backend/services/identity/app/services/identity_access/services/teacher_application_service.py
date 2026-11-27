@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from ..models import (
     TeacherApplication,
     MediaItem,
     User,
 )
-from ..schemas import TeacherApplicationIn
+from ..schemas import TeacherApplicationIn, TeacherApplicationReviewIn
 from .errors import ServiceError
 from .identity_service import IdentityService
 from .notification_service import NotificationService
@@ -99,6 +99,31 @@ class TeacherApplicationService:
 
         db.flush()
 
+        return application
+
+    def list_pending(self, db: Session) -> list[TeacherApplication]:
+        return list(db.scalars(
+            select(TeacherApplication)
+            .where(TeacherApplication.status == "pending")
+            .options(selectinload(TeacherApplication.documents))
+            .order_by(TeacherApplication.created_at, TeacherApplication.id)
+        ))
+
+    def review(
+        self, db: Session, application_id: str, data: TeacherApplicationReviewIn,
+    ) -> TeacherApplication:
+        application = db.get(TeacherApplication, application_id, with_for_update=True)
+        if application is None:
+            raise ServiceError("not_found", "Solicitação não encontrada.")
+        if application.status != "pending":
+            raise ServiceError("conflict", "Esta solicitação já foi analisada.")
+        if data.decision == "approved":
+            candidate = db.get(User, application.user_id, with_for_update=True)
+            if candidate is None or candidate.role != "student" or candidate.status != "active":
+                raise ServiceError("conflict", "A aprovação exige uma conta de aluno ativa.")
+            IdentityService().set_role(db, candidate.id, "teacher")
+        application.status = data.decision
+        application.review_reason = data.reason
         return application
 
     def get_mine(

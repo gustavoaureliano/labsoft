@@ -70,6 +70,15 @@ export function AccessPage({ mode }: { mode: Mode }) {
     </section></main>;
   }
 
+  if (mode === "teacher" && isApiConfigured) {
+    return <main className={styles.page}><section className={styles.card}>
+      <h1>Quero ser professor</h1>
+      <p>Envie uma candidatura usando sua conta de aluno. Se for aprovada, você poderá publicar cursos com a mesma conta.</p>
+      <Link className={styles.primaryButton} href="/professor/solicitacao">Acessar minha candidatura</Link>
+      <Link href="/cadastro">Ainda não tenho conta</Link>
+    </section></main>;
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);

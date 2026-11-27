@@ -617,6 +617,7 @@ def _application(document_ids):
     ("PATCH", "/profiles/me"), ("POST", "/media/documents"),
     ("GET", "/media/documents/unknown"), ("POST", "/teacher-applications"),
     ("GET", "/teacher-applications/me"), ("GET", "/notifications/me"),
+    ("GET", "/admin/teacher-applications"), ("PATCH", "/admin/teacher-applications/unknown"),
     ("PATCH", "/notifications/unknown/read"),
 ])
 def test_protected_routes_require_authentication(api, method, path):
@@ -1062,6 +1063,49 @@ def test_teacher_application_rejects_invalid_documents(api, case, status):
 def test_teacher_application_requires_student_role(api, role):
     _, _, headers = api.account(role)
     assert api.client.post("/api/v1/teacher-applications", headers=headers, json=_application(["missing"])).status_code == 403
+
+
+@pytest.mark.parametrize("decision,expected_role", [("approved", "teacher"), ("rejected", "student")])
+def test_admin_reviews_teacher_application(api, decision, expected_role):
+    candidate, _, student_headers = api.account()
+    admin, _, admin_headers = api.account("admin")
+    document = _upload(api, student_headers).json()["id"]
+    application = api.client.post(
+        "/api/v1/teacher-applications", headers=student_headers, json=_application([document])
+    ).json()
+    queue = "/api/v1/admin/teacher-applications"
+    review = f"{queue}/{application['id']}"
+    reason = "Documentação analisada."
+    body = {"decision": decision, "reason": reason}
+    assert api.client.get(queue, headers=student_headers).status_code == 403
+    assert api.client.patch(review, headers=student_headers, json=body).status_code == 403
+    assert api.client.get(queue, headers=admin_headers).json() == [application]
+    assert api.client.get(f"/api/v1/media/documents/{document}", headers=admin_headers).status_code == 200
+    assert api.client.patch(review, headers=admin_headers, json={**body, "reason": " "}).status_code == 422
+
+    response = api.client.patch(review, headers=admin_headers, json=body)
+    assert response.status_code == 200
+    assert response.json()["status"] == decision
+    assert response.json()["review_reason"] == reason
+    assert api.client.get(queue, headers=admin_headers).json() == []
+    assert api.client.patch(review, headers=admin_headers, json=body).status_code == 409
+    api.db.expire_all()
+    audit = api.db.query(AuditEvent).filter_by(event="teacher_application.reviewed", subject_id=candidate.id).one()
+    assert audit.actor_id == admin.id
+    assert audit.details["decision"] == decision
+
+    old_session = api.client.get("/api/v1/auth/me", headers=student_headers)
+    assert old_session.status_code == (401 if decision == "approved" else 200)
+    login_response = api.client.post("/api/v1/auth/login", headers={"Origin": api.settings.frontend_origin}, json={
+        "email": candidate.email, "password": "correct horse battery",
+    })
+    assert login_response.status_code == 200
+    login = login_response.json()
+    assert login["user"]["id"] == candidate.id
+    assert login["user"]["role"] == expected_role
+    headers = {"Authorization": f"Bearer {login['access_token']}"}
+    own = api.client.get("/api/v1/teacher-applications/me", headers=headers)
+    assert own.json() == response.json()
 
 
 @pytest.mark.parametrize("path", ["register", "forgot-password"])
