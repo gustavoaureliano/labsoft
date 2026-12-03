@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from typing import Callable
 import os
 import secrets
@@ -21,7 +22,7 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.database import get_session as get_db
@@ -67,6 +68,41 @@ from app.services.identity_access.services import (
     SessionService,
     TeacherApplicationService,
 )
+
+
+MONTH_LABELS = ("Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez")
+
+
+def platform_snapshot(db: Session, period: str, now: datetime | None = None) -> dict:
+    now = now or datetime.now(timezone.utc).replace(tzinfo=None)
+    roles = dict(db.execute(select(User.role, func.count(User.id)).group_by(User.role)).all())
+    if period == "monthly":
+        start = now - timedelta(weeks=4)
+        buckets = [(f"Semana {index + 1}", start + timedelta(weeks=index), start + timedelta(weeks=index + 1))
+                   for index in range(4)]
+    else:
+        months = []
+        year, month = now.year, now.month
+        for _ in range(12):
+            months.append((year, month))
+            year, month = (year, month - 1) if month > 1 else (year - 1, 12)
+        months.reverse()
+        buckets = []
+        for year, month in months:
+            first = datetime(year, month, 1)
+            following = datetime(year + (month == 12), month % 12 + 1, 1)
+            buckets.append((MONTH_LABELS[month - 1], first, following))
+        start = buckets[0][1]
+    stamps = db.scalars(select(AuthSession.created_at).where(AuthSession.created_at >= start)).all()
+    series = [{"label": label, "count": sum(begin <= stamp < end for stamp in stamps)}
+              for label, begin, end in buckets]
+    return {
+        "total_users": sum(roles.values()),
+        "total_students": roles.get("student", 0),
+        "total_teachers": roles.get("teacher", 0),
+        "total_admins": roles.get("admin", 0),
+        "access_series": series,
+    }
 
 
 # INÍCIO DAS ROTAS TRANSFERIDAS DE services/identity_access/api.py.
@@ -526,6 +562,17 @@ def create_router(
         db.add(record)
         db.commit()
         return {"recorded": True, "audit_id": record.id}
+
+    @router.get("/admin/platform-stats")
+    def platform_stats(
+        period: str = "monthly",
+        admin: User = Depends(auth.roles("admin")),
+        db: Session = Depends(get_db),
+    ):
+        """Users per role and logins (new sessions) per week or month, for the admin dashboard."""
+        if period not in {"monthly", "annual"}:
+            raise HTTPException(422, "Período inválido")
+        return platform_snapshot(db, period)
 
     @router.patch(
         "/admin/users/{user_id}/role",

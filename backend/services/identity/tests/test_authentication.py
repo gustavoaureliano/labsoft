@@ -1423,3 +1423,30 @@ def test_admin_moderation_audit_is_owned_and_idempotent(api, monkeypatch):
     assert api.client.post(url,json={**body,"decision":"delete"},headers=admin_headers).status_code==409
     records=api.db.query(AuditEvent).filter_by(event="content.moderated").all()
     assert len(records)==1 and records[0].actor_id==admin.id
+
+
+def test_platform_snapshot_counts_roles_and_logins_per_period(
+    create_router: Callable,
+    database: tuple[sessionmaker, Session],
+):
+    main = importlib.import_module("app.main")
+    _, db = database
+    student = _active_user(db)
+    _active_user(db, "student", "other@example.com")
+    _active_user(db, "teacher", "teacher@example.com")
+    _active_user(db, "admin", "admin@example.com")
+    now = utcnow()
+    for age in (timedelta(days=1), timedelta(days=2), timedelta(days=10), timedelta(days=60)):
+        db.add(AuthSession(user_id=student.id, created_at=now - age,
+                           expires_at=now + timedelta(days=1), last_activity_at=now - age))
+    db.commit()
+
+    monthly = main.platform_snapshot(db, "monthly", now)
+    assert (monthly["total_users"], monthly["total_students"], monthly["total_teachers"]) == (4, 2, 1)
+    assert [point["label"] for point in monthly["access_series"]] == ["Semana 1", "Semana 2", "Semana 3", "Semana 4"]
+    assert [point["count"] for point in monthly["access_series"]] == [0, 0, 1, 2]
+
+    annual = main.platform_snapshot(db, "annual", now)
+    assert len(annual["access_series"]) == 12
+    assert sum(point["count"] for point in annual["access_series"]) == 4
+    assert annual["access_series"][-1]["label"] == main.MONTH_LABELS[now.month - 1]
