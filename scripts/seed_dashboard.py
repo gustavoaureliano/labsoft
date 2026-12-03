@@ -1,0 +1,106 @@
+"""Demo data for the dashboards on the local integration (run after `local.sh seed`).
+
+Adds four extra students, past logins over the last year, lesson progress, history,
+favorites and playlists so the student history and the admin overview have data.
+Only targets the local PostgreSQL/services started by scripts/local.py. Safe to re-run.
+"""
+
+import json
+import random
+import subprocess
+import sys
+
+import httpx
+
+from local import ORIGIN, SEED_PASSWORD, SERVICES, ROOT, service_env
+from showcase import COURSES
+
+FREE_TITLES = {title for _, title, *_rest in COURSES if _rest[6] == "0.00" and _rest[7]}
+
+
+def main():
+    identity = ROOT / SERVICES["identity"][0]
+    tokens = json.loads(subprocess.check_output(
+        [str(identity / ".venv/bin/python"), "-m", "app.seed_dashboard"], cwd=identity,
+        env={**service_env("identity"), "APROVAAI_LOCAL_SEED_PASSWORD": SEED_PASSWORD}, text=True))
+    print(f"Identidade: {len(tokens)} alunos e logins dos últimos 12 meses.")
+    rng = random.Random(7)
+
+    with httpx.Client(timeout=30, trust_env=False) as client:
+        def call(service, method, path, token, ok=(), **kwargs):
+            port = SERVICES[service][1]
+            headers = {"Authorization": f"Bearer {token}", "Origin": ORIGIN}
+            response = client.request(method, f"http://127.0.0.1:{port}{path}", headers=headers, **kwargs)
+            if response.status_code in ok:
+                return None
+            response.raise_for_status()
+            return response.json() if response.content else None
+
+        catalog = call("catalog", "GET", "/api/courses?size=100", tokens["aluno"])["items"]
+        free_ids = [course["id"] for course in catalog if course["title"] in FREE_TITLES]
+
+        def watch(token, lesson, fraction):
+            if not lesson.get("playable") or not lesson.get("media_id") or not lesson.get("duration_seconds"):
+                return False
+            position = round(lesson["duration_seconds"] * fraction, 2)
+            call("learning", "PATCH", f"/api/learning/lessons/{lesson['id']}/progress", token,
+                 json={"media_id": lesson["media_id"], "position_seconds": position})
+            call("engagement", "POST", f"/api/library/history/{lesson['id']}", token)
+            return True
+
+        def study(name, token, plan):
+            """plan: per course index -> (lessons completed, partially watched lesson?)"""
+            courses = [c for c in call("learning", "GET", "/api/learning/courses", token) if c["access_status"] == "active"]
+            courses.sort(key=lambda c: c["title"])
+            touched = []
+            for index, (done, partial) in plan.items():
+                if index >= len(courses):
+                    continue
+                lessons = sorted(courses[index]["lessons"], key=lambda lesson: lesson["position"])
+                for lesson in lessons[:done]:
+                    if watch(token, lesson, 1.0):
+                        touched.append(lesson)
+                if partial and len(lessons) > done and watch(token, lessons[done], rng.uniform(.25, .7)):
+                    touched.append(lessons[done])
+            print(f"{name}: {len(touched)} aulas com progresso em {len(plan)} cursos.")
+            return courses, touched
+
+        # Main test student (complete plan, access to all published courses).
+        token = tokens["aluno-plano"]
+        courses, touched = study("aluno-plano", token, {0: (8, True), 1: (3, True), 2: (12, False), 3: (1, True),
+                                                       4: (5, True), 5: (0, True), 6: (2, False)})
+        for lesson in rng.sample(touched, min(5, len(touched))):
+            call("engagement", "POST", f"/api/library/favorites/{lesson['id']}", token, ok=(409,))
+        all_lessons = [lesson for course in courses for lesson in sorted(course["lessons"], key=lambda l: l["position"])]
+        unseen = [lesson for lesson in all_lessons if lesson not in touched]
+        playlists = {
+            "Revisão para o ENEM": rng.sample(touched, min(6, len(touched))),
+            "Assistir depois": unseen[:4],
+            "Biologia celular": [l for c in courses if "Biologia" in c["title"] for l in c["lessons"]][:5],
+        }
+        existing = {p["name"]: p["id"] for p in call("engagement", "GET", "/api/library/playlists", token)}
+        for name, lessons in playlists.items():
+            playlist_id = existing.get(name) or call("engagement", "POST", "/api/library/playlists", token,
+                                                     json={"name": name})["id"]
+            call("engagement", "PUT", f"/api/library/playlists/{playlist_id}/lessons", token,
+                 json={"lesson_ids": [lesson["id"] for lesson in lessons]})
+        print(f"aluno-plano: favoritos e {len(playlists)} playlists.")
+
+        # Other students: free courses only.
+        for name, token in tokens.items():
+            if name == "aluno-plano":
+                continue
+            for course_id in free_ids:
+                call("subscription", "POST", "/api/subscriptions", token, ok=(409,), json={"course_id": course_id})
+            plan = {index: (rng.randint(0, 6), rng.random() < .7) for index in range(len(free_ids)) if rng.random() < .8}
+            study(name, token, plan or {0: (2, True)})
+
+    print("Pronto. Novas contas: aluna-ana, aluno-bruno, aluna-carla e aluno-diego (@exemplo.com, mesma senha do seed).")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (RuntimeError, subprocess.CalledProcessError, httpx.HTTPError, OSError) as exc:
+        print(f"Erro: {exc}", file=sys.stderr)
+        sys.exit(1)
