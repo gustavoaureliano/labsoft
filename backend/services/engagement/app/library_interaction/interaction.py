@@ -17,6 +17,7 @@ from app.library_interaction.models import (
 )
 from app.library_interaction.schemas import (
     CommentResponse,
+    PersonalRatingResponse,
     PrivateNoteResponse,
     RatingSummaryResponse,
 )
@@ -247,6 +248,16 @@ def registrar_avaliacao(
         average_rating=avg_rating,
         total_ratings=total_ratings,
     )
+
+
+def listar_avaliacoes_do_aluno(session: Session, user: User) -> list[PersonalRatingResponse]:
+    require_student(user)
+    ratings = session.scalars(
+        select(ContentRating)
+        .where(ContentRating.student_id == user.id)
+        .order_by(ContentRating.updated_at.desc(), ContentRating.id.asc())
+    )
+    return [PersonalRatingResponse.model_validate(rating) for rating in ratings]
 
 
 def consultar_avaliacao(

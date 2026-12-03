@@ -12,11 +12,12 @@ import { accessDemoKey, initialAccessDemo } from "@/data/subscriptionDemo";
 import { useDemoStorage } from "@/lib/useDemoStorage";
 import { isApiConfigured } from "@/lib/apiClient";
 import { ApiError } from "@/lib/engagementApi";
+import { PersonalRatings } from "./PersonalRatings";
 import styles from "./page.module.css";
 
 export default function MeusCursos() {
   const {data: courses, error: courseError} = useApi<Course[]>("/api/learning/courses");
-  const [activeTab, setActiveTab] = useState<"history" | "favorites" | "playlists">("history");
+  const [activeTab, setActiveTab] = useState<"history" | "favorites" | "playlists" | "ratings">("history");
   const {study, saveStudy, ready: libraryReady, error: libraryError, createPlaylist: createRemotePlaylist} = useLibrary();
   const [access] = useDemoStorage(accessDemoKey, initialAccessDemo);
   const [playlistName, setPlaylistName] = useState("");
@@ -100,10 +101,14 @@ export default function MeusCursos() {
             <button type="button" aria-pressed={activeTab === "history"} onClick={() => setActiveTab("history")}>Histórico</button>
             <button type="button" aria-pressed={activeTab === "favorites"} onClick={() => setActiveTab("favorites")}>Favoritos</button>
             <button type="button" aria-pressed={activeTab === "playlists"} onClick={() => setActiveTab("playlists")}>Playlists</button>
+            {isApiConfigured && <button type="button" aria-pressed={activeTab === "ratings"} onClick={() => setActiveTab("ratings")}>Minhas avaliações</button>}
           </div>
-          {libraryError && <p role="alert">Biblioteca indisponível: {libraryError}</p>}
-          {!libraryReady && <p role="status">Carregando biblioteca...</p>}
-          {libraryReady && !libraryError && <div className={styles.libraryContent}>
+          {activeTab === "ratings" && <div className={styles.libraryContent}>
+            <PersonalRatings courses={courses} loadingCourses={!courses && !courseError} />
+          </div>}
+          {activeTab !== "ratings" && libraryError && <p role="alert">Biblioteca indisponível: {libraryError}</p>}
+          {activeTab !== "ratings" && !libraryReady && <p role="status">Carregando biblioteca...</p>}
+          {activeTab !== "ratings" && libraryReady && !libraryError && <div className={styles.libraryContent}>
             {activeTab === "history" && (historyLessons.length > 0 ? <CourseLessonList lessons={historyLessons} getLessonHref={(lesson) => lessonLink(lesson.id, { origin: "history" })} /> : <p>Abra uma videoaula para começar seu histórico{isApiConfigured ? "" : " neste navegador"}.</p>)}
             {activeTab === "favorites" && (favoriteLessons.length > 0 ? <CourseLessonList lessons={favoriteLessons} getLessonHref={(lesson) => lessonLink(lesson.id, { origin: "favorites" })} /> : <p>Você ainda não salvou uma aula nos favoritos.</p>)}
             {activeTab === "playlists" && <>
@@ -113,7 +118,7 @@ export default function MeusCursos() {
             </>}
           </div>}
           {!isApiConfigured && <p className={styles.demoNote}>Histórico, favoritos e playlists ficam somente neste navegador.</p>}
-          {courses && (historyLessons.length < study.viewedLessons.length || favoriteLessons.length < study.favoriteLessons.length) && <p>Referências antigas ou sem acesso foram preservadas {isApiConfigured ? "na sua biblioteca" : "no navegador"}, mas não substituídas por outras aulas.</p>}
+          {activeTab !== "ratings" && courses && (historyLessons.length < study.viewedLessons.length || favoriteLessons.length < study.favoriteLessons.length) && <p>Referências antigas ou sem acesso foram preservadas {isApiConfigured ? "na sua biblioteca" : "no navegador"}, mas não substituídas por outras aulas.</p>}
         </section>
       </div>
     </AppShell>

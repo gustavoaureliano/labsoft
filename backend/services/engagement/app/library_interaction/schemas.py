@@ -102,3 +102,12 @@ class RatingSummaryResponse(BaseModel):
     student_stars: int | None
     average_rating: float
     total_ratings: int
+
+
+class PersonalRatingResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    target_type: Literal["lesson", "course"]
+    target_id: str
+    stars: int
+    updated_at: datetime

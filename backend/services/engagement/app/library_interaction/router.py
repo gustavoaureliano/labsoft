@@ -14,6 +14,7 @@ from app.library_interaction.schemas import (
     CommentResponse,
     FavoriteEntryResponse,
     HistoryEntryResponse,
+    PersonalRatingResponse,
     PlaylistCreateRequest,
     PlaylistLessonsUpdateRequest,
     PlaylistPlaybackContextResponse,
@@ -284,6 +285,14 @@ def publicar_comentario(
         )
     except interaction_service.ParentCommentNotFound as exc:
         raise HTTPException(404, str(exc)) from exc
+
+
+@router.get("/api/interactions/ratings", response_model=list[PersonalRatingResponse])
+def listar_minhas_avaliacoes(
+    session: Annotated[Session, Depends(get_session)],
+    user: Annotated[User, Depends(get_current_user)],
+) -> list[PersonalRatingResponse]:
+    return interaction_service.listar_avaliacoes_do_aluno(session, user)
 
 
 @router.put(
