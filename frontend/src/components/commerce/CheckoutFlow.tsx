@@ -5,13 +5,16 @@ import Link from "next/link";
 import type { CatalogCourse } from "@/data/catalog";
 import { formatPrice } from "@/data/catalog";
 import { completePlanPrice, type SubscriptionPlan } from "@/data/subscriptionDemo";
-import { COMPLETE_PLAN_ITEM, itemIdFor, purchase, type PaymentMethod } from "@/lib/api/commerce";
-import { isApiConfigured } from "@/lib/apiClient";
+import { COMPLETE_PLAN_ITEM, itemIdFor, purchase, type CheckoutQuote, type PaymentMethod } from "@/lib/api/commerce";
+import { ApiError, isApiConfigured } from "@/lib/apiClient";
 import { useApi } from "@/lib/api/learning";
+import { PricingBreakdown } from "./PricingBreakdown";
 import styles from "./Commerce.module.css";
 
 export function CheckoutFlow({ course, plan }: { course: CatalogCourse; plan: SubscriptionPlan }) {
   const [completed, setCompleted] = useState(false);
+  const [checkoutId, setCheckoutId] = useState<string>();
+  const [quoteRevision, setQuoteRevision] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -21,8 +24,8 @@ export function CheckoutFlow({ course, plan }: { course: CatalogCourse; plan: Su
   const isFree = !isComplete && course.access === "free";
   const price = isComplete ? completePlanPrice : course.price;
   const quotePath = isApiConfigured && !isFree ? `/api/checkout/quote?${new URLSearchParams(
-    isComplete ? {plan:"monthly"} : {plan:"one_time",course_id:course.id})}` : null;
-  const quote = useApi<{amount_cents: number}>(quotePath);
+    isComplete ? {plan:"monthly"} : {plan:"one_time",course_id:course.id, revision:String(quoteRevision)})}` : null;
+  const quote = useApi<CheckoutQuote>(quotePath);
   const displayPrice = quote.data ? quote.data.amount_cents / 100 : price;
 
   async function confirm(event: FormEvent<HTMLFormElement>) {
@@ -35,12 +38,17 @@ export function CheckoutFlow({ course, plan }: { course: CatalogCourse; plan: Su
     setError("");
     setNotice("");
     try {
-      const result = await purchase(itemId, isFree ? 0 : displayPrice, method, isComplete ? "monthly" : "one_time", idempotencyKey.current);
-      if (result === "ok") setCompleted(true);
+      const result = await purchase(itemId, isFree ? 0 : displayPrice, method,
+        isComplete ? "monthly" : "one_time", idempotencyKey.current, quote.data?.quote_version);
+      if (result.status === "ok") {
+        setCheckoutId(result.checkoutId);
+        setCompleted(true);
+      }
       else setNotice("Seu pagamento ainda está sendo processado. Seu acesso será liberado assim que for confirmado; você pode acompanhar em Plano e assinatura.");
     } catch (e) {
       const refused = (e as Error).message.startsWith("Pagamento recusado");
       if (refused) idempotencyKey.current = crypto.randomUUID(); // a refused attempt is final; the next try is a new purchase
+      if (e instanceof ApiError && e.code === "quote_changed") setQuoteRevision(value => value + 1);
       setError((e as Error).message);
     } finally {
       setSubmitting(false);
@@ -52,7 +60,11 @@ export function CheckoutFlow({ course, plan }: { course: CatalogCourse; plan: Su
       <span className={styles.eyebrow}>Acesso confirmado</span>
       <h1>Pronto para começar</h1>
       <p>{isComplete ? "Sua assinatura demonstrativa está ativa." : `${course.title} foi adicionado aos seus cursos.`}</p>
-      <div className={styles.actions}><Link className={styles.primary} href="/meus-cursos">Ir para Meus Cursos</Link><Link className={styles.secondary} href={isComplete ? "/assinatura" : "/explorar-cursos"}>{isComplete ? "Gerenciar assinatura" : "Explorar outros cursos"}</Link></div>
+      <div className={styles.actions}>
+        <Link className={styles.primary} href="/meus-cursos">Ir para Meus Cursos</Link>
+        {checkoutId && !isComplete && <Link className={styles.secondary} href={`/compras?compra=${encodeURIComponent(checkoutId)}`}>Ver comprovante</Link>}
+        <Link className={styles.secondary} href={isComplete ? "/assinatura" : "/explorar-cursos"}>{isComplete ? "Gerenciar assinatura" : "Explorar outros cursos"}</Link>
+      </div>
     </section>
   );
 
@@ -70,7 +82,15 @@ export function CheckoutFlow({ course, plan }: { course: CatalogCourse; plan: Su
           {notice && <p role="status">{notice}</p>}
           <button className={styles.button} type="submit" disabled={submitting || Boolean(quotePath && !quote.data)}>{submitting ? "Processando pagamento..." : "Confirmar acesso demonstrativo"}</button>
         </form>
-        <aside className={styles.summary} aria-label="Resumo da contratação"><h2>Resumo</h2><dl><div><dt>Opção</dt><dd>{isComplete ? "Assinatura completa" : "Curso individual"}</dd></div><div><dt>Conteúdo</dt><dd>{isComplete ? "Todo o catálogo" : course.title}</dd></div><div><dt>Valor</dt><dd>{quotePath && !quote.data ? "Consultando preço..." : formatPrice(displayPrice)}{isComplete ? "/mês" : ""}</dd></div></dl></aside>
+        <aside className={styles.summary} aria-label="Resumo da contratação">
+          <h2>Resumo</h2>
+          <dl>
+            <div><dt>Opção</dt><dd>{isComplete ? "Assinatura completa" : "Curso individual"}</dd></div>
+            <div><dt>Curso</dt><dd>{isComplete ? "Todo o catálogo" : quote.data?.course_title ?? course.title}</dd></div>
+            {quote.data && <PricingBreakdown pricing={quote.data} />}
+            <div><dt>Total</dt><dd>{quotePath && !quote.data ? "Consultando preço..." : formatPrice(displayPrice)}{isComplete ? "/mês" : ""}</dd></div>
+          </dl>
+        </aside>
       </div>
     </div>
   );

@@ -157,6 +157,7 @@ export function ProfilePage() {
             : access.subscription?.plan === "complete" ? <p>Plano completo: {access.subscription.status === "active" ? "ativo" : "pagamento pendente"}.</p>
             : <p>{access.courseIds.length} {access.courseIds.length === 1 ? "curso disponível" : "cursos disponíveis"}.</p>}
           <Link className={styles.secondaryButton} href="/meus-cursos">Ver meus cursos</Link>
+          <Link className={styles.secondaryButton} href="/compras">Minhas compras</Link>
           <Link className={styles.secondaryButton} href="/professor/solicitacao">Candidatura para professor</Link>
         </section> : <>
         <section className={`${styles.card} ${styles.paymentCard}`} aria-labelledby="payment-title">

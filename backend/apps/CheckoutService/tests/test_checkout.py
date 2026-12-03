@@ -20,6 +20,8 @@ def api(monkeypatch, tmp_path):
     monkeypatch.setattr(database, "engine", engine)
     monkeypatch.setenv("IDENTITY_URL", "http://identity")
     monkeypatch.setenv("CATALOG_URL", "http://catalog")
+    monkeypatch.setenv("LEARNING_URL", "http://learning")
+    monkeypatch.setenv("CHECKOUT_INFRASTRUCTURE_BRL_PER_HOUR", str(main.DEFAULT_HOURLY_RATE))
     monkeypatch.setenv("FRONTEND_ORIGIN", "http://testserver")
     monkeypatch.setenv("INTERNAL_SERVICE_TOKEN", "checkout-to-payment")
     monkeypatch.setattr(main, "PAYMENT_URL", "http://payment")
@@ -27,6 +29,7 @@ def api(monkeypatch, tmp_path):
     users = {"alice": str(uuid4()), "bob": str(uuid4())}
     course_id = str(uuid4())
     state = {"price": "12.50", "status": "published", "access_type": "paid", "calls": [],
+             "durations": [5400, 5400, None], "payment_status": "paid",
              "subscriptions":{"user_id":users["alice"],"items":[],"complete_plan":None}}
     original = httpx.Client
 
@@ -38,8 +41,13 @@ def api(monkeypatch, tmp_path):
             return httpx.Response(200, json={"id": users[who], "role": "student"})
         if req.url.host == "catalog" and str(course_id) in req.url.path:
             if state.get("unavailable"): return httpx.Response(503)
-            return httpx.Response(200, json={"id": course_id, "status": state["status"],
+            return httpx.Response(200, json={"id": course_id, "title": "Curso de teste", "status": state["status"],
                                               "access_type": state["access_type"], "price": state["price"]})
+        if req.url.host == "learning" and course_id in req.url.path:
+            return httpx.Response(200, json={
+                "course_id": course_id,
+                "items": [{"duration_seconds": value} for value in state["durations"]],
+            })
         return httpx.Response(404)
 
     monkeypatch.setattr(auth.httpx, "Client", lambda **kw: original(transport=httpx.MockTransport(handler), **kw))
@@ -48,8 +56,10 @@ def api(monkeypatch, tmp_path):
         state["calls"].append((method, kwargs))
         assert kwargs["headers"]["X-Service-Token"] == "checkout-to-payment"
         if method == "POST":
+            state["payment"] = kwargs["json"]
             return httpx.Response(201, json={"id": 42}, request=httpx.Request("POST", url))
-        return httpx.Response(200, json={"status": "paid"})
+        return httpx.Response(200, json={"id": 42, "status": state["payment_status"], **state["payment"]},
+                              request=httpx.Request("GET", url))
 
     def get(url, **kwargs):
         if url.startswith("http://subscription"):
@@ -126,7 +136,9 @@ def test_new_attempt_cannot_buy_existing_course_but_original_key_can_retry(api):
     original=client.post('/api/checkout',headers={'Idempotency-Key':'original-123'},json=body)
     assert original.status_code==200
     state['subscriptions']['items']=[{'course_id':course_id,'status':'active','price':1250}]
-    assert client.post('/api/checkout',headers={'Idempotency-Key':'new-attempt-123'},json=body).status_code==409
+    duplicate = client.post('/api/checkout', headers={'Idempotency-Key':'new-attempt-123'}, json=body)
+    assert duplicate.status_code == 409
+    assert duplicate.json()["detail"] == "Você já possui acesso por esta compra ou matrícula"
     assert client.post('/api/checkout',headers={'Idempotency-Key':'original-123'},json=body).json()['status']=='ok'
     with Session(engine) as db:assert len(list(db.scalars(select(main.Checkout))))==1
 
@@ -144,3 +156,96 @@ def test_dependency_outage_fails_before_persisting(api):
     state['unavailable']=True
     assert client.post('/api/checkout',headers={'Idempotency-Key':'attempt-123'},json={'course_id':course_id}).status_code==503
     with Session(engine) as db: assert list(db.scalars(select(main.Checkout)))==[]
+
+
+def test_receipt_keeps_pricing_when_course_changes_and_access_is_inactive(api, monkeypatch):
+    client, _, course_id, state, _ = api
+    state["price"] = "29.90"
+    quote = client.get("/api/checkout/quote", params={"course_id": course_id}).json()
+    assert quote["duration_seconds"] == "10800"
+    assert (quote["content_cents"], quote["infrastructure_cents"], quote["amount_cents"]) == (2644, 346, 2990)
+
+    body = {"course_id": course_id, "quote_version": quote["quote_version"]}
+    headers = {"Idempotency-Key": "priced-attempt"}
+    first = client.post("/api/checkout", headers=headers, json=body)
+    assert first.status_code == 200
+    # Payment is confirmed independently of the active enrollment used for playback.
+    assert first.json()["status"] == "processing"
+    state["price"] = "40.00"
+    state["durations"] = [3600]
+    monkeypatch.setenv("CHECKOUT_INFRASTRUCTURE_BRL_PER_HOUR", "2.00")
+    state["unavailable"] = True
+    retry = client.post("/api/checkout", headers=headers, json=body)
+    assert retry.json()["checkout_id"] == first.json()["checkout_id"]
+    assert len([call for call in state["calls"] if call[0] == "POST"]) == 1
+
+    receipt, = client.get("/api/checkout/receipts").json()
+    assert receipt["checkout_id"] == first.json()["checkout_id"]
+    detail_path = f"/api/checkout/receipts/{receipt['checkout_id']}"
+    assert client.get(detail_path).json() == receipt
+    for field in ("course_title", "duration_seconds", "hourly_rate_brl", "content_cents", "infrastructure_cents", "amount_cents"):
+        assert receipt[field] == quote[field]
+    client.headers["Authorization"] = "Bearer bob"
+    assert client.get("/api/checkout/receipts").json() == []
+    assert client.get(detail_path).status_code == 404
+
+
+def test_receipt_detail_does_not_check_unrelated_payments(api, monkeypatch):
+    client, engine, course_id, _, _ = api
+    first = client.post("/api/checkout", headers={"Idempotency-Key": "paid-attempt"},
+                        json={"course_id": course_id}).json()
+    with Session(engine) as db:
+        purchase = db.get(main.Checkout, first["checkout_id"])
+        db.add(main.Checkout(id="another-purchase", idempotency_key="another-attempt",
+                             request_hash="hash", user_id=purchase.user_id, item_id=purchase.item_id,
+                             amount=purchase.amount, method="pix", plan="one_time", payment_id=43))
+        db.commit()
+    monkeypatch.setattr(main.httpx, "get", lambda url, **kwargs: httpx.Response(503, request=httpx.Request("GET", url)))
+
+    assert client.get("/api/checkout/receipts").status_code == 503
+    receipt = client.get(f"/api/checkout/receipts/{first['checkout_id']}")
+    assert receipt.status_code == 200
+    assert receipt.json()["amount_cents"] == 1250
+
+
+def test_stale_quote_does_not_create_purchase(api):
+    client, engine, course_id, state, _ = api
+    quote = client.get("/api/checkout/quote", params={"course_id": course_id}).json()
+    state["durations"] = [1800]
+    response = client.post("/api/checkout", headers={"Idempotency-Key": "stale-quote"},
+                           json={"course_id": course_id, "quote_version": quote["quote_version"]})
+    assert response.status_code == 409
+    assert response.json()["detail"]["code"] == "quote_changed"
+    assert state["calls"] == []
+    with Session(engine) as db:
+        assert db.scalar(select(main.Checkout)) is None
+
+
+def test_infrastructure_cannot_exceed_course_price(api):
+    client, _, course_id, state, _ = api
+    state["price"] = "1.00"
+    assert client.get("/api/checkout/quote", params={"course_id": course_id}).status_code == 409
+
+
+@pytest.mark.parametrize("status", ["pending", "failed"])
+def test_receipts_exclude_payments_that_are_not_confirmed(api, status):
+    client, _, course_id, state, _ = api
+    state["payment_status"] = status
+    attempt = client.post("/api/checkout", headers={"Idempotency-Key": "not-confirmed"},
+                          json={"course_id": course_id})
+    assert attempt.status_code == 200
+    assert client.get("/api/checkout/receipts").json() == []
+    assert client.get(f"/api/checkout/receipts/{attempt.json()['checkout_id']}").status_code == 404
+
+
+def test_receipts_keep_legacy_paid_purchase_without_inventing_breakdown(api):
+    client, engine, course_id, state, _ = api
+    client.post("/api/checkout", headers={"Idempotency-Key": "legacy-attempt"}, json={"course_id": course_id})
+    with Session(engine) as db:
+        checkout = db.scalar(select(main.Checkout))
+        checkout.pricing = None
+        checkout.payment_status = None
+        db.commit()
+    receipt, = client.get("/api/checkout/receipts").json()
+    assert receipt["amount_cents"] == 1250
+    assert "infrastructure_cents" not in receipt

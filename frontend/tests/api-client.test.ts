@@ -22,9 +22,11 @@ test("FormData preserves browser multipart headers and handles 204", async () =>
   assert.equal(await api.request("/api/media", {method: "POST", body}), undefined);
 });
 
-test("structured catalog errors keep their message", async () => {
+test("structured API errors keep their message and code", async () => {
   globalThis.fetch = async () => Response.json({detail: {code: "invalid", message: "Curso possui pendências"}}, {status: 422});
-  await assert.rejects(api.request("/api/courses"), /Curso possui pendências/);
+  await assert.rejects(api.request("/api/courses"), {
+    message: "Curso possui pendências", status: 422, code: "invalid",
+  });
 });
 
 test("expired upload is not renewed or replayed automatically", async () => {

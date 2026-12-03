@@ -1,10 +1,11 @@
 import os
+from decimal import Decimal
 from uuid import UUID
 from typing import Literal
 
 import httpx
 from fastapi import HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Identity(BaseModel):
@@ -14,9 +15,19 @@ class Identity(BaseModel):
 
 class Course(BaseModel):
     id: UUID
+    title: str
     status: Literal["draft", "published", "archived"]
     access_type: Literal["free", "paid"]
     price: str | None
+
+
+class LessonDuration(BaseModel):
+    duration_seconds: Decimal | None = Field(ge=0, allow_inf_nan=False)
+
+
+class CourseLessons(BaseModel):
+    course_id: UUID
+    items: list[LessonDuration]
 
 
 def credential(request: Request) -> str:

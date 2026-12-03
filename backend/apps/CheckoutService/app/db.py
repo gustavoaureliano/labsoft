@@ -27,7 +27,7 @@ class Base(DeclarativeBase):
 def init_db() -> None:
     prefix = "" if IS_SQLITE else f"{SCHEMA}."
     with engine.connect() as conn:
-        conn.execute(text(f"SELECT id FROM {prefix}checkout LIMIT 0"))
+        conn.execute(text(f"SELECT id, pricing, payment_status FROM {prefix}checkout LIMIT 0"))
 
 
 def get_session():

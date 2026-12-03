@@ -25,6 +25,13 @@ Para identidade, execute `backend/infrastructure/identity.sql` com `IDENTITY_MIG
 
 Catálogo e matrícula seguem o mesmo padrão em `catalog.sql` e `subscription.sql`, com prefixos `CATALOG_*`/`aa_catalog_*` e `SUBSCRIPTION_*`/`aa_subscription_*`. As migrações de matrícula ficam em `backend/apps/SubscriptionService/`; o runtime não cria tabelas.
 
+O Checkout usa `LEARNING_URL` para consultar a duração dos vídeos na compra
+individual. A taxa estimada padrão é R$ 864,71 ÷ 750 horas; para mudar a
+referência, configure `CHECKOUT_INFRASTRUCTURE_BRL_PER_HOUR` (decimal com ponto)
+no Checkout. A migração `c003` preserva as compras antigas e deve ser aplicada
+antes de iniciar o serviço atualizado. Os comprovantes ficam em **Perfil →
+Minhas compras**; compras anteriores à mudança exibem o total já registrado.
+
 Para autenticação HTTP em aprendizagem, configure `IDENTITY_URL` e `FRONTEND_ORIGIN`; em identidade, use a mesma origem em `AA_FRONTEND_ORIGIN`. Login/refresh emitem o access cookie HttpOnly. Bearer explícito prevalece sobre cookie. Configurar identidade real não configura catálogo ou matrícula automaticamente.
 
 ### Frontend

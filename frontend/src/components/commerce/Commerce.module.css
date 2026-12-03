@@ -48,6 +48,7 @@
 .summary dl div { border-bottom: 1px solid var(--border); display: flex; gap: 14px; justify-content: space-between; padding-bottom: 12px; }
 .summary dt { color: var(--muted); font-size: 12px; }
 .summary dd { font-size: 13px; font-weight: 700; margin: 0; text-align: right; }
+.receipt dd { overflow-wrap: anywhere; }
 .success { display: grid; gap: 14px; justify-items: start; padding: 34px; }
 .success h1 { color: var(--primary); margin: 0; }
 .success p { color: var(--muted); margin: 0; }

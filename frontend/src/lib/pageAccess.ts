@@ -1,6 +1,6 @@
 import type { DemoRole } from "@/data/demoAccount";
 
-const studentPaths = new Set(["/meus-cursos", "/videoaula", "/duvidas", "/perfil", "/explorar-cursos", "/materiais-complementares", "/pesquisa", "/checkout", "/assinatura"]);
+const studentPaths = new Set(["/meus-cursos", "/videoaula", "/duvidas", "/perfil", "/explorar-cursos", "/materiais-complementares", "/pesquisa", "/checkout", "/assinatura", "/compras"]);
 
 // Stable references: callers use the result as an effect dependency.
 const studentOnly: readonly DemoRole[] = ["student"];

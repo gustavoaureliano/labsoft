@@ -28,33 +28,52 @@ export function enrollFreeCourse(courseId: string) {
   );
 }
 
+export type PurchasePricing = {
+  course_title: string;
+  duration_seconds: string;
+  hourly_rate_brl: string;
+  infrastructure_cents: number;
+  content_cents: number;
+};
+
+export type CheckoutQuote = { amount_cents: number; quote_version?: string } & Partial<PurchasePricing>;
+
+export type CheckoutReceipt = {
+  checkout_id: string;
+  amount_cents: number;
+  method: PaymentMethod;
+  created_at: string;
+} & Partial<PurchasePricing>;
+
 type CheckoutView = { checkout_id: string; status: "processing" | "ok" | "payment_failed" };
+type PurchaseResult = { status: "ok" | "processing"; checkoutId?: string };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Payment settles asynchronously, so a purchase is: start (idempotent) then poll until it settles.
  *  Reuse the same `idempotencyKey` when retrying the same attempt; make a new one after a refusal.
- *  Resolves "ok", or "processing" if it hasn't settled within the polling window. */
+ *  Returns the attempt's status and ID when there's a paid checkout. */
 export async function purchase(
   itemId: number | string, priceReais: number, method: PaymentMethod, plan: "one_time" | "monthly", idempotencyKey: string,
-): Promise<"ok" | "processing"> {
+  quoteVersion?: string,
+): Promise<PurchaseResult> {
   if (isApiConfigured) {
     if (plan === "one_time" && priceReais <= 0) {
       await enrollFreeCourse(String(itemId));
-      return "ok";
+      return { status: "ok" };
     }
-    const data = jsonRequest("POST", {plan, method, course_id: plan === "one_time" ? String(itemId) : null});
+    const data = jsonRequest("POST", {plan, method, course_id: plan === "one_time" ? String(itemId) : null, quote_version: quoteVersion});
     let view = await api<CheckoutView>("/api/checkout", { ...data, headers: {...data.headers, "Idempotency-Key":idempotencyKey} });
     for (let attempt = 0; view.status === "processing" && attempt < 30; attempt++) {
       await sleep(1000);
       view = await api<CheckoutView>(`/api/checkout/${view.checkout_id}`);
     }
     if (view.status === "payment_failed") throw new Error("Pagamento recusado. Tente outro método.");
-    return view.status === "ok" ? "ok" : "processing";
+    return { status: view.status, checkoutId: view.checkout_id };
   }
   if (priceReais <= 0) { // free enrollment: no payment, just subscribe
     await api("/api/subscriptions", jsonRequest("POST", { user_id: DEMO_USER_ID, item_id: itemId }));
-    return "ok";
+    return { status: "ok" };
   }
   const payload = jsonRequest("POST", { user_id: DEMO_USER_ID, item_id: itemId, amount: toCents(priceReais), method, plan });
   let view = await api<CheckoutView>("/api/checkout", { ...payload, headers: { ...payload.headers, "Idempotency-Key": idempotencyKey } });
@@ -63,7 +82,7 @@ export async function purchase(
     view = await api<CheckoutView>(`/api/checkout/${view.checkout_id}`);
   }
   if (view.status === "payment_failed") throw new Error("Pagamento recusado. Tente outro método.");
-  return view.status === "ok" ? "ok" : "processing";
+  return { status: view.status };
 }
 
 export async function checkAccess(itemId: number, contentType: "video" | "resumo" = "video") {

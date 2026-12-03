@@ -24,6 +24,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public readonly status: number,
+    public readonly code?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -74,7 +75,10 @@ async function fetchApi(
 async function responseError(response: Response): Promise<ApiError> {
   const payload = await response.json().catch(() => null);
   const detail = payload?.detail;
-  return new ApiError(typeof detail === "string" ? detail : typeof detail?.message === "string" ? detail.message : `Falha na API (${response.status}).`, response.status);
+  const message = typeof detail === "string" ? detail :
+    typeof detail?.message === "string" ? detail.message : `Falha na API (${response.status}).`;
+  const code = typeof detail?.code === "string" ? detail.code : undefined;
+  return new ApiError(message, response.status, code);
 }
 
 async function withSessionLock<T>(action: () => Promise<T>): Promise<T> {
