@@ -3,7 +3,7 @@ export type EnrolledLesson = {
   number: string;
   title: string;
   duration: string;
-  status: "Concluída" | "Aula atual" | "Próxima aula" | "Indisponível";
+  status: "Concluída" | "Aula atual" | "Em andamento" | "Próxima aula" | "Indisponível";
   description: string;
   thumbnail?: string;
 };
