@@ -1,3 +1,4 @@
+
 """Course and lesson content from the original backend-video showcase."""
 
 TEACHERS = {
@@ -43,11 +44,13 @@ MECHANICS = (
     ("Impulso e quantidade de movimento", "Estude colisões, impulso e conservação da quantidade de movimento."),
     ("Revisão de mecânica", "Revise os conceitos do curso com questões de vestibular."),
 )
+
 QUANTUM = (
     ("Introdução e contexto histórico", "Conheça o contexto que levou ao surgimento da física quântica."),
     ("Radiação de corpo negro", "Entenda o problema da radiação de corpo negro e a quantização da energia."),
     ("Efeito fotoelétrico", "Relacione luz, frequência e emissão de elétrons."),
 )
+
 TOPICS = {
     "biologia-celular": (35, ("Tipos de célula", "Organelas", "Membrana plasmática", "Metabolismo", "Mitose e meiose", "Questões comentadas")),
     "estatistica-essencial": (28, ("Tabelas e gráficos", "Média, mediana e moda", "Dispersão", "Probabilidade básica", "Exercícios de prova")),
@@ -55,6 +58,7 @@ TOPICS = {
     "quimica-organica": (31, ("Hidrocarbonetos", "Funções oxigenadas", "Funções nitrogenadas", "Principais mecanismos", "Polímeros", "Questões comentadas")),
     "historia-brasil": (26, ("Colonização", "Economia açucareira", "Mineração", "Império", "República", "Questões interdisciplinares")),
 }
+
 MODULES = {
     "fisica-quantica": (("Fundamentos", 3),),
     "fisica-enem-mecanica": (("Cinemática", 6), ("Dinâmica e energia", 6)),
@@ -76,16 +80,89 @@ def lessons_for(key):
     else:
         count, topics = TOPICS[key]
         lessons = [(title, f"Aula demonstrativa: {title}.") for title in topics]
-        lessons.extend((f"Prática e revisão {number:02} (demonstração)", "Exercícios demonstrativos para revisão.")
-                       for number in range(1, count - len(topics) + 1))
+        lessons.extend(
+            (
+                f"Prática e revisão {number:02} (demonstração)",
+                "Exercícios demonstrativos para revisão."
+            )
+            for number in range(1, count - len(topics) + 1)
+        )
+
     result = []
+
     for position, (title, description) in enumerate(lessons, 1):
         used = 0
+
         for section, size in MODULES[key]:
             used += size
+
             if position <= used:
                 break
         else:
             section = "Prática e revisão"
+
         result.append((title, description, section))
+
     return result
+
+
+# Dados adicionais de desenvolvimento; todos os nomes são fictícios.
+STUDENTS = {
+    "aluno-01": "Ana Ribeiro",
+    "aluno-02": "Bruno Martins",
+    "aluno-03": "Camila Rocha",
+    "aluno-04": "Diego Alves",
+    "aluno-05": "Elisa Santos",
+    "aluno-06": "Felipe Lima",
+    "aluno-07": "Gabriela Souza",
+    "aluno-08": "Hugo Carvalho",
+    "aluno-09": "Isabela Mendes",
+    "aluno-10": "João Ferreira",
+    "aluno-11": "Laura Gomes",
+    "aluno-12": "Miguel Oliveira",
+}
+
+# Contas mockadas, sem criação de cursos adicionais.
+FIRST_NAMES = (
+    "Adriana", "Alexandre", "Amanda", "André", "Beatriz", "Bernardo",
+    "Bruna", "Caio", "Carolina", "César", "Daniel", "Débora", "Eduardo",
+    "Elaine", "Fernanda", "Francisco", "Giovana", "Gustavo", "Helena",
+    "Henrique", "Igor", "Júlia", "Leonardo", "Letícia", "Luísa",
+    "Marcelo", "Mariana", "Mateus", "Natália", "Nicolas", "Patrícia",
+    "Paulo", "Pedro", "Priscila", "Renata", "Ricardo", "Samuel",
+    "Sofia", "Tatiana", "Tiago", "Valentina", "Vinícius", "Yasmin",
+    "Vitor"
+)
+
+SURNAMES = (
+    "Almeida", "Barbosa", "Campos", "Duarte", "Esteves", "Freitas",
+    "Garcia", "Henriques", "Jardim", "Leite", "Machado", "Nogueira",
+    "Pereira", "Queiroz", "Ramos", "Santana", "Teixeira", "Vieira",
+    "Xavier", "Monteiro", "Moreira"
+)
+
+# Geração de 54 professores adicionais.
+for number in range(1, 55):
+    owner = f"docente-{number:03d}"
+
+    TEACHERS[owner] = (
+        f"Prof. "
+        f"{FIRST_NAMES[(number - 1) % len(FIRST_NAMES)]} "
+        f"{SURNAMES[(number - 1) // len(FIRST_NAMES) + 4]}"
+    )
+
+# Geração de 288 alunos, além dos 12 definidos anteriormente.
+for number in range(13, 301):
+    STUDENTS[f"aluno-{number:02d}"] = (
+        f"{FIRST_NAMES[(number - 13) % len(FIRST_NAMES)]} "
+        f"{SURNAMES[(number - 13) // len(FIRST_NAMES) + 10]}"
+    )
+
+# Contas específicas para testar a fila de solicitações de professor.
+APPLICANTS = {
+    f"candidato-{i:02d}": (
+        f"{FIRST_NAMES[i + 8]} "
+        f"{SURNAMES[2 + i % 5]}"
+    )
+    for i in range(1, 25)
+}
