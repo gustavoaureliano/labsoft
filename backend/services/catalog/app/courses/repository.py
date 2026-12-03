@@ -28,6 +28,7 @@ class CourseRepository:
     def list_published(
         self,
         *,
+        teacher_id: UUID | None = None,
         subject: str | None = None,
         area: str | None = None,
         access_type: str | None = None,
@@ -37,6 +38,8 @@ class CourseRepository:
         limit: int = 20,
     ) -> tuple[list[Course], int]:
         filters = [Course.status == "published", Course.moderation_status == "visible"]
+        if teacher_id is not None:
+            filters.append(Course.teacher_id == teacher_id)
         if subject:
             filters.append(func.lower(Course.subject) == subject.lower())
         if area:
@@ -58,7 +61,8 @@ class CourseRepository:
             query = query.order_by(Course.view_count.desc(), Course.published_at.desc())
         else:
             query = query.order_by(Course.featured.desc(), Course.view_count.desc())
-        return list(self.session.scalars(query.offset(offset).limit(limit))), total
+        query = query.order_by(Course.id).offset(offset).limit(limit)
+        return list(self.session.scalars(query)), total
 
     def list_by_teacher(self, teacher_id: UUID) -> list[Course]:
         query = (

@@ -1,6 +1,15 @@
 export type CourseStatus = "draft" | "published" | "archived";
 export type AccessType = "free" | "paid";
 
+export type TeacherProfile = {
+  display_name: string;
+  bio: string;
+  education: string;
+  experience: string;
+  expertise: string;
+  photo_url: string | null;
+};
+
 export type ApiCourse = {
   id: string;
   teacher_id: string;

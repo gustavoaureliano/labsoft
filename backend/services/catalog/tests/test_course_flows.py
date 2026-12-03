@@ -1,6 +1,6 @@
 from uuid import UUID, uuid4
 
-from app.courses.models import Enrollment
+from app.courses.models import Course, Enrollment
 
 
 TEACHER_ID = uuid4()
@@ -170,6 +170,32 @@ def test_teacher_material_publication_and_public_catalog_flows(client):
     assert materials.status_code == 200
     assert materials.json()["items"][0]["authorized"] is True
     assert materials.json()["items"][0]["download_url"].startswith("https://")
+
+
+def test_public_teacher_course_filter_excludes_other_owners_and_nonpublic_courses(client, db_session):
+    public = [create_course(client, title=title) for title in ("Física A", "Física B")]
+    for course in public:
+        db_session.get(Course, UUID(course["id"])).status = "published"
+    create_course(client, title="Rascunho")
+    for status in ("hidden", "deleted"):
+        course = create_course(client, title=f"Curso {status}")
+        record = db_session.get(Course, UUID(course["id"]))
+        record.status = "published"
+        record.moderation_status = status
+    another = client.post(
+        "/api/courses", headers=teacher_headers(OTHER_TEACHER_ID),
+        json=course_payload(title="Outro professor"),
+    )
+    assert another.status_code == 201
+    db_session.get(Course, UUID(another.json()["id"])).status = "published"
+    db_session.commit()
+
+    filters = {"teacher_id": str(TEACHER_ID), "order": "title", "size": 1}
+    first = client.get("/api/courses", params=filters).json()
+    second = client.get("/api/courses", params={**filters, "page": 2, "exam": "ENEM"}).json()
+    assert [course["id"] for course in first["items"]] == [public[0]["id"]]
+    assert [course["id"] for course in second["items"]] == [public[1]["id"]]
+    assert first["pagination"]["total"] == second["pagination"]["total"] == 2
 
 
 def test_recommendations_exclude_courses_already_accessed(client, db_session):

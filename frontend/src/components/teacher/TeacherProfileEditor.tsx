@@ -3,13 +3,13 @@
 import Image from "next/image";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { NavIcon } from "@/components/layout/NavIcon";
-import { SimpleScreen } from "@/components/ui/SimpleScreen";
+import { demoTeacherProfile, demoTeacherProfileKey } from "@/data/teacherProfileDemo";
+import type { TeacherProfile } from "@/lib/api/types";
 import { isApiConfigured, request } from "@/lib/apiClient";
 import { readDemoStorage, writeDemoStorage } from "@/lib/useDemoStorage";
 import styles from "./TeacherProfileEditor.module.css";
 
 const profileEndpoint = "/api/v1/profiles/me/teacher";
-const demoProfileKey = "aprovaai-teacher-profile-demo";
 const photoTypes = ["image/jpeg", "image/png", "image/webp"];
 const maxPhotoBytes = 2 * 1024 * 1024;
 const fields = [
@@ -18,20 +18,6 @@ const fields = [
   { name: "experience", label: "Experiência profissional", maxLength: 2000, rows: 4 },
   { name: "expertise", label: "Áreas de ensino", maxLength: 240, rows: 2 },
 ] as const;
-
-type TeacherProfile = Record<typeof fields[number]["name"], string> & {
-  display_name: string;
-  photo_url: string | null;
-};
-
-const demoProfile: TeacherProfile = {
-  display_name: "Prof. Fulano",
-  bio: "",
-  education: "",
-  experience: "",
-  expertise: "",
-  photo_url: null,
-};
 
 function readDemoPhoto(photo: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -55,7 +41,7 @@ export function TeacherProfileEditor() {
     const controller = new AbortController();
     const load = isApiConfigured
       ? request<TeacherProfile>(profileEndpoint, { signal: controller.signal })
-      : Promise.resolve().then(() => readDemoStorage(demoProfileKey, demoProfile));
+      : Promise.resolve().then(() => readDemoStorage(demoTeacherProfileKey, demoTeacherProfile));
     load.then((loaded) => {
       if (!controller.signal.aborted) setProfile(loaded);
     }).catch(() => {
@@ -106,7 +92,7 @@ export function TeacherProfileEditor() {
           ? await readDemoPhoto(selectedPhoto.file)
           : removePhoto ? null : profile.photo_url;
         const saved = { ...profile, ...details, photo_url: photoUrl };
-        if (!writeDemoStorage(demoProfileKey, saved)) {
+        if (!writeDemoStorage(demoTeacherProfileKey, saved)) {
           throw new Error("Não foi possível salvar o perfil neste navegador.");
         }
         setProfile(saved);
@@ -124,7 +110,11 @@ export function TeacherProfileEditor() {
   const photoUrl = selectedPhoto?.url ?? (removePhoto ? null : profile?.photo_url);
 
   return (
-    <SimpleScreen eyebrow="Área do professor" title="Meu perfil" description="Conte sobre sua trajetória e as matérias que você ensina.">
+    <section className={styles.section} aria-labelledby="public-profile-title">
+      <header className={styles.heading}>
+        <h2 id="public-profile-title">Perfil público</h2>
+        <p>A foto e os dados profissionais deste formulário aparecem no seu perfil público.</p>
+      </header>
       {profile ? (
         <form className={styles.form} onSubmit={save}>
           <fieldset className={styles.fields} disabled={saving} aria-label="Perfil do professor">
@@ -135,7 +125,7 @@ export function TeacherProfileEditor() {
                   : <NavIcon name="profile" />}
               </div>
               <div className={styles.photoOptions}>
-                <h2>{profile.display_name}</h2>
+                <h3>{profile.display_name}</h3>
                 <label className={styles.fileLabel}>
                   Foto do perfil
                   <input type="file" accept={photoTypes.join(",")} onChange={choosePhoto} aria-describedby="teacher-photo-help" />
@@ -178,6 +168,6 @@ export function TeacherProfileEditor() {
           }}>Tentar novamente</button>
         </div>
       ) : <p role="status">Carregando perfil…</p>}
-    </SimpleScreen>
+    </section>
   );
 }
