@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { CourseLessonList } from "@/components/learning/CourseLessonList";
+import { CourseLessonGroups, groupLessonsByCourse, type CourseLessonGroup } from "@/components/learning/CourseLessonGroups";
 import { HistorySummary } from "@/components/learning/HistorySummary";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useApi, displayLessons, lessonLink, type Course, type Lesson } from "@/lib/api/learning";
@@ -43,26 +44,21 @@ export default function MeusCursos() {
   const [query, setQuery] = useState("");
   const [courseFilter, setCourseFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState<LessonStatusFilter>("");
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
-  const toggleGroup = (courseId: string) => setCollapsed(current => {
-    const next = new Set(current);
-    if (next.has(courseId)) next.delete(courseId); else next.add(courseId);
-    return next;
-  });
   const {study, saveStudy, ready: libraryReady, error: libraryError, createPlaylist: createRemotePlaylist} = useLibrary();
   const [access] = useDemoStorage(accessDemoKey, initialAccessDemo);
   const [playlistName, setPlaylistName] = useState("");
   const [playlistError, setPlaylistError] = useState("");
   const activeCourses = (courses ?? []).filter(course => course.access_status === "active");
-  const filters = { query, courseId: courseFilter, status: statusFilter };
+  // A lesson in the history was opened, so "not started" makes no sense there.
+  const effectiveStatus = activeTab === "history" && statusFilter === "new" ? "" : statusFilter;
+  const filters = { query, courseId: courseFilter, status: effectiveStatus };
   const historyLessons = displayLessons(filterLessons(resolveLessons(study.viewedLessons, courses ?? []), filters));
-  const favoriteLessons = displayLessons(filterLessons(resolveLessons(study.favoriteLessons, courses ?? []), filters));
-  const lessonGroups = activeCourses
-    .map(course => ({ course, lessons: filterLessons(course.lessons, filters) }))
-    .filter(group => group.lessons.length > 0);
-  const filtering = Boolean(query.trim() || courseFilter || statusFilter);
-  const shownCount = activeTab === "all" ? lessonGroups.reduce((sum, group) => sum + group.lessons.length, 0)
-    : activeTab === "history" ? historyLessons.length : favoriteLessons.length;
+  const favoriteGroups = groupLessonsByCourse(filterLessons(resolveLessons(study.favoriteLessons, courses ?? []), filters), activeCourses);
+  const lessonGroups = groupLessonsByCourse(activeCourses.flatMap(course => filterLessons(course.lessons, filters)), activeCourses);
+  const countLessons = (groups: CourseLessonGroup[]) => groups.reduce((sum, group) => sum + group.lessons.length, 0);
+  const filtering = Boolean(query.trim() || courseFilter || effectiveStatus);
+  const shownCount = activeTab === "all" ? countLessons(lessonGroups)
+    : activeTab === "history" ? historyLessons.length : countLessons(favoriteGroups);
 
   async function createPlaylist(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -152,36 +148,22 @@ export default function MeusCursos() {
                 <option value="">Todos os cursos</option>
                 {activeCourses.map(course => <option key={course.id} value={course.id}>{course.title}</option>)}
               </select></label>
-              <label>Situação<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as LessonStatusFilter)}>
+              <label>Situação<select value={effectiveStatus} onChange={(event) => setStatusFilter(event.target.value as LessonStatusFilter)}>
                 <option value="">Todas</option>
-                <option value="new">Não iniciadas</option>
+                {activeTab !== "history" && <option value="new">Não iniciadas</option>}
                 <option value="started">Em andamento</option>
                 <option value="completed">Concluídas</option>
               </select></label>
               {filtering && <button type="button" onClick={() => { setQuery(""); setCourseFilter(""); setStatusFilter(""); }}>Limpar filtros</button>}
               <p className={styles.resultCount} aria-live="polite">{shownCount} {shownCount === 1 ? "aula encontrada" : "aulas encontradas"}</p>
             </div>}
-            {activeTab === "all" && lessonGroups.length > 1 && <div className={styles.groupActions}>
-              <button type="button" onClick={() => setCollapsed(new Set(lessonGroups.map(group => group.course.id)))}>Recolher todos</button>
-              <button type="button" onClick={() => setCollapsed(new Set())}>Expandir todos</button>
-            </div>}
-            {activeTab === "all" && (lessonGroups.length > 0 ? lessonGroups.map(group => {
-              const open = !collapsed.has(group.course.id);
-              const listId = `lessons-${group.course.id}`;
-              return <div className={styles.lessonGroup} key={group.course.id}>
-              <div className={styles.groupHeader}>
-                <h3 className={styles.groupTitle}><button type="button" className={styles.groupToggle} aria-expanded={open} aria-controls={listId} onClick={() => toggleGroup(group.course.id)}>
-                  <svg className={styles.chevron} data-open={open} aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                  <span>{group.course.title}</span>
-                  <small>{group.lessons.length} {group.lessons.length === 1 ? "aula" : "aulas"}</small>
-                </button></h3>
-                <Link className={styles.groupLink} href={`/meus-cursos/${group.course.id}`}>Ver curso →</Link>
-              </div>
-              {open && <div id={listId}><CourseLessonList lessons={displayLessons(group.lessons)} getLessonHref={(lesson) => lessonLink(lesson.id)} /></div>}
-            </div>;
-            }) : <p>{filtering ? "Nenhuma aula corresponde aos filtros." : "Nenhuma aula disponível nos seus cursos."}</p>)}
+            {activeTab === "all" && (lessonGroups.length > 0
+              ? <CourseLessonGroups groups={lessonGroups} getLessonHref={(lesson) => lessonLink(lesson.id)} />
+              : <p>{filtering ? "Nenhuma aula corresponde aos filtros." : "Nenhuma aula disponível nos seus cursos."}</p>)}
             {activeTab === "history" && (historyLessons.length > 0 ? <CourseLessonList lessons={historyLessons} getLessonHref={(lesson) => lessonLink(lesson.id, { origin: "history" })} /> : <p>{filtering && study.viewedLessons.length > 0 ? "Nenhuma aula do histórico corresponde aos filtros." : `Abra uma videoaula para começar seu histórico${isApiConfigured ? "" : " neste navegador"}.`}</p>)}
-            {activeTab === "favorites" && (favoriteLessons.length > 0 ? <CourseLessonList lessons={favoriteLessons} getLessonHref={(lesson) => lessonLink(lesson.id, { origin: "favorites" })} /> : <p>{filtering && study.favoriteLessons.length > 0 ? "Nenhum favorito corresponde aos filtros." : "Você ainda não salvou uma aula nos favoritos."}</p>)}
+            {activeTab === "favorites" && (favoriteGroups.length > 0
+              ? <CourseLessonGroups groups={favoriteGroups} getLessonHref={(lesson) => lessonLink(lesson.id, { origin: "favorites" })} />
+              : <p>{filtering && study.favoriteLessons.length > 0 ? "Nenhum favorito corresponde aos filtros." : "Você ainda não salvou uma aula nos favoritos."}</p>)}
             {activeTab === "playlists" && <>
               <form className={styles.playlistForm} onSubmit={event => void createPlaylist(event)}><label htmlFor="playlist-name">Nova playlist</label><input id="playlist-name" value={playlistName} onChange={(event) => setPlaylistName(event.target.value)} maxLength={60} placeholder="Ex.: Revisão de Física" /><button type="submit" disabled={!playlistName.trim()}>Criar playlist</button></form>
               {playlistError && <p role="alert">{playlistError}</p>}

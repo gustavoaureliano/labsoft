@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useApi, displayLessons, lessonLink, type Course } from "@/lib/api/learning";
 import { resolveLessons, useLibrary } from "@/lib/api/library";
 import { isApiConfigured } from "@/lib/apiClient";
-import { CourseLessonList } from "./CourseLessonList";
+import { CourseLessonGroups, groupLessonsByCourse } from "./CourseLessonGroups";
 import styles from "./PlaylistDetails.module.css";
 
 export function PlaylistDetails({ playlistId }: { playlistId: string }) {
@@ -46,8 +46,8 @@ export function PlaylistDetails({ playlistId }: { playlistId: string }) {
       <section className={styles.content} aria-labelledby="playlist-lessons-title">
         <h2 id="playlist-lessons-title">Aulas da playlist</h2>
         {lessons.length > 0 ? (
-          <CourseLessonList
-            lessons={lessons}
+          <CourseLessonGroups
+            groups={groupLessonsByCourse(resolved, courses)}
             getLessonHref={(lesson) => lessonLink(lesson.id, { origin: "playlist", playlistId })}
             onRemoveLesson={lessonId => { void removeLesson(lessonId); }}
           />
