@@ -290,16 +290,16 @@ export function useStudyLibrary(enabled = true) {
   );
 
   const createPlaylist = useCallback(
-    async (name: string): Promise<boolean> => {
+    async (name: string): Promise<string | null> => {
       const trimmed = name.trim();
-      if (!trimmed) return false;
-      await apiFetch<ApiPlaylist>("/api/library/playlists", {
+      if (!trimmed) return null;
+      const created = await apiFetch<ApiPlaylist>("/api/library/playlists", {
         method: "POST",
         body: JSON.stringify({ name: trimmed }),
       });
       await refreshFromBackend();
       window.dispatchEvent(new Event(LIBRARY_SYNC_EVENT));
-      return true;
+      return created.id;
     },
     [refreshFromBackend]
   );
