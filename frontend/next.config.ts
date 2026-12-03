@@ -24,7 +24,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/api/v1/:path*", destination: `${identity}/api/v1/:path*` },
       { source: "/api/media/:id/download", destination: `${catalog}/api/media/:id/download` },
-      ...["courses", "teacher/courses", "landing", "search", "recommendations"].map(path => ({
+      ...["courses", "teacher/courses", "admin/courses", "landing", "search", "recommendations"].map(path => ({
         source: `/api/${path}/:path*`, destination: `${catalog}/api/${path}/:path*`,
       })),
       ...["library", "interactions", "questions", "notifications", "moderation", "analytics"].map(path => ({
