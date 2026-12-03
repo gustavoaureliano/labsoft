@@ -1,4 +1,3 @@
-
 """Start and seed the integrated application on the existing local database."""
 
 import argparse
@@ -262,160 +261,31 @@ def reset():
     print("Banco local vazio. Agora execute setup, up e seed, nessa ordem.")
 
 
-def seed_student_activity(request, headers, courses, index):
-    """Create missing demo activity using real service IDs and access rules."""
-    subscriptions = request("subscription", "GET", "/api/subscriptions/me", headers)
-    existing = {row["course_id"]: row["status"] for row in subscriptions["items"]}
-    selected = [courses[index % len(courses)], courses[(index + 1) % len(courses)]]
-    history = {row["lesson_id"] for row in request("engagement", "GET", "/api/library/history", headers)}
-    favorites = {row["lesson_id"] for row in request("engagement", "GET", "/api/library/favorites", headers)}
-    ratings = {(row["target_type"], row["target_id"]) for row in request("engagement", "GET", "/api/interactions/ratings", headers)}
-    questions = request("engagement", "GET", "/api/questions/me", headers)
-    playlist_lessons = []
-    for course_id, lesson_ids, teacher in selected:
-        if course_id not in existing:
-            request("subscription", "POST", "/api/subscriptions", headers, json={"course_id": course_id})
-        elif existing[course_id] != "active":
-            continue
-        lesson_id = lesson_ids[0]
-        playlist_lessons.append(lesson_id)
-        if lesson_id not in history:
-            request("engagement", "POST", f"/api/library/history/{lesson_id}", headers)
-        if lesson_id not in favorites:
-            request("engagement", "POST", f"/api/library/favorites/{lesson_id}", headers)
-        if ("course", course_id) not in ratings:
-            request("engagement", "PUT", f"/api/interactions/ratings/{course_id}", headers,
-                    json={"target_type": "course", "stars": 3 + index % 3})
-        playback = request("learning", "GET", f"/api/learning/lessons/{lesson_id}/playback", headers)
-        duration = playback["duration_seconds"]
-        if duration and not playback["completed"] and playback["position_seconds"] == 0:
-            request("learning", "PATCH", f"/api/learning/lessons/{lesson_id}/progress", headers,
-                    json={"media_id": playback["media_id"], "position_seconds": duration if index % 2 == 0 else duration / 2})
-        prompt = "[Demo] Quais exercícios você recomenda para revisar esta aula?"
-        question = next((row for row in questions if row["course_id"] == course_id and row["prompt"] == prompt), None)
-        if question is None:
-            question = request("engagement", "POST", "/api/questions", headers,
-                               json={"course_id": course_id, "lesson_id": lesson_id, "prompt": prompt})
-        if index % 2 == 0 and question["status"] == "pending":
-            request("engagement", "PATCH", f"/api/questions/{question['id']}/answer", teacher,
-                    json={"answer": "Revise os conceitos da aula e resolva questões de vestibulares sobre o tema."})
-    if playlist_lessons:
-        playlists = request("engagement", "GET", "/api/library/playlists", headers)
-        playlist = next((row for row in playlists if row["name"] == "[Demo] Revisão para vestibulares"), None)
-        if playlist is None:
-            playlist = request("engagement", "POST", "/api/library/playlists", headers,
-                               json={"name": "[Demo] Revisão para vestibulares"})
-        if not playlist["lesson_ids"]:
-            request("engagement", "PUT", f"/api/library/playlists/{playlist['id']}/lessons", headers,
-                    json={"lesson_ids": playlist_lessons})
+def seed_learning_activity(request, student, course_id, lesson_id, fraction):
+    history = request("engagement", "GET", "/api/library/history", student)
+    if not any(row["lesson_id"] == lesson_id for row in history):
+        playback = request("learning", "GET", f"/api/learning/lessons/{lesson_id}/playback", student)
+        if playback["duration_seconds"] and playback["position_seconds"] == 0 and not playback["completed"]:
+            request("learning", "PATCH", f"/api/learning/lessons/{lesson_id}/progress", student, json={
+                "media_id": playback["media_id"],
+                "position_seconds": playback["duration_seconds"] * fraction,
+            })
+        request("engagement", "POST", f"/api/library/history/{lesson_id}", student)
+
+    ratings = request("engagement", "GET", "/api/interactions/ratings", student)
+    for target_type, target_id, stars in (("course", course_id, 4), ("lesson", lesson_id, 5)):
+        if not any(row["target_type"] == target_type and row["target_id"] == target_id for row in ratings):
+            request("engagement", "PUT", f"/api/interactions/ratings/{target_id}", student,
+                    json={"target_type": target_type, "stars": stars})
 
 
-
-def mock_checkout(request, headers, user_id, course_id=None):
-    """Use the local PSP only, with a stable idempotency key for each purchase."""
-    plan = "monthly" if course_id is None else "one_time"
-    payload = {"plan": plan, "method": "pix"}
-    if course_id is not None:
-        payload["course_id"] = course_id
-    checkout = request("checkout", "POST", "/api/checkout",
-                       {**headers, "Idempotency-Key": f"bulk-seed-{user_id}-{course_id or 'monthly'}"}, json=payload)
-    deadline = time.monotonic() + 30
-    while checkout["status"] == "processing" and time.monotonic() < deadline:
-        time.sleep(.25)
-        checkout = request("checkout", "GET", f"/api/checkout/{checkout['checkout_id']}", headers)
-    if checkout["status"] != "ok":
-        raise RuntimeError(f"Pagamento demonstrativo não confirmado: {checkout['status']}")
-
-
-def selected_courses(courses, index, count=4):
-    # The multiplier distributes students over the whole catalog, rather than
-    # concentrating all interactions on the first courses.
-    if not courses:
-        return []
-    start = index % len(courses)
-    return [courses[(start + offset) % len(courses)] for offset in range(min(count, len(courses)))]
-
-
-def seed_bulk_activity(request, headers, free_courses, paid_courses, index):
-    subscriptions = request("subscription", "GET", "/api/subscriptions/me", headers)
-    existing = {row["course_id"]: row["status"] for row in subscriptions["items"]}
-    user_id = subscriptions["user_id"]
-    selected = [(course, False) for course in selected_courses(free_courses, index, 3 + index % 4)]
-    # Individual purchases and monthly plans are real local integration flows,
-    # not direct writes to the payment tables.
-    if index % 10 == 0 and subscriptions["complete_plan"] is None:
-        mock_checkout(request, headers, user_id)
-    if index % 2 == 0 and paid_courses:
-        selected.extend((course, True) for course in selected_courses(paid_courses, index // 2, 1))
-    history = {row["lesson_id"] for row in request("engagement", "GET", "/api/library/history", headers)}
-    favorites = {row["lesson_id"] for row in request("engagement", "GET", "/api/library/favorites", headers)}
-    ratings = {(row["target_type"], row["target_id"]) for row in request("engagement", "GET", "/api/interactions/ratings", headers)}
-    questions = request("engagement", "GET", "/api/questions/me", headers)
-    certificates = {row["course_id"] for row in request("learning", "GET", "/api/learning/certificates", headers)} if index % 5 == 0 else set()
-    playlist_lessons = []
-    for course_number, ((course_id, lesson_ids, teacher), paid) in enumerate(selected):
-        if course_id not in existing:
-            if paid:
-                mock_checkout(request, headers, user_id, course_id)
-            else:
-                request("subscription", "POST", "/api/subscriptions", headers, json={"course_id": course_id})
-        elif existing[course_id] != "active":
-            continue
-        finish_course = index % 5 == 0 and course_number == 0
-        start = (index + course_number) % len(lesson_ids)
-        watched = lesson_ids if finish_course else [lesson_ids[(start + i) % len(lesson_ids)] for i in range(min(2 + index % 3, len(lesson_ids)))]
-        if ("course", course_id) not in ratings:
-            request("engagement", "PUT", f"/api/interactions/ratings/{course_id}", headers,
-                    json={"target_type": "course", "stars": 2 + (index + course_number) % 4})
-        for offset, lesson_id in enumerate(watched):
-            if lesson_id not in history:
-                request("engagement", "POST", f"/api/library/history/{lesson_id}", headers)
-            if offset < 2 and lesson_id not in favorites:
-                request("engagement", "POST", f"/api/library/favorites/{lesson_id}", headers)
-            if offset < 2:
-                playlist_lessons.append(lesson_id)
-            playback = request("learning", "GET", f"/api/learning/lessons/{lesson_id}/playback", headers)
-            duration = playback["duration_seconds"]
-            if duration and not playback["completed"] and (finish_course or playback["position_seconds"] == 0):
-                target = duration if finish_course or (index + offset) % 3 == 0 else duration * (.25 if offset % 2 else .5)
-                request("learning", "PATCH", f"/api/learning/lessons/{lesson_id}/progress", headers,
-                        json={"media_id": playback["media_id"], "position_seconds": target})
-            if offset == 0:
-                if ("lesson", lesson_id) not in ratings:
-                    request("engagement", "PUT", f"/api/interactions/ratings/{lesson_id}", headers,
-                            json={"target_type": "lesson", "stars": 3 + (index + offset) % 3})
-                path = f"/api/interactions/lessons/{lesson_id}"
-                note = request("engagement", "GET", path + "/note", headers)
-                if not note["content"]:
-                    request("engagement", "PUT", path + "/note", headers, json={"content": "[Demo] Revisar os conceitos principais e refazer os exercícios antes do simulado."})
-                content = ("[Demo] A explicação ajudou bastante na revisão.", "[Demo] Gostei dos exemplos, vou resolver mais questões.", "[Demo] Aula clara e objetiva para estudar.")[index % 3]
-                comments = request("engagement", "GET", path + "/comments", headers)
-                if not any(row["author_id"] == user_id and row["content"] == content for row in comments):
-                    request("engagement", "POST", path + "/comments", headers, json={"content": content})
-                prompt = ("[Demo] Como aplicar este conceito em questões de vestibular?", "[Demo] Poderia indicar uma lista de exercícios?", "[Demo] Qual é o erro mais comum neste assunto?")[(index + course_number) % 3]
-                question = next((row for row in questions if row["course_id"] == course_id and row["lesson_id"] == lesson_id and row["prompt"] == prompt), None)
-                if question is None:
-                    question = request("engagement", "POST", "/api/questions", headers, json={"course_id": course_id, "lesson_id": lesson_id, "prompt": prompt})
-                if (index + course_number) % 3 != 0 and question["status"] == "pending":
-                    request("engagement", "PATCH", f"/api/questions/{question['id']}/answer", teacher,
-                            json={"answer": "Comece pelos exemplos da aula, organize os conceitos e resolva questões anteriores do vestibular."})
-                if index % 12 == 0 and course_number == 0:
-                    report = request("engagement", "GET", f"/api/moderation/reports/my/lesson/{lesson_id}", headers)
-                    if not report["reported"]:
-                        request("engagement", "POST", "/api/moderation/reports", headers,
-                                json={"item_type": "lesson", "item_id": lesson_id, "reason": "[Demo] Solicitação fictícia de revisão da qualidade do material."})
-        if finish_course and course_id not in certificates:
-            request("learning", "POST", f"/api/learning/courses/{course_id}/certificate", headers)
-    if playlist_lessons:
-        playlists = request("engagement", "GET", "/api/library/playlists", headers)
-        for title, ids in (("[Demo] Revisão intensiva", playlist_lessons[::2]), ("[Demo] Aulas para o simulado", playlist_lessons[1::2])):
-            if not ids:
-                continue
-            playlist = next((row for row in playlists if row["name"] == title), None)
-            if playlist is None:
-                playlist = request("engagement", "POST", "/api/library/playlists", headers, json={"name": title})
-            if not playlist["lesson_ids"]:
-                request("engagement", "PUT", f"/api/library/playlists/{playlist['id']}/lessons", headers, json={"lesson_ids": list(dict.fromkeys(ids))})
+def seed_question(request, student, course_id, lesson_id, prompt):
+    questions = request("engagement", "GET", "/api/questions/me", student)
+    for question in questions:
+        if question["course_id"] == course_id and question["prompt"] == prompt:
+            return question
+    return request("engagement", "POST", "/api/questions", student,
+                   json={"course_id": course_id, "lesson_id": lesson_id, "prompt": prompt})
 
 
 def seed():
@@ -423,7 +293,7 @@ def seed():
     from io import BytesIO
     from PIL import Image
     from reportlab.pdfgen import canvas
-    from showcase import APPLICANTS, COURSES, STUDENTS, TEACHERS, lessons_for
+    from showcase import COURSES, TEACHERS, lessons_for
 
     local_url()
     # Refuse payment simulation unless the configured PSP is the local mock.
@@ -441,13 +311,13 @@ def seed():
         raise RuntimeError("Suba todos os serviços locais com scripts/local.sh up antes do seed")
     RUN.mkdir(parents=True, exist_ok=True)
 
+    candidate_name = "Mariana Costa"
     identity = ROOT / SERVICES["identity"][0]
     tokens = json.loads(subprocess.check_output(
         [str(identity / ".venv/bin/python"), "-m", "app.seed_local", "--tokens"], cwd=identity,
         env={**service_env("identity"), "APROVAAI_LOCAL_SEED_PASSWORD": SEED_PASSWORD,
              "APROVAAI_LOCAL_TEACHERS": json.dumps(TEACHERS),
-             "APROVAAI_LOCAL_STUDENTS": json.dumps({**STUDENTS, **APPLICANTS}),
-             "AA_ACCESS_TOKEN_MINUTES": "480"}, text=True))
+             "APROVAAI_LOCAL_STUDENTS": json.dumps({"candidato": candidate_name})}, text=True))
     print("Contas locais criadas/preservadas pela identidade.")
 
     video = RUN / "aula-local.mp4"
@@ -469,11 +339,7 @@ def seed():
 
         student = {"Authorization": f"Bearer {tokens['aluno']}", "Origin": ORIGIN}
         plan_student = {"Authorization": f"Bearer {tokens['aluno-plano']}", "Origin": ORIGIN}
-        free_course = free_lesson = None
-        published_ids = []
-        free_courses = []
-        paid_courses = []
-        uploaded_media = {}
+        activity_courses = {}
         listings = {}
         for key, title, owner, cover, subject, area, exams, summary, price, published, audience in COURSES:
             teacher = {"Authorization": f"Bearer {tokens[owner]}", "Origin": ORIGIN}
@@ -498,7 +364,6 @@ def seed():
             course_id = course["id"]
             existing = request("learning", "GET", f"/api/learning/courses/{course_id}/lessons", teacher)
             by_position = {lesson["position"]: lesson for lesson in existing}
-            first_lesson = None
             lesson_ids = []
 
             for position, (lesson_title, description, section) in enumerate(lessons_for(key), 1):
@@ -511,18 +376,12 @@ def seed():
                 elif lesson["title"] != lesson_title:
                     raise RuntimeError(f"Aula {position} de {title} foi alterada; não vou sobrescrevê-la")
                 lesson_ids.append(lesson["id"])
-                if first_lesson is None:
-                    first_lesson = lesson["id"]
                 if not lesson["media_id"]:
-                    # One synthetic video per newly seeded course; the API allows
-                    # multiple lessons of the same owner to reference a media item.
-                    if course_id not in uploaded_media:
-                        with video.open("rb") as stream:
-                            media = request("learning", "POST", "/api/media", teacher,
-                                            files={"file": ("aula-local.mp4", stream, "video/mp4")})
-                        uploaded_media[course_id] = media["id"]
+                    with video.open("rb") as stream:
+                        media = request("learning", "POST", "/api/media", teacher,
+                                        files={"file": ("aula-local.mp4", stream, "video/mp4")})
                     request("learning", "PATCH", f"/api/learning/lessons/{lesson['id']}/media", teacher,
-                            json={"media_id": uploaded_media[course_id]})
+                            json={"media_id": media["id"]})
                 if key == "fisica-enem-mecanica" and lesson_title == "Leis de Newton e suas aplicações" and not lesson["thumbnail_id"]:
                     source = ROOT / "frontend/public/images/video/leis-de-newton.webp"
                     output = BytesIO()
@@ -533,10 +392,9 @@ def seed():
                     request("learning", "PATCH", f"/api/learning/lessons/{lesson['id']}/thumbnail", teacher,
                             json={"media_id": thumbnail["id"]})
 
-            if published or key == "fisica-quantica":
+            if key == "fisica-quantica":
                 preview = request("catalog", "GET", f"/api/courses/{course_id}/preview", teacher)
-                material_titles = ("Dualidade onda-partícula", "Lista de exercícios: modelos atômicos") if key == "fisica-quantica" else ("[Demo] Resumo teórico", "[Demo] Lista de exercícios")
-                for material_title in material_titles:
+                for material_title in ("Dualidade onda-partícula", "Lista de exercícios: modelos atômicos"):
                     if any(item["title"] == material_title for item in preview["materials"]):
                         continue
                     output = BytesIO()
@@ -552,24 +410,11 @@ def seed():
             if published and course["status"] != "published":
                 request("catalog", "POST", f"/api/courses/{course_id}/publication", teacher,
                         json={"action": "publish"})
-            if published:
-                published_ids.append(course_id)
-                if price != "0.00":
-                    paid_courses.append((course_id, lesson_ids, teacher))
             if published and price == "0.00":
-                free_courses.append((course_id, lesson_ids, teacher))
-                if not key.startswith("docente-"):
-                    request("subscription", "POST", "/api/subscriptions", student, json={"course_id": course_id})
-            if key == "fisica-enem-mecanica":
-                free_course, free_lesson = course_id, first_lesson
-            print(f"{title}: {len(lessons_for(key))} aulas ({'publicado' if published else 'rascunho'})")
-
-        question = "Como posso revisar o conteúdo desta primeira aula?"
-        existing = request("engagement", "GET", "/api/questions/me", student)
-        if not any(row["course_id"] == free_course and row["prompt"] == question for row in existing):
-            request("engagement", "POST", "/api/questions", student,
-                    json={"course_id": free_course, "lesson_id": free_lesson, "prompt": question})
-        print("Engajamento: dúvida no curso gratuito de Mecânica.")
+                request("subscription", "POST", "/api/subscriptions", student, json={"course_id": course_id})
+            if key in {"fisica-enem-mecanica", "fisica-quantica"}:
+                activity_courses[key] = (course_id, lesson_ids, teacher)
+            print(f"{title}: {len(lesson_ids)} aulas ({'publicado' if published else 'rascunho'})")
 
         subscription = request("subscription", "GET", "/api/subscriptions/me", plan_student)
         plan = subscription["complete_plan"]
@@ -589,37 +434,53 @@ def seed():
         elif plan["status"] != "active" or plan["price"] != 4990:
             raise RuntimeError("Plano anterior está inativo ou divergente; seed não altera decisões do usuário")
 
-        # Do not load the entire expanded catalog in one HTTP response.
-        for course_id in (published_ids[0], published_ids[-1], paid_courses[0][0]):
-            accessible = request("learning", "GET", f"/api/learning/courses/{course_id}", plan_student)
-            if accessible["access_status"] != "active":
-                raise RuntimeError("Plano completo não liberou o curso do seed")
-        print(f"Aluno com plano completo: acesso amostral validado no catálogo de {len(published_ids)} cursos publicados.")
+        free_course, free_lessons, _ = activity_courses["fisica-enem-mecanica"]
+        paid_course, paid_lessons, teacher = activity_courses["fisica-quantica"]
+        free_lesson = free_lessons[0]
+        paid_lesson = paid_lessons[0]
+        seed_learning_activity(request, student, free_course, free_lesson, fraction=0.5)
+        seed_learning_activity(request, plan_student, paid_course, paid_lesson, fraction=0.25)
+        seed_question(request, student, free_course, free_lesson,
+                      "Como posso revisar o conteúdo desta primeira aula?")
+        question = seed_question(request, plan_student, paid_course, paid_lesson,
+                                 "Como o efeito fotoelétrico se relaciona com o conteúdo desta aula?")
+        if question["status"] == "pending":
+            request("engagement", "PATCH", f"/api/questions/{question['id']}/answer", teacher, json={
+                "answer": "Compare como a luz transfere energia aos elétrons e use o exemplo da terceira aula para revisar.",
+            })
 
-        for index, name in enumerate(STUDENTS):
-            headers = {"Authorization": f"Bearer {tokens[name]}", "Origin": ORIGIN}
-            seed_bulk_activity(request, headers, free_courses, paid_courses, index)
-            if (index + 1) % 10 == 0:
-                print(f"Atividades: {index + 1}/{len(STUDENTS)} alunos", flush=True)
-        print(f"Atividades demonstrativas criadas/preservadas para {len(STUDENTS)} alunos adicionais.")
+        comments_path = f"/api/interactions/lessons/{paid_lesson}/comments"
+        content = "A introdução ajudou a entender por que a física clássica precisava de novos modelos."
+        comments = request("engagement", "GET", comments_path, plan_student)
+        if not any(row["author_id"] == subscription["user_id"] and row["content"] == content for row in comments):
+            request("engagement", "POST", comments_path, plan_student, json={"content": content})
 
-        admin = {"Authorization": f"Bearer {tokens['admin']}", "Origin": ORIGIN}
-        for index, (name, display_name) in enumerate(APPLICANTS.items()):
-            headers = {"Authorization": f"Bearer {tokens[name]}", "Origin": ORIGIN}
-            application = request("identity", "GET", "/api/v1/teacher-applications/me", headers, missing_ok=True)
-            if application is None:
-                output = BytesIO()
-                pdf = canvas.Canvas(output)
-                pdf.drawString(64, 760, "DOCUMENTO FICTÍCIO - TESTE LOCAL")
-                pdf.drawString(64, 730, display_name)
-                pdf.save()
-                document = request("identity", "POST", "/api/v1/media/documents", headers, files={"file": ("demo.pdf", output.getvalue(), "application/pdf")})
-                application = request("identity", "POST", "/api/v1/teacher-applications", headers, json={"legal_name": display_name, "professional_summary": "Perfil fictício de docente para validar o fluxo de cadastro e avaliação.", "expertise": "Ensino médio e preparação para vestibulares", "document_ids": [document["id"]]})
-            if index % 3 == 0 and application["status"] == "pending":
-                request("identity", "PATCH", f"/api/v1/admin/teacher-applications/{application['id']}", admin, json={"decision": "rejected", "reason": "[Demo] Solicitação fictícia rejeitada para testar o fluxo administrativo."})
-        print(f"Solicitações demonstrativas de professor: {len(APPLICANTS)}.")
+        reported_lesson = free_lessons[1]
+        report = request("engagement", "GET", f"/api/moderation/reports/my/lesson/{reported_lesson}", student)
+        if not report["reported"]:
+            request("engagement", "POST", "/api/moderation/reports", student, json={
+                "item_type": "lesson", "item_id": reported_lesson,
+                "reason": "O exemplo do exercício não corresponde à descrição da aula.",
+            })
+
+        candidate = {"Authorization": f"Bearer {tokens['candidato']}", "Origin": ORIGIN}
+        if request("identity", "GET", "/api/v1/teacher-applications/me", candidate, missing_ok=True) is None:
+            output = BytesIO()
+            pdf = canvas.Canvas(output)
+            pdf.drawString(64, 760, "DOCUMENTO FICTÍCIO - TESTE LOCAL")
+            pdf.drawString(64, 730, candidate_name)
+            pdf.save()
+            document = request("identity", "POST", "/api/v1/media/documents", candidate,
+                               files={"file": ("documento-teste.pdf", output.getvalue(), "application/pdf")})
+            request("identity", "POST", "/api/v1/teacher-applications", candidate, json={
+                "legal_name": candidate_name,
+                "professional_summary": "Perfil fictício de docente para validar o fluxo de cadastro e avaliação.",
+                "expertise": "Ensino médio e preparação para vestibulares",
+                "document_ids": [document["id"]],
+            })
+        print("Cenário preparado: atividade em Mecânica e Física Quântica, uma denúncia e uma candidatura.")
     print("Contas locais: admin.local@exemplo.com, professor.local@exemplo.com,")
-    print("aluno.local@exemplo.com e aluno-plano.local@exemplo.com")
+    print("aluno.local@exemplo.com, aluno-plano.local@exemplo.com e candidato.local@exemplo.com")
     print(f"Senha compartilhada de teste: {SEED_PASSWORD}")
     print("Pagamentos individuais e assinaturas demonstrativas: somente PSP simulado, sem cobrança real.")
 

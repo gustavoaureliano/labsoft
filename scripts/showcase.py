@@ -1,4 +1,3 @@
-
 """Course and lesson content from the original backend-video showcase."""
 
 TEACHERS = {
@@ -104,65 +103,3 @@ def lessons_for(key):
         result.append((title, description, section))
 
     return result
-
-
-# Dados adicionais de desenvolvimento; todos os nomes são fictícios.
-STUDENTS = {
-    "aluno-01": "Ana Ribeiro",
-    "aluno-02": "Bruno Martins",
-    "aluno-03": "Camila Rocha",
-    "aluno-04": "Diego Alves",
-    "aluno-05": "Elisa Santos",
-    "aluno-06": "Felipe Lima",
-    "aluno-07": "Gabriela Souza",
-    "aluno-08": "Hugo Carvalho",
-    "aluno-09": "Isabela Mendes",
-    "aluno-10": "João Ferreira",
-    "aluno-11": "Laura Gomes",
-    "aluno-12": "Miguel Oliveira",
-}
-
-# Contas mockadas, sem criação de cursos adicionais.
-FIRST_NAMES = (
-    "Adriana", "Alexandre", "Amanda", "André", "Beatriz", "Bernardo",
-    "Bruna", "Caio", "Carolina", "César", "Daniel", "Débora", "Eduardo",
-    "Elaine", "Fernanda", "Francisco", "Giovana", "Gustavo", "Helena",
-    "Henrique", "Igor", "Júlia", "Leonardo", "Letícia", "Luísa",
-    "Marcelo", "Mariana", "Mateus", "Natália", "Nicolas", "Patrícia",
-    "Paulo", "Pedro", "Priscila", "Renata", "Ricardo", "Samuel",
-    "Sofia", "Tatiana", "Tiago", "Valentina", "Vinícius", "Yasmin",
-    "Vitor"
-)
-
-SURNAMES = (
-    "Almeida", "Barbosa", "Campos", "Duarte", "Esteves", "Freitas",
-    "Garcia", "Henriques", "Jardim", "Leite", "Machado", "Nogueira",
-    "Pereira", "Queiroz", "Ramos", "Santana", "Teixeira", "Vieira",
-    "Xavier", "Monteiro", "Moreira"
-)
-
-# Geração de 54 professores adicionais.
-for number in range(1, 55):
-    owner = f"docente-{number:03d}"
-
-    TEACHERS[owner] = (
-        f"Prof. "
-        f"{FIRST_NAMES[(number - 1) % len(FIRST_NAMES)]} "
-        f"{SURNAMES[(number - 1) // len(FIRST_NAMES) + 4]}"
-    )
-
-# Geração de 288 alunos, além dos 12 definidos anteriormente.
-for number in range(13, 301):
-    STUDENTS[f"aluno-{number:02d}"] = (
-        f"{FIRST_NAMES[(number - 13) % len(FIRST_NAMES)]} "
-        f"{SURNAMES[(number - 13) // len(FIRST_NAMES) + 10]}"
-    )
-
-# Contas específicas para testar a fila de solicitações de professor.
-APPLICANTS = {
-    f"candidato-{i:02d}": (
-        f"{FIRST_NAMES[i + 8]} "
-        f"{SURNAMES[2 + i % 5]}"
-    )
-    for i in range(1, 25)
-}
