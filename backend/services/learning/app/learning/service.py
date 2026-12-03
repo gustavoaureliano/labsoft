@@ -93,11 +93,11 @@ def list_lessons(session: Session, course_id: str) -> list[Lesson]:
     ))
 
 
-def get_playback(session: Session, lesson_id: str) -> Lesson:
+def get_playback(session: Session, lesson_id: str, *, allow_hidden: bool = False) -> Lesson:
     lesson = session.get(Lesson, lesson_id)
     if lesson is None:
         raise LessonNotFound("Aula não encontrada")
-    if lesson.moderation_status != "visible":
+    if lesson.moderation_status != "visible" and not allow_hidden:
         raise MediaUnavailable("Aula indisponível por decisão de moderação")
     if lesson.media_id is None:
         raise MediaUnavailable("A aula ainda não possui vídeo")
