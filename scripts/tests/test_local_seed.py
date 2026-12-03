@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from local import ROOT, local_url, seed_learning_activity, seed_question
+from local import ROOT, local_url, seed_course_purchase, seed_learning_activity, seed_question
 from showcase import COURSES, TEACHERS, lessons_for
 
 
@@ -24,7 +24,7 @@ class SeedTests(unittest.TestCase):
             if published:
                 self.assertTrue(lessons_for(key))
         offerings = {key: (price, published) for key, _, _, _, _, _, _, _, price, published, _ in COURSES}
-        self.assertEqual(offerings["fisica-enem-mecanica"], ("0.00", True))
+        self.assertEqual(offerings["fisica-enem-mecanica"], ("29.90", True))
         self.assertEqual(offerings["fisica-quantica"], ("29.90", True))
         self.assertGreaterEqual(len(lessons_for("fisica-enem-mecanica")), 2)
 
@@ -63,6 +63,28 @@ class SeedTests(unittest.TestCase):
         request = Mock(return_value=[existing])
         self.assertEqual(seed_question(request, headers, "course", "lesson", "Como praticar?"), existing)
         request.assert_called_once_with("engagement", "GET", "/api/questions/me", headers)
+
+    def test_course_purchase_replaces_free_enrollment_and_keeps_paid_access(self):
+        headers = {"Authorization": "Bearer student"}
+        enrollment = {"course_id": "mechanics", "status": "active", "price": 0}
+        request = Mock(side_effect=[
+            {"user_id": "student", "items": [enrollment]}, None, {"status": "ok"},
+        ])
+        seed_course_purchase(request, headers, "mechanics")
+        self.assertEqual(request.call_args_list[1].args, (
+            "subscription", "DELETE", "/api/subscriptions/me/mechanics", headers,
+        ))
+        self.assertEqual(request.call_args_list[2].args, (
+            "checkout", "POST", "/api/checkout",
+            {**headers, "Idempotency-Key": "seed-course-student-mechanics"},
+        ))
+        self.assertEqual(request.call_args_list[2].kwargs["json"], {
+            "plan": "one_time", "course_id": "mechanics", "method": "pix",
+        })
+
+        request = Mock(return_value={"user_id": "student", "items": [{**enrollment, "price": 2990}]})
+        seed_course_purchase(request, headers, "mechanics")
+        request.assert_called_once_with("subscription", "GET", "/api/subscriptions/me", headers)
 
 
 if __name__ == "__main__":
