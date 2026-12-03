@@ -105,7 +105,7 @@ function TeacherEngagementReport() {
               <dt>{item.label}</dt>
               <dd>{item.value}</dd>
               {item.note && <small>{item.note}</small>}
-              {item.indicator && <small className={styles.source}>{item.indicator.description} · Fonte: {item.indicator.source}</small>}
+              {item.indicator && <small className={styles.source}>{item.indicator.description}</small>}
             </div>
           ))}
         </dl>
@@ -140,8 +140,7 @@ function TeacherEngagementReport() {
 export function TeacherMonetization() {
   if (isApiConfigured) return <TeacherShell><div className={styles.page}>
     <header className={styles.heading}><div><h1>Monetização e desempenho</h1>
-      <p>Relatórios financeiros e repasses docentes ainda não estão disponíveis no modo integrado.</p></div></header>
-    <p>O PSP atual é simulado. Heartbeats não comprovam tempo assistido e não são base para repasses.</p>
+      <p>Relatórios financeiros e repasses docentes ainda não estão disponíveis.</p></div></header>
     <TeacherEngagementReport />
   </div></TeacherShell>;
 

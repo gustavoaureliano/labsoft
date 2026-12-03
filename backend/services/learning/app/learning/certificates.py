@@ -93,8 +93,6 @@ def certificate_pdf(certificate: Certificate) -> bytes:
     pdf.setFillColor(colors.white)
     pdf.setFont("Helvetica-Bold", 16)
     pdf.drawString(48, height - 62, "AprovaAí")
-    pdf.setFont("Helvetica", 10)
-    pdf.drawRightString(width - 48, height - 60, "EMISSÃO LOCAL DE DESENVOLVIMENTO")
     pdf.setFont("Helvetica-Bold", 27)
     pdf.drawCentredString(width / 2, height - 119, "Certificado de conclusão")
 
@@ -150,7 +148,7 @@ def certificate_pdf(certificate: Certificate) -> bytes:
     pdf.drawCentredString(width / 2, 101, certificate.verification_code)
     pdf.setFillColor(muted)
     pdf.setFont("Helvetica", 9)
-    pdf.drawCentredString(width / 2, 67, "Este registro é de desenvolvimento e não constitui assinatura digital qualificada.")
+    pdf.drawCentredString(width / 2, 67, "Este certificado não constitui assinatura digital qualificada.")
     pdf.drawCentredString(width / 2, 53, "A duração representa os vídeos do curso na emissão, não horas assistidas.")
     pdf.showPage()
     pdf.save()

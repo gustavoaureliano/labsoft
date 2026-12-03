@@ -26,7 +26,6 @@ export function PurchaseReceipts({ checkoutId }: { checkoutId?: string }) {
       </Link>
       <header className={styles.heading}>
         <h1>{checkoutId ? "Comprovante da compra" : "Minhas compras"}</h1>
-        <p>Compras individuais no ambiente simulado. Nenhuma cobrança real foi realizada.</p>
       </header>
       {!isApiConfigured ? <p>Os comprovantes estão disponíveis no modo integrado.</p> :
         error ? <p role="alert">{error}</p> :

@@ -22,6 +22,7 @@ export function CheckoutFlow({ course, plan }: { course: CatalogCourse; plan: Su
   const idempotencyKey = useRef(crypto.randomUUID());
   const isComplete = plan === "complete";
   const isFree = !isComplete && course.access === "free";
+  const confirmLabel = isFree ? "Confirmar matrícula" : isComplete ? "Confirmar assinatura" : "Confirmar compra";
   const price = isComplete ? completePlanPrice : course.price;
   const quotePath = isApiConfigured && !isFree ? `/api/checkout/quote?${new URLSearchParams(
     isComplete ? {plan:"monthly"} : {plan:"one_time",course_id:course.id, revision:String(quoteRevision)})}` : null;
@@ -59,7 +60,7 @@ export function CheckoutFlow({ course, plan }: { course: CatalogCourse; plan: Su
     <section className={styles.success} aria-live="polite">
       <span className={styles.eyebrow}>Acesso confirmado</span>
       <h1>Pronto para começar</h1>
-      <p>{isComplete ? "Sua assinatura demonstrativa está ativa." : `${course.title} foi adicionado aos seus cursos.`}</p>
+      <p>{isComplete ? "Sua assinatura está ativa." : `${course.title} foi adicionado aos seus cursos.`}</p>
       <div className={styles.actions}>
         <Link className={styles.primary} href="/meus-cursos">Ir para Meus Cursos</Link>
         {checkoutId && !isComplete && <Link className={styles.secondary} href={`/compras?compra=${encodeURIComponent(checkoutId)}`}>Ver comprovante</Link>}
@@ -71,16 +72,21 @@ export function CheckoutFlow({ course, plan }: { course: CatalogCourse; plan: Su
   return (
     <div className={styles.page}>
       <Link className={styles.back} href={`/planos?curso=${course.id}`}>← Voltar para os planos</Link>
-      <header className={styles.heading}><span className={styles.eyebrow}>{isFree ? "Matrícula demonstrativa" : "Checkout demonstrativo"}</span><h1>Confirme seu acesso</h1><p>{isFree ? "Confira o curso antes de adicioná-lo à sua área de estudos." : "Confira o resumo. Nenhum pagamento real será processado."}</p></header>
+      <header className={styles.heading}>
+        <span className={styles.eyebrow}>{isFree ? "Matrícula" : isComplete ? "Assinatura" : "Compra individual"}</span>
+        <h1>{isFree ? "Confirme sua matrícula" : isComplete ? "Confirme sua assinatura" : "Finalize sua compra"}</h1>
+        <p>{isFree ? "Confira o curso antes de adicioná-lo à sua área de estudos." : "Confira o resumo e escolha a forma de pagamento."}</p>
+      </header>
       <div className={styles.checkout}>
         <form className={styles.form} method="post" onSubmit={confirm}>
           <h2>{isFree ? "Dados da matrícula" : "Forma de pagamento"}</h2>
           <label>Nome do responsável<input name="holder" required placeholder="Nome completo" /></label>
-          {!isFree && <label>Método<select name="method"><option value="pix">PIX demonstrativo</option><option value="credito">Cartão demonstrativo</option><option value="boleto">Boleto demonstrativo</option></select></label>}
-          <p className={styles.note}>{isFree ? "Esta matrícula será registrada na sua conta." : "Não informe números reais de cartão. Esta tela apenas representa a etapa de contratação."}</p>
+          {!isFree && <label>Método<select name="method"><option value="pix">Pix</option><option value="credito">Cartão de crédito</option><option value="boleto">Boleto</option></select></label>}
           {(error || quote.error) && <p role="alert">{error || quote.error}</p>}
           {notice && <p role="status">{notice}</p>}
-          <button className={styles.button} type="submit" disabled={submitting || Boolean(quotePath && !quote.data)}>{submitting ? "Processando pagamento..." : "Confirmar acesso demonstrativo"}</button>
+          <button className={styles.button} type="submit" disabled={submitting || Boolean(quotePath && !quote.data)}>
+            {submitting ? (isFree ? "Registrando matrícula..." : "Processando pagamento...") : confirmLabel}
+          </button>
         </form>
         <aside className={styles.summary} aria-label="Resumo da contratação">
           <h2>Resumo</h2>

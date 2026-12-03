@@ -17,7 +17,7 @@ export default function GestaoCursos() {
   const courses = isApiConfigured ? (backend.data ?? []).map(course => ({id: course.id, title: course.title,
     image: course.image, status: course.moderation_status === "deleted" ? "Excluído pela moderação"
       : course.moderation_status === "hidden" ? "Oculto pela moderação" : course.published ? "Publicado" : "Rascunho",
-    students: "Matrículas em integração", lessons: course.lessons})) : demoCourses;
+    students: "Dados de matrícula indisponíveis", lessons: course.lessons})) : demoCourses;
   const [sort, setSort] = useState("recentes");
   const orderedCourses = sort === "titulo" ? [...courses].sort((a, b) => a.title.localeCompare(b.title, "pt-BR")) : courses;
 

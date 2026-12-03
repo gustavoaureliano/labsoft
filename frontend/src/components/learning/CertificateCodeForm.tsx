@@ -30,6 +30,6 @@ export function CertificateCodeForm() {
       {error && <p id="certificate-code-error" role="alert">{error}</p>}
       <button type="submit" disabled={!code.trim()}>Consultar registro</button>
     </form>
-    <p className={styles.disclaimer}>A consulta confirma somente a existência do registro de emissão neste protótipo. Não valida a autenticidade do arquivo PDF nem substitui uma assinatura digital qualificada.</p>
+    <p className={styles.disclaimer}>A consulta confirma o registro de emissão do certificado. Não valida a autenticidade do arquivo PDF nem substitui uma assinatura digital qualificada.</p>
   </section>;
 }

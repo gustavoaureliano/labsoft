@@ -19,7 +19,7 @@ export async function LearningPageShell({ children }: { children: ReactNode }) {
         </nav>
       </header>
       <main className={styles.content}>{children}</main>
-      <footer className={styles.footer}>AprovaAí · Protótipo de uma plataforma de estudos</footer>
+      <footer className={styles.footer}>AprovaAí · Plataforma de estudos</footer>
     </div>
   );
 }

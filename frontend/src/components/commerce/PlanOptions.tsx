@@ -22,12 +22,11 @@ export function PlanOptions({ course }: { course: CatalogCourse }) {
           <span className={styles.eyebrow}>Mais opções para estudar</span>
           <h2>Assinatura completa</h2>
           <span className={styles.planPrice}>{formatSubscriptionPrice(completePlanPrice)} <small>por mês</small></span>
-          <p>Acesso demonstrativo a todos os cursos da plataforma.</p>
+          <p>Acesso a todos os cursos publicados.</p>
           <ul><li>Todo o catálogo</li><li>Novos cursos incluídos</li><li>Cancelamento pela área do aluno</li></ul>
           <Link className={styles.primary} href={`/checkout?curso=${course.id}&tipo=assinatura`}>Escolher assinatura</Link>
         </article>
       </div>
-      <p className={styles.note}>Este é um fluxo de demonstração. Nenhuma cobrança será realizada.</p>
     </div>
   );
 }
