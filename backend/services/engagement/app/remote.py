@@ -20,6 +20,26 @@ class Profile(BaseModel):
     display_name: str
 
 
+class AccessPoint(BaseModel):
+    label: str
+    count: int
+
+
+class PlatformStats(BaseModel):
+    total_users: int
+    total_students: int
+    total_teachers: int
+    access_series: list[AccessPoint]
+
+
+class CatalogPagination(BaseModel):
+    total: int
+
+
+class CatalogTotal(BaseModel):
+    pagination: CatalogPagination
+
+
 class CourseData(BaseModel):
     id: UUID
     teacher_id: UUID
@@ -221,7 +241,10 @@ class RemoteIntegrations:
                 "completion_rate": None, "avg_watch_minutes": None}
 
     def platform_snapshot(self, period):
-        raise HTTPException(503, "Indicadores ainda não integrados")
+        """Admin dashboard counts: users and logins from identity, published courses from the catalog."""
+        stats = self.read("IDENTITY_URL", f"/api/v1/admin/platform-stats?period={period}", PlatformStats)
+        courses = self.read("CATALOG_URL", "/api/courses?size=1", CatalogTotal)
+        return {**stats.model_dump(), "total_courses": courses.pagination.total}
 
     def apply_moderation(self, item_type, item_id, decision):
         if len(os.getenv("INTERNAL_SERVICE_TOKEN", "")) < 16:

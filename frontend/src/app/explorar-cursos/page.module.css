@@ -2,7 +2,7 @@
 .heading h1 { color: var(--text); font-size: 25px; margin: 0 0 12px; }
 .heading p { color: var(--primary); font-size: 18px; font-weight: 700; margin: 0 0 5px; }
 .heading span { color: var(--muted); font-size: 14px; }
-.controls { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) 190px; }
+.controls { display: grid; gap: 12px; grid-auto-columns: 200px; grid-auto-flow: column; grid-template-columns: minmax(0, 1fr); }
 .searchField, .sortField { display: grid; gap: 6px; }
 .searchField span, .sortField span { color: var(--muted); font-size: 12px; font-weight: 700; }
 .searchField input, .sortField select { background: var(--surface); border: 1px solid var(--border); border-radius: 5px; color: var(--text); height: 42px; min-width: 0; padding: 0 12px; }
@@ -21,7 +21,7 @@
 @media (max-width: 600px) {
   .heading h1 { font-size: 22px; }
   .heading p { font-size: 16px; }
-  .controls { grid-template-columns: 1fr; }
+  .controls { grid-auto-flow: row; grid-template-columns: 1fr; }
   .sortField { max-width: none; }
   .courseGrid { grid-template-columns: 1fr; }
   .resultsHeading { align-items: flex-start; flex-direction: column; gap: 5px; }

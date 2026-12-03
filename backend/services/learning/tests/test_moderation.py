@@ -25,6 +25,11 @@ def test_admin_hide_keep_and_logical_delete_preserve_lesson(upload_context, monk
     assert client.get(f"/api/media/{media['id']}/content?download=true").status_code == 403
     assert all(row['id']!=lesson_id for row in client.get(f'/api/learning/courses/{course_id}').json()['lessons'])
     app.dependency_overrides[get_current_user]=lambda:User('admin-demo','admin','Admin')
+    # The moderator reviews the reported video even while it is hidden from students.
+    playback = client.get(f'/api/learning/lessons/{lesson_id}/playback')
+    assert playback.status_code == 200
+    assert playback.json()['moderation_status'] == 'hidden'
+    assert client.get(playback.json()['content_url']).status_code == 200
     assert client.put(url,json={'decision':'keep'}).json()['moderation_status']=='visible'
     assert client.put(url,json={'decision':'delete'}).json()['moderation_status']=='deleted'
     assert client.put(url,json={'decision':'keep'}).status_code==409

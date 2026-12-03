@@ -5,8 +5,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { CourseLessonList } from "@/components/learning/CourseLessonList";
+import { CourseLessonGroups, groupLessonsByCourse, type CourseLessonGroup } from "@/components/learning/CourseLessonGroups";
+import { HistorySummary } from "@/components/learning/HistorySummary";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { useApi, displayLessons, lessonLink, type Course } from "@/lib/api/learning";
+import { useApi, displayLessons, lessonLink, type Course, type Lesson } from "@/lib/api/learning";
 import { resolveLessons, useLibrary } from "@/lib/api/library";
 import { accessDemoKey, initialAccessDemo } from "@/data/subscriptionDemo";
 import { useDemoStorage } from "@/lib/useDemoStorage";
@@ -15,15 +17,49 @@ import { ApiError } from "@/lib/engagementApi";
 import { PersonalRatings } from "./PersonalRatings";
 import styles from "./page.module.css";
 
+type LessonStatusFilter = "" | "new" | "started" | "completed";
+
+function normalize(text: string) {
+  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR");
+}
+
+function lessonStatus(lesson: Lesson): Exclude<LessonStatusFilter, ""> {
+  if (lesson.completed) return "completed";
+  return (lesson.position_seconds ?? 0) > 0 ? "started" : "new";
+}
+
+/** Search (accent-insensitive) by lesson title/description, plus course and progress filters. */
+function filterLessons(lessons: Lesson[], { query, courseId, status }: { query: string; courseId: string; status: LessonStatusFilter }) {
+  const terms = normalize(query.trim()).split(/\s+/).filter(Boolean);
+  return lessons.filter(lesson => {
+    if (courseId && lesson.course_id !== courseId) return false;
+    if (status && lessonStatus(lesson) !== status) return false;
+    const text = normalize(`${lesson.title} ${lesson.description ?? ""} ${lesson.section_title ?? ""}`);
+    return terms.every(term => text.includes(term));
+  });
+}
+
 export default function MeusCursos() {
   const {data: courses, error: courseError} = useApi<Course[]>("/api/learning/courses");
-  const [activeTab, setActiveTab] = useState<"history" | "favorites" | "playlists" | "ratings">("history");
+  const [activeTab, setActiveTab] = useState<"all" | "history" | "favorites" | "playlists" | "ratings">("history");
+  const [query, setQuery] = useState("");
+  const [courseFilter, setCourseFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState<LessonStatusFilter>("");
   const {study, saveStudy, ready: libraryReady, error: libraryError, createPlaylist: createRemotePlaylist} = useLibrary();
   const [access] = useDemoStorage(accessDemoKey, initialAccessDemo);
   const [playlistName, setPlaylistName] = useState("");
   const [playlistError, setPlaylistError] = useState("");
-  const historyLessons = displayLessons(resolveLessons(study.viewedLessons, courses ?? []));
-  const favoriteLessons = displayLessons(resolveLessons(study.favoriteLessons, courses ?? []));
+  const activeCourses = (courses ?? []).filter(course => course.access_status === "active");
+  // A lesson in the history was opened, so "not started" makes no sense there.
+  const effectiveStatus = activeTab === "history" && statusFilter === "new" ? "" : statusFilter;
+  const filters = { query, courseId: courseFilter, status: effectiveStatus };
+  const historyLessons = displayLessons(filterLessons(resolveLessons(study.viewedLessons, courses ?? []), filters));
+  const favoriteGroups = groupLessonsByCourse(filterLessons(resolveLessons(study.favoriteLessons, courses ?? []), filters), activeCourses);
+  const lessonGroups = groupLessonsByCourse(activeCourses.flatMap(course => filterLessons(course.lessons, filters)), activeCourses);
+  const countLessons = (groups: CourseLessonGroup[]) => groups.reduce((sum, group) => sum + group.lessons.length, 0);
+  const filtering = Boolean(query.trim() || courseFilter || effectiveStatus);
+  const shownCount = activeTab === "all" ? countLessons(lessonGroups)
+    : activeTab === "history" ? historyLessons.length : countLessons(favoriteGroups);
 
   async function createPlaylist(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -98,6 +134,7 @@ export default function MeusCursos() {
         <section className={styles.library} aria-labelledby="library-title">
           <h2 id="library-title">Sua biblioteca de estudo</h2>
           <div className={styles.tabs} aria-label="Organizar estudos">
+            <button type="button" aria-pressed={activeTab === "all"} onClick={() => setActiveTab("all")}>Todas as aulas</button>
             <button type="button" aria-pressed={activeTab === "history"} onClick={() => setActiveTab("history")}>Histórico</button>
             <button type="button" aria-pressed={activeTab === "favorites"} onClick={() => setActiveTab("favorites")}>Favoritos</button>
             <button type="button" aria-pressed={activeTab === "playlists"} onClick={() => setActiveTab("playlists")}>Playlists</button>
@@ -109,8 +146,29 @@ export default function MeusCursos() {
           {activeTab !== "ratings" && libraryError && <p role="alert">Biblioteca indisponível: {libraryError}</p>}
           {activeTab !== "ratings" && !libraryReady && <p role="status">Carregando biblioteca...</p>}
           {activeTab !== "ratings" && libraryReady && !libraryError && <div className={styles.libraryContent}>
-            {activeTab === "history" && (historyLessons.length > 0 ? <CourseLessonList lessons={historyLessons} getLessonHref={(lesson) => lessonLink(lesson.id, { origin: "history" })} /> : <p>Abra uma videoaula para começar seu histórico{isApiConfigured ? "" : " neste navegador"}.</p>)}
-            {activeTab === "favorites" && (favoriteLessons.length > 0 ? <CourseLessonList lessons={favoriteLessons} getLessonHref={(lesson) => lessonLink(lesson.id, { origin: "favorites" })} /> : <p>Você ainda não salvou uma aula nos favoritos.</p>)}
+            {activeTab === "history" && courses && <HistorySummary courses={courses} viewedLessons={resolveLessons(study.viewedLessons, courses)} />}
+            {activeTab !== "playlists" && <div className={styles.filters} role="search" aria-label="Filtrar aulas">
+              <label className={styles.searchField}>Pesquisar aulas<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Título ou descrição da aula" /></label>
+              <label>Curso<select value={courseFilter} onChange={(event) => setCourseFilter(event.target.value)}>
+                <option value="">Todos os cursos</option>
+                {activeCourses.map(course => <option key={course.id} value={course.id}>{course.title}</option>)}
+              </select></label>
+              <label>Situação<select value={effectiveStatus} onChange={(event) => setStatusFilter(event.target.value as LessonStatusFilter)}>
+                <option value="">Todas</option>
+                {activeTab !== "history" && <option value="new">Não iniciadas</option>}
+                <option value="started">Em andamento</option>
+                <option value="completed">Concluídas</option>
+              </select></label>
+              {filtering && <button type="button" onClick={() => { setQuery(""); setCourseFilter(""); setStatusFilter(""); }}>Limpar filtros</button>}
+              <p className={styles.resultCount} aria-live="polite">{shownCount} {shownCount === 1 ? "aula encontrada" : "aulas encontradas"}</p>
+            </div>}
+            {activeTab === "all" && (lessonGroups.length > 0
+              ? <CourseLessonGroups groups={lessonGroups} getLessonHref={(lesson) => lessonLink(lesson.id)} />
+              : <p>{filtering ? "Nenhuma aula corresponde aos filtros." : "Nenhuma aula disponível nos seus cursos."}</p>)}
+            {activeTab === "history" && (historyLessons.length > 0 ? <CourseLessonList lessons={historyLessons} getLessonHref={(lesson) => lessonLink(lesson.id, { origin: "history" })} /> : <p>{filtering && study.viewedLessons.length > 0 ? "Nenhuma aula do histórico corresponde aos filtros." : `Abra uma videoaula para começar seu histórico${isApiConfigured ? "" : " neste navegador"}.`}</p>)}
+            {activeTab === "favorites" && (favoriteGroups.length > 0
+              ? <CourseLessonGroups groups={favoriteGroups} getLessonHref={(lesson) => lessonLink(lesson.id, { origin: "favorites" })} />
+              : <p>{filtering && study.favoriteLessons.length > 0 ? "Nenhum favorito corresponde aos filtros." : "Você ainda não salvou uma aula nos favoritos."}</p>)}
             {activeTab === "playlists" && <>
               <form className={styles.playlistForm} onSubmit={event => void createPlaylist(event)}><label htmlFor="playlist-name">Nova playlist</label><input id="playlist-name" value={playlistName} onChange={(event) => setPlaylistName(event.target.value)} maxLength={60} placeholder="Ex.: Revisão de Física" /><button type="submit" disabled={!playlistName.trim()}>Criar playlist</button></form>
               {playlistError && <p role="alert">{playlistError}</p>}
@@ -118,7 +176,7 @@ export default function MeusCursos() {
             </>}
           </div>}
           {!isApiConfigured && <p className={styles.demoNote}>Histórico, favoritos e playlists ficam somente neste navegador.</p>}
-          {activeTab !== "ratings" && courses && (historyLessons.length < study.viewedLessons.length || favoriteLessons.length < study.favoriteLessons.length) && <p>Referências antigas ou sem acesso foram preservadas {isApiConfigured ? "na sua biblioteca" : "no navegador"}, mas não substituídas por outras aulas.</p>}
+          {activeTab !== "ratings" && courses && (resolveLessons(study.viewedLessons, courses).length < study.viewedLessons.length || resolveLessons(study.favoriteLessons, courses).length < study.favoriteLessons.length) && <p>Referências antigas ou sem acesso foram preservadas {isApiConfigured ? "na sua biblioteca" : "no navegador"}, mas não substituídas por outras aulas.</p>}
         </section>
       </div>
     </AppShell>

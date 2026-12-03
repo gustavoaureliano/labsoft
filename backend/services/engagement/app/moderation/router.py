@@ -2,17 +2,20 @@
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_session
 from app.integrations import Integrations, User, get_current_user, get_integrations
 from app.moderation import content_moderation as moderation_service
 from app.moderation import reports as report_service
+from app.permissions import require_admin
 from app.moderation.schemas import (
+    ModerationCaseResponse,
     ModerationDecisionRequest,
     ModerationDecisionResponse,
     ModerationQueueItemResponse,
+    ModerationStatsResponse,
     MyReportStatusResponse,
     ReportCreateRequest,
     ReportResponse,
@@ -53,6 +56,8 @@ def enviar_denuncia(
             data.item_id,
             data.item_type,
             data.reason,
+            data.category,
+            data.timestamp_seconds,
         )
     except report_service.ReportedTargetNotFound as exc:
         raise HTTPException(404, str(exc)) from exc
@@ -65,9 +70,38 @@ def listar_denuncias_pendentes(
     session: Annotated[Session, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
     integrations: Annotated[Integrations, Depends(get_integrations)],
+    status: Annotated[Literal["pending", "resolved"], Query()] = "pending",
+    item_type: Annotated[Literal["lesson", "course", "comment"] | None, Query(alias="type")] = None,
 ) -> list[ModerationQueueItemResponse]:
-    """F45 — Listar fila de moderação pendente."""
-    return moderation_service.obter_fila_pendente(session, integrations, user)
+    """F45 — Listar a fila de moderação: pendentes ou já resolvidos, com filtro por tipo."""
+    require_admin(user)
+    return report_service.listar_casos(session, integrations, status, item_type)
+
+
+@router.get("/stats", response_model=ModerationStatsResponse)
+def consultar_indicadores(
+    session: Annotated[Session, Depends(get_session)],
+    user: Annotated[User, Depends(get_current_user)],
+) -> ModerationStatsResponse:
+    """Indicadores da moderação para o painel do administrador."""
+    require_admin(user)
+    return report_service.estatisticas(session)
+
+
+@router.get("/cases/{item_type}/{item_id}", response_model=ModerationCaseResponse)
+def consultar_caso(
+    item_type: Literal["lesson", "course", "comment"],
+    item_id: str,
+    session: Annotated[Session, Depends(get_session)],
+    user: Annotated[User, Depends(get_current_user)],
+    integrations: Annotated[Integrations, Depends(get_integrations)],
+) -> ModerationCaseResponse:
+    """F45 — Detalhe do caso: todas as denúncias (anônimas) e o contexto do item."""
+    require_admin(user)
+    try:
+        return report_service.detalhar_caso(session, integrations, item_type, item_id)
+    except report_service.ReportedTargetNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
 
 
 @router.post(

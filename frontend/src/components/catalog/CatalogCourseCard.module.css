@@ -52,6 +52,19 @@
   z-index: 1;
 }
 
+.ownedBadge {
+  background: #e7f3ec;
+  border-radius: 3px;
+  color: #24613d;
+  font-size: 10px;
+  font-weight: 700;
+  left: 10px;
+  padding: 6px 8px;
+  position: absolute;
+  top: 10px;
+  z-index: 1;
+}
+
 .body { padding: 18px; }
 .body h3 { font-size: 17px; line-height: 1.35; margin: 0 0 9px; }
 .teacher { color: var(--muted); font-size: 13px; margin: 0; }

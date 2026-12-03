@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.communication import notifications as notification_service
+from app.communication.models import Notification
 from app.integrations import Integrations, User
 from app.library_interaction.models import LessonComment
 from app.moderation.models import ContentReport, ModerationQueueItem
@@ -97,6 +98,52 @@ def _decision_response(
         decided_at=queue_item.decided_at or datetime.now(timezone.utc),
         audit_recorded=audit_recorded,
     )
+
+
+DECISION_TEXT = {"keep": "mantido após análise", "hide": "ocultado", "delete": "removido"}
+
+
+def _notify_decision(
+    session: Session,
+    integrations: Integrations,
+    item_type: Literal["lesson", "course", "comment"],
+    item_id: str,
+    decision: Literal["keep", "hide", "delete"],
+    reporter_ids: set[str],
+    comment: LessonComment | None,
+) -> None:
+    """Tell each reporter the outcome and, when content is hidden or removed, its owner."""
+    noun = {"lesson": "a aula", "course": "o curso", "comment": "o comentário"}[item_type]
+    lesson_id = comment.lesson_id if comment is not None else item_id if item_type == "lesson" else None
+    destination = f"/videoaula?aula={lesson_id}" if lesson_id else f"/cursos/{item_id}"
+    for reporter_id in reporter_ids:
+        session.add(Notification(
+            user_id=reporter_id, kind="report_decision", title="Sua denúncia foi analisada",
+            description=f"Obrigado por avisar. Após análise, {noun} denunciado foi {DECISION_TEXT[decision]}.",
+            destination_url=destination if decision == "keep" else "/avisos",
+        ))
+    if decision == "keep":
+        return
+    owner_id = None
+    if comment is not None:
+        owner_id = comment.author_id
+    else:
+        try:
+            course_id = item_id
+            if item_type == "lesson":
+                lesson = integrations.lesson(item_id)
+                course_id = lesson.course_id if lesson else None
+            course = integrations.course(course_id) if course_id else None
+            owner_id = course.owner_id if course else None
+        except HTTPException:
+            owner_id = None  # the decision stands even if the owner can't be resolved now
+    if owner_id and owner_id not in reporter_ids:
+        session.add(Notification(
+            user_id=owner_id, kind="moderation_action", title="Conteúdo seu foi moderado",
+            description=f"Após denúncias da comunidade, {noun} foi {DECISION_TEXT[decision]} pela moderação.",
+            destination_url="/avisos",
+        ))
+    session.flush()
 
 
 def aplicar_decisao(
@@ -200,8 +247,11 @@ def aplicar_decisao(
             ContentReport.status == "pending",
         )
     )
+    reporter_ids = set()
     for report in pending_reports:
         report.status = "resolved"
+        reporter_ids.add(report.reporter_id)
+    _notify_decision(session, integrations, item_type, item_id, decision, reporter_ids, comment)
 
     try:
         integrations.record_audit(

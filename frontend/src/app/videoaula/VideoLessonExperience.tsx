@@ -16,7 +16,7 @@ export function VideoLessonExperience({lessonId, origin, playlistId}: {lessonId?
   const playback = useApi<Playback>(selected ? `/api/learning/lessons/${encodeURIComponent(selected)}/playback` : null);
   const course = useApi<Course>(playback.data ? `/api/learning/courses/${playback.data.course_id}` : null);
   const accessibleCourses = useApi<Course[]>(selected && playback.error ? "/api/learning/courses" : null);
-  const {study, saveStudy, ready, error: studyError, recordLessonView, toggleFavoriteLesson, updatePlaylistLessons} = useLibrary();
+  const {study, saveStudy, ready, error: studyError, recordLessonView, toggleFavoriteLesson, updatePlaylistLessons, createPlaylist} = useLibrary();
   const library = useApi<Course[]>(origin && origin !== "course" ? "/api/learning/courses" : null);
   const error = home.error || course.error || library.error || accessibleCourses.error || studyError;
   if (error) return <div role="alert"><h1>Aula indisponível</h1><p>{error}</p><Link href="/meus-cursos">Voltar para Meus Cursos</Link></div>;
@@ -49,7 +49,7 @@ export function VideoLessonExperience({lessonId, origin, playlistId}: {lessonId?
         </div>}
         <nav className={styles.lessonNavigation} aria-label="Navegar entre aulas"><span>{list[index - 1] && <Link href={lessonLink(list[index - 1].id, {origin, playlistId})}>← Aula anterior</Link>}</span><span>{list[index + 1] && <Link href={lessonLink(list[index + 1].id, {origin, playlistId})}>Próxima aula →</Link>}</span></nav>
         <LessonLibraryActions lessonId={lesson.id} study={study} saveStudy={saveStudy} ready={ready}
-          onRecordView={recordLessonView} onToggleFavorite={toggleFavoriteLesson} onUpdatePlaylistLessons={updatePlaylistLessons} />
+          onRecordView={recordLessonView} onToggleFavorite={toggleFavoriteLesson} onUpdatePlaylistLessons={updatePlaylistLessons} onCreatePlaylist={createPlaylist} />
         <LessonTabs key={lesson.id} description={lesson.description} lessonId={lesson.id} lessonTitle={lesson.title} courseId={info.id} />
       </section>
       <aside className={styles.lessonPanel}><div className={styles.panelHeading}><h2>{collectionTitle}</h2>{ids ? <p>{list.length} aulas nesta lista</p> : <><p>Seu progresso: {info.progress}%</p><ProgressBar value={info.progress} /></>}</div><CourseLessonList compact lessons={displayLessons(list, lesson.id)} activeLessonId={lesson.id} getLessonHref={item => lessonLink(item.id, {origin, playlistId})} />{ids && list.length < ids.length && <p>Algumas aulas da lista estão indisponíveis; suas referências foram preservadas.</p>}<Link className={styles.allLessonsLink} href={backHref}>{ids ? "Ver biblioteca" : "Ver página do curso"}</Link></aside>

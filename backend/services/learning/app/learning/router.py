@@ -153,10 +153,12 @@ def get_playback(
         lesson_record = session.get(Lesson, lesson_id)
         if lesson_record is None:
             raise service.LessonNotFound("Aula não encontrada")
-        if lesson_record.moderation_status != "visible":
-            raise HTTPException(403, "Aula indisponível por decisão de moderação")
-        require_course(user, integrations, lesson_record.course_id)
-        lesson = service.get_playback(session, lesson_id)
+        # The administrator reviews reported lessons, including hidden ones.
+        if user.role != "admin":
+            if lesson_record.moderation_status != "visible":
+                raise HTTPException(403, "Aula indisponível por decisão de moderação")
+            require_course(user, integrations, lesson_record.course_id)
+        lesson = service.get_playback(session, lesson_id, allow_hidden=user.role == "admin")
     except (service.LessonNotFound, MediaNotFound, FileNotFoundError) as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except service.MediaUnavailable as exc:

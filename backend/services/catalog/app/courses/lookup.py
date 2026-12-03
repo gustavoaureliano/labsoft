@@ -62,3 +62,58 @@ def moderate_course(course_id: UUID, body: ModerationIn, request: Request,
     course.moderation_status = {"keep":"visible", "hide":"hidden", "delete":"deleted"}[body.decision]
     db.commit()
     return {"course_id": str(course_id), "moderation_status": course.moderation_status}
+
+
+class FeaturedIn(BaseModel):
+    featured: bool
+
+
+def _require_admin(request: Request) -> None:
+    _, role, _ = principal(request)
+    if role != "admin":
+        raise HTTPException(403, "Ação exclusiva do administrador")
+
+
+@router.get("/admin/courses")
+def admin_courses(request: Request, db: Session = Depends(get_session), q: str = "",
+                  status: str | None = Query(default=None, pattern="^(draft|published|archived)$"),
+                  moderation: str | None = Query(default=None, pattern="^(visible|hidden|deleted)$"),
+                  page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100)):
+    """Every course for the administrator, including drafts and moderated ones."""
+    _require_admin(request)
+    query = select(Course)
+    if q.strip():
+        pattern = f"%{q.strip().lower()[:120]}%"
+        query = query.where(func.lower(Course.title).like(pattern) | func.lower(Course.teacher_name).like(pattern))
+    if status:
+        query = query.where(Course.status == status)
+    if moderation:
+        query = query.where(Course.moderation_status == moderation)
+    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    rows = db.scalars(query.order_by(Course.updated_at.desc(), Course.id).offset((page - 1) * size).limit(size))
+    counts = {
+        "status": dict(db.execute(select(Course.status, func.count()).group_by(Course.status)).all()),
+        "moderation": dict(db.execute(select(Course.moderation_status, func.count()).group_by(Course.moderation_status)).all()),
+    }
+    return {
+        "items": [{**summary(c), "subject": c.subject, "featured": c.featured, "view_count": c.view_count,
+                   "created_at": c.created_at.isoformat() if c.created_at else None,
+                   "published_at": c.published_at.isoformat() if c.published_at else None,
+                   "updated_at": c.updated_at.isoformat() if c.updated_at else None} for c in rows],
+        "pagination": {"page": page, "size": size, "total": total, "pages": max(1, math.ceil(total / size))},
+        "counts": counts,
+    }
+
+
+@router.patch("/admin/courses/{course_id}/featured")
+def set_featured(course_id: UUID, body: FeaturedIn, request: Request, db: Session = Depends(get_session)):
+    """Highlight a published, visible course on the landing page."""
+    _require_admin(request)
+    course = db.get(Course, course_id)
+    if course is None:
+        raise HTTPException(404, "Curso não encontrado")
+    if body.featured and (course.status != "published" or course.moderation_status != "visible"):
+        raise HTTPException(409, "Só cursos publicados e visíveis podem ser destacados")
+    course.featured = body.featured
+    db.commit()
+    return {"course_id": str(course.id), "featured": course.featured}

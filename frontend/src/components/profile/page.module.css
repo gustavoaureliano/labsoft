@@ -60,3 +60,14 @@
   .avatarVisual { min-height: 140px; }
   .avatarInfo { padding: 16px 12px; }
 }
+.sessionsCard { align-content: start; display: grid; gap: 12px; padding: 24px; }
+.cardHint { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 0; }
+.sessionList { display: grid; gap: 0; list-style: none; margin: 0; padding: 0; }
+.sessionList li { align-items: center; border-top: 1px solid var(--border); display: flex; gap: 12px; justify-content: space-between; padding: 10px 0; }
+.sessionList li:first-child { border-top: 0; }
+.sessionList span { display: flex; flex-direction: column; gap: 3px; }
+.sessionList strong { font-size: 14px; }
+.sessionList small { color: var(--muted); font-size: 12px; }
+.linkButton { background: none; border: 0; color: #955252; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; padding: 6px; }
+.linkButton:disabled { opacity: .5; }
+.linkButtonPrimary { background: none; border: 0; color: var(--primary); cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; justify-self: start; padding: 0; }

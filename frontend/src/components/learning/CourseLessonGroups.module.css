@@ -1,0 +1,18 @@
+.groups { display: grid; }
+.groupActions { display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 10px; }
+.groupActions button { background: none; border: 0; color: var(--primary); cursor: pointer; font-size: 12px; font-weight: 700; padding: 4px 6px; }
+.groupActions button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.group { border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+.group + .group { margin-top: 12px; }
+.group:last-child { border-bottom: 0; padding-bottom: 0; }
+.groupHeader { align-items: center; display: flex; gap: 12px; justify-content: space-between; }
+.groupTitle { flex: 1; margin: 0; min-width: 0; }
+.groupToggle { align-items: center; background: none; border: 0; border-radius: 5px; color: var(--text); cursor: pointer; display: flex; font-size: 15px; font-weight: 700; gap: 10px; min-height: 44px; padding: 6px 8px 6px 2px; text-align: left; width: 100%; }
+.groupToggle:hover { background: var(--primary-light); }
+.groupToggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.groupToggle small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.chevron { color: var(--primary); flex: none; transition: transform var(--hover-duration, .15s) ease; }
+.chevron[data-open="true"] { transform: rotate(90deg); }
+.groupLink { color: var(--primary); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.groupLink:hover { text-decoration: underline; text-underline-offset: 3px; }
+.groupLessons { margin-top: 8px; }

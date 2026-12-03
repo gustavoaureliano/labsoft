@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from typing import Callable
 import os
 import secrets
@@ -11,6 +12,7 @@ from fastapi import (
     Form,
     Header,
     HTTPException,
+    Query,
     Request,
     Response,
     UploadFile,
@@ -21,7 +23,7 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.database import get_session as get_db
@@ -56,6 +58,7 @@ from app.services.identity_access.schemas import (
     UserOut,
     ModerationAuditIn,
 )
+from app import admin_directory
 from app.services.identity_access.services import (
     EmailSender,
     EmailOutboxService,
@@ -67,6 +70,47 @@ from app.services.identity_access.services import (
     SessionService,
     TeacherApplicationService,
 )
+
+
+def _guard_self(actor: User, user_id: str) -> None:
+    # Changing one's own role or status could lock the platform out of its last admin.
+    if actor.id == user_id:
+        raise HTTPException(409, "Você não pode alterar o papel ou o status da sua própria conta.")
+
+
+MONTH_LABELS = ("Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez")
+
+
+def platform_snapshot(db: Session, period: str, now: datetime | None = None) -> dict:
+    now = now or datetime.now(timezone.utc).replace(tzinfo=None)
+    roles = dict(db.execute(select(User.role, func.count(User.id)).group_by(User.role)).all())
+    if period == "monthly":
+        start = now - timedelta(weeks=4)
+        buckets = [(f"Semana {index + 1}", start + timedelta(weeks=index), start + timedelta(weeks=index + 1))
+                   for index in range(4)]
+    else:
+        months = []
+        year, month = now.year, now.month
+        for _ in range(12):
+            months.append((year, month))
+            year, month = (year, month - 1) if month > 1 else (year - 1, 12)
+        months.reverse()
+        buckets = []
+        for year, month in months:
+            first = datetime(year, month, 1)
+            following = datetime(year + (month == 12), month % 12 + 1, 1)
+            buckets.append((MONTH_LABELS[month - 1], first, following))
+        start = buckets[0][1]
+    stamps = db.scalars(select(AuthSession.created_at).where(AuthSession.created_at >= start)).all()
+    series = [{"label": label, "count": sum(begin <= stamp < end for stamp in stamps)}
+              for label, begin, end in buckets]
+    return {
+        "total_users": sum(roles.values()),
+        "total_students": roles.get("student", 0),
+        "total_teachers": roles.get("teacher", 0),
+        "total_admins": roles.get("admin", 0),
+        "access_series": series,
+    }
 
 
 # INÍCIO DAS ROTAS TRANSFERIDAS DE services/identity_access/api.py.
@@ -527,6 +571,17 @@ def create_router(
         db.commit()
         return {"recorded": True, "audit_id": record.id}
 
+    @router.get("/admin/platform-stats")
+    def platform_stats(
+        period: str = "monthly",
+        admin: User = Depends(auth.roles("admin")),
+        db: Session = Depends(get_db),
+    ):
+        """Users per role and logins (new sessions) per week or month, for the admin dashboard."""
+        if period not in {"monthly", "annual"}:
+            raise HTTPException(422, "Período inválido")
+        return platform_snapshot(db, period)
+
     @router.patch(
         "/admin/users/{user_id}/role",
         response_model=UserOut,
@@ -538,6 +593,9 @@ def create_router(
         actor: User = Depends(auth.roles("admin")),
         db: Session = Depends(get_db),
     ):
+        _guard_self(actor, user_id)
+        previous = db.get(User, user_id)
+        previous_role = previous.role if previous else None
         with translate_service_error():
             user = identity.set_role(
                 db,
@@ -551,7 +609,7 @@ def create_router(
             "success",
             actor_id=actor.id,
             subject_id=user.id,
-            details={"role": user.role},
+            details={"role": user.role, "previous_role": previous_role, "reason": body.reason or None},
         )
         db.commit()
         return user
@@ -567,6 +625,9 @@ def create_router(
         actor: User = Depends(auth.roles("admin")),
         db: Session = Depends(get_db),
     ):
+        _guard_self(actor, user_id)
+        previous = db.get(User, user_id)
+        previous_status = previous.status if previous else None
         with translate_service_error():
             user = identity.set_status(
                 db,
@@ -580,10 +641,48 @@ def create_router(
             "success",
             actor_id=actor.id,
             subject_id=user.id,
-            details={"status": user.status},
+            details={"status": user.status, "previous_status": previous_status, "reason": body.reason or None},
         )
         db.commit()
         return user
+
+    @router.get("/admin/users")
+    def admin_list_users(
+        q: str = "",
+        role: str | None = Query(default=None, pattern="^(student|teacher|admin)$"),
+        status: str | None = Query(default=None, pattern="^(pending_verification|active|suspended|disabled)$"),
+        page: int = Query(default=1, ge=1),
+        size: int = Query(default=20, ge=1, le=100),
+        actor: User = Depends(auth.roles("admin")),
+        db: Session = Depends(get_db),
+    ):
+        """Diretório de usuários para o administrador: busca, filtros e último acesso."""
+        return admin_directory.list_users(db, q[:120], role, status, page, size)
+
+    @router.get("/admin/users/{user_id}")
+    def admin_user_detail(
+        user_id: str,
+        actor: User = Depends(auth.roles("admin")),
+        db: Session = Depends(get_db),
+    ):
+        detail = admin_directory.user_detail(db, user_id)
+        if detail is None:
+            raise HTTPException(404, "Usuário não encontrado")
+        return detail
+
+    @router.get("/admin/audit")
+    def admin_audit_log(
+        event: str | None = Query(default=None),
+        actor_id: str | None = None,
+        page: int = Query(default=1, ge=1),
+        size: int = Query(default=30, ge=1, le=100),
+        actor: User = Depends(auth.roles("admin")),
+        db: Session = Depends(get_db),
+    ):
+        """Registro das ações administrativas (moderação, papéis, status e candidaturas)."""
+        if event is not None and event not in admin_directory.ADMIN_EVENTS:
+            raise HTTPException(422, "Tipo de evento inválido")
+        return admin_directory.list_audit(db, event, actor_id, page, size)
 
     # F04 - SOLICITAR RECUPERACAO
 
@@ -850,10 +949,12 @@ def create_router(
 
     @router.get("/admin/teacher-applications", response_model=list[TeacherApplicationOut])
     def pending_teacher_applications(
+        status: str = Query(default="pending", pattern="^(pending|reviewed)$"),
         actor: User = Depends(auth.roles("admin")),
         db: Session = Depends(get_db),
     ):
-        return [application_output(item) for item in teacher_apps.list_pending(db)]
+        items = teacher_apps.list_pending(db) if status == "pending" else teacher_apps.list_reviewed(db)
+        return [application_output(item) for item in items]
 
     @router.patch("/admin/teacher-applications/{application_id}", response_model=TeacherApplicationOut)
     def review_teacher_application(

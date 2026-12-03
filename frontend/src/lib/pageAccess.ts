@@ -14,7 +14,7 @@ export function requiredRoles(pathname: string): readonly DemoRole[] | null {
   if (pathname === "/avisos") return notificationRoles;
   if (pathname === "/professor/solicitacao" && process.env.NEXT_PUBLIC_AUTH_ENABLED === "true") return notificationRoles;
   if (studentPaths.has(pathname) || pathname.startsWith("/meus-cursos/") || pathname === "/certificados" || pathname.startsWith("/certificados/")) return studentOnly;
-  if (pathname === "/professor/cursos" || pathname.startsWith("/professor/cursos/") || pathname === "/professor/duvidas" || pathname === "/professor/monetizacao") return teacherOnly;
+  if (pathname === "/professor/cursos" || pathname.startsWith("/professor/cursos/") || pathname === "/professor/duvidas" || pathname === "/professor/monetizacao" || pathname === "/professor/perfil") return teacherOnly;
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return adminOnly;
   return null;
 }

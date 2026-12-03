@@ -183,3 +183,24 @@ def test_admin_moderation_hides_course_without_deleting_records(integrated, db_s
     assert client.put(url,json={"decision":"keep"}).status_code==409
     db_session.expire_all()
     assert db_session.get(Course,UUID(course['id'])).moderation_status=='deleted'
+
+
+def test_admin_lists_every_course_and_toggles_featured(integrated):
+    client, _, state = integrated
+    draft = create(client)
+    published = create(client)
+    state['lessons'] = [{"id": str(uuid4()), "title": "Aula", "position": 1, "duration_seconds": 12}]
+    client.post(f"/api/courses/{published['id']}/publication", json={"action": "publish"}).raise_for_status()
+    assert client.get("/api/admin/courses").status_code == 403
+    assert client.patch(f"/api/admin/courses/{published['id']}/featured", json={"featured": True}).status_code == 403
+    state['role'] = 'admin'
+    listing = client.get("/api/admin/courses").json()
+    assert {item['id'] for item in listing['items']} >= {draft['id'], published['id']}
+    assert listing['counts']['status']['draft'] >= 1
+    drafts = client.get("/api/admin/courses?status=draft").json()['items']
+    assert all(item['status'] == 'draft' for item in drafts)
+    assert client.get("/api/admin/courses?moderation=gone").status_code == 422
+    assert client.patch(f"/api/admin/courses/{draft['id']}/featured", json={"featured": True}).status_code == 409
+    featured = client.patch(f"/api/admin/courses/{published['id']}/featured", json={"featured": True})
+    assert featured.status_code == 200 and featured.json()['featured'] is True
+    assert next(i for i in client.get("/api/admin/courses").json()['items'] if i['id'] == published['id'])['featured']

@@ -68,6 +68,36 @@ export type ApiModerationQueueItem = {
   reports_count: number;
   status: "pending" | "kept" | "hidden" | "deleted";
   created_at: string;
+  course_id?: string | null;
+  course_title?: string | null;
+  main_category?: ApiReportCategory | null;
+  last_reported_at?: string | null;
+  decision?: "keep" | "hide" | "delete" | null;
+  justification?: string | null;
+  decided_at?: string | null;
+};
+
+export type ApiCaseReport = {
+  id: string;
+  category: ApiReportCategory;
+  reason: string;
+  timestamp_seconds: number | null;
+  status: "pending" | "resolved";
+  created_at: string;
+};
+
+export type ApiModerationCase = ApiModerationQueueItem & {
+  lesson_id?: string | null;
+  lesson_position?: number | null;
+  comment_text?: string | null;
+  reports: ApiCaseReport[];
+};
+
+export type ApiModerationStats = {
+  pending: number;
+  pending_by_type: Record<string, number>;
+  resolved_last_7_days: number;
+  average_resolution_hours: number | null;
 };
 
 export type ApiMyReportStatus = {
@@ -201,10 +231,37 @@ export async function apiFetch<T = unknown>(
   }
 }
 
-export function sendReport(itemType: ApiReportItemType, itemId: string, reason: string) {
+export type ApiReportCategory = "incorrect" | "media" | "inappropriate" | "spam" | "copyright" | "other";
+
+export const REPORT_CATEGORY_LABELS: Record<ApiReportCategory, string> = {
+  incorrect: "Conteúdo incorreto",
+  media: "Problema de áudio ou vídeo",
+  inappropriate: "Conteúdo impróprio",
+  spam: "Spam ou propaganda",
+  copyright: "Direitos autorais",
+  other: "Outro",
+};
+
+export function formatVideoMinute(seconds: number) {
+  const total = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
+export function sendReport(
+  itemType: ApiReportItemType,
+  itemId: string,
+  reason: string,
+  options: { category?: ApiReportCategory; timestampSeconds?: number | null } = {}
+) {
   return apiFetch<ApiReport>("/api/moderation/reports", {
     method: "POST",
-    body: JSON.stringify({ item_type: itemType, item_id: itemId, reason }),
+    body: JSON.stringify({
+      item_type: itemType,
+      item_id: itemId,
+      reason,
+      category: options.category ?? "other",
+      timestamp_seconds: options.timestampSeconds ?? null,
+    }),
   });
 }
 
@@ -290,16 +347,16 @@ export function useStudyLibrary(enabled = true) {
   );
 
   const createPlaylist = useCallback(
-    async (name: string): Promise<boolean> => {
+    async (name: string): Promise<string | null> => {
       const trimmed = name.trim();
-      if (!trimmed) return false;
-      await apiFetch<ApiPlaylist>("/api/library/playlists", {
+      if (!trimmed) return null;
+      const created = await apiFetch<ApiPlaylist>("/api/library/playlists", {
         method: "POST",
         body: JSON.stringify({ name: trimmed }),
       });
       await refreshFromBackend();
       window.dispatchEvent(new Event(LIBRARY_SYNC_EVENT));
-      return true;
+      return created.id;
     },
     [refreshFromBackend]
   );

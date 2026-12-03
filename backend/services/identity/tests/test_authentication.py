@@ -899,7 +899,7 @@ def test_admin_status_change_revokes_sessions_and_blocks_login(api, status):
     api.client.cookies.set("aprovaai_refresh", tokens.refresh_token)
     assert api.client.post("/api/v1/auth/refresh", headers={"Origin": api.settings.frontend_origin}).status_code == 401
     event = api.db.query(AuditEvent).filter_by(event="user.status.changed").one()
-    assert event.subject_id == user.id and event.details == {"status": status}
+    assert event.subject_id == user.id and event.details == {"status": status, "previous_status": "active", "reason": None}
     assert api.client.patch(f"/api/v1/admin/users/{user.id}/status", headers=admin_headers, json={"status": "active"}).status_code == 200
     assert api.client.post("/api/v1/auth/login", headers={"Origin": api.settings.frontend_origin}, json={"email": user.email, "password": "correct horse battery"}).status_code == 200
 
@@ -1423,3 +1423,76 @@ def test_admin_moderation_audit_is_owned_and_idempotent(api, monkeypatch):
     assert api.client.post(url,json={**body,"decision":"delete"},headers=admin_headers).status_code==409
     records=api.db.query(AuditEvent).filter_by(event="content.moderated").all()
     assert len(records)==1 and records[0].actor_id==admin.id
+
+
+def test_platform_snapshot_counts_roles_and_logins_per_period(
+    create_router: Callable,
+    database: tuple[sessionmaker, Session],
+):
+    main = importlib.import_module("app.main")
+    _, db = database
+    student = _active_user(db)
+    _active_user(db, "student", "other@example.com")
+    _active_user(db, "teacher", "teacher@example.com")
+    _active_user(db, "admin", "admin@example.com")
+    now = utcnow()
+    for age in (timedelta(days=1), timedelta(days=2), timedelta(days=10), timedelta(days=60)):
+        db.add(AuthSession(user_id=student.id, created_at=now - age,
+                           expires_at=now + timedelta(days=1), last_activity_at=now - age))
+    db.commit()
+
+    monthly = main.platform_snapshot(db, "monthly", now)
+    assert (monthly["total_users"], monthly["total_students"], monthly["total_teachers"]) == (4, 2, 1)
+    assert [point["label"] for point in monthly["access_series"]] == ["Semana 1", "Semana 2", "Semana 3", "Semana 4"]
+    assert [point["count"] for point in monthly["access_series"]] == [0, 0, 1, 2]
+
+    annual = main.platform_snapshot(db, "annual", now)
+    assert len(annual["access_series"]) == 12
+    assert sum(point["count"] for point in annual["access_series"]) == 4
+    assert annual["access_series"][-1]["label"] == main.MONTH_LABELS[now.month - 1]
+
+
+def test_admin_user_directory_detail_and_audit_log(api):
+    admin, _, admin_headers = api.account("admin", "boss@example.com")
+    student, _, student_headers = api.account("student", "ana@example.com")
+    _, _, teacher_headers = api.account("teacher", "prof@example.com")
+
+    assert api.client.get("/api/v1/admin/users", headers=student_headers).status_code == 403
+    listing = api.client.get("/api/v1/admin/users", headers=admin_headers).json()
+    assert listing["pagination"]["total"] == 3
+    assert {row["email"] for row in listing["items"]} == {"boss@example.com", "ana@example.com", "prof@example.com"}
+    assert all(row["last_access_at"] for row in listing["items"])
+    found = api.client.get("/api/v1/admin/users?q=ANA&role=student", headers=admin_headers).json()
+    assert [row["id"] for row in found["items"]] == [student.id]
+    assert api.client.get("/api/v1/admin/users?role=root", headers=admin_headers).status_code == 422
+
+    suspended = api.client.patch(f"/api/v1/admin/users/{student.id}/status", headers=admin_headers,
+                                 json={"status": "suspended", "reason": "Spam repetido nos comentários"})
+    assert suspended.status_code == 200
+    assert api.client.get("/api/v1/admin/users?status=suspended", headers=admin_headers).json()["pagination"]["total"] == 1
+
+    detail = api.client.get(f"/api/v1/admin/users/{student.id}", headers=admin_headers)
+    assert detail.status_code == 200
+    body = detail.json()
+    assert body["status"] == "suspended" and body["sessions"] and not body["sessions"][0]["active"]
+    change = next(item for item in body["history"] if item["event"] == "user.status.changed")
+    assert change["actor"]["email"] == "boss@example.com" and change["subject"]["id"] == student.id
+    assert change["details"] == {"status": "suspended", "previous_status": "active", "reason": "Spam repetido nos comentários"}
+    assert api.client.get("/api/v1/admin/users/unknown", headers=admin_headers).status_code == 404
+
+    audit = api.client.get("/api/v1/admin/audit", headers=admin_headers).json()
+    assert [item["event"] for item in audit["items"]] == ["user.status.changed"]  # logins stay out
+    assert audit["items"][0]["subject"]["id"] == student.id
+    assert api.client.get("/api/v1/admin/audit?event=auth.login", headers=admin_headers).status_code == 422
+    assert api.client.get("/api/v1/admin/audit", headers=teacher_headers).status_code == 403
+
+
+def test_admin_cannot_change_own_role_or_status(api):
+    admin, _, admin_headers = api.account("admin")
+    assert api.client.patch(f"/api/v1/admin/users/{admin.id}/role", headers=admin_headers,
+                            json={"role": "student"}).status_code == 409
+    assert api.client.patch(f"/api/v1/admin/users/{admin.id}/status", headers=admin_headers,
+                            json={"status": "suspended"}).status_code == 409
+    api.db.expire_all()
+    assert api.db.get(User, admin.id).role == "admin"
+    assert api.client.get("/api/v1/auth/me", headers=admin_headers).status_code == 200

@@ -31,6 +31,8 @@ def require_media(user: User, integrations: Integrations, session: Session, medi
     )).all()
     if not lessons and user.role == "teacher" and media.owner_id == user.id:
         return
+    if lessons and user.role == "admin":
+        return  # moderation review of a lesson's media, even when it is hidden
     # A direct media URL must not bypass moderation, including an owner's preview.
     allowed = False
     for lesson in lessons:

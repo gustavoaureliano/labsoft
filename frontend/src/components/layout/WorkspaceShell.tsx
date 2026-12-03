@@ -15,6 +15,7 @@ type NavigationItem = {
   icon: NavIconName;
   label: string;
   selected: boolean;
+  badge?: number;
 };
 
 type Header = { type: "search" } | { type: "title"; title: string };
@@ -70,8 +71,9 @@ export function WorkspaceShell({
       <aside className={styles.sidebar}>
         <nav className={styles.navigation} id={navigationId} aria-label={navigationLabel}>
           {navigation.map((item) => (
-            <Link className={`${styles.navItem} ${item.selected ? styles.navItemActive : ""}`} href={item.href} aria-current={item.selected ? "page" : undefined} aria-label={item.label} title={collapsed ? item.label : undefined} key={item.href}>
+            <Link className={`${styles.navItem} ${item.selected ? styles.navItemActive : ""}`} href={item.href} aria-current={item.selected ? "page" : undefined} aria-label={item.badge ? `${item.label}, ${item.badge} pendentes` : item.label} title={collapsed ? item.label : undefined} key={item.href}>
               <NavIcon name={item.icon} /><span className={styles.navLabel}>{item.label}</span>
+              {item.badge ? <span className={styles.navBadge} aria-hidden="true">{item.badge > 99 ? "99+" : item.badge}</span> : null}
             </Link>
           ))}
         </nav>

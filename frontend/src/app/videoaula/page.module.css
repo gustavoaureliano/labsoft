@@ -44,6 +44,12 @@
 .tabForm button { background: var(--primary); border: 0; border-radius: 6px; color: #fff; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; justify-self: start; min-height: 44px; padding: 10px 16px; }
 .tabForm button:not(:disabled):hover { background: #064b63; box-shadow: var(--action-shadow); }
 .tabForm button:disabled { cursor: not-allowed; opacity: .5; }
+.tabForm select { background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font: inherit; font-size: 13px; max-width: 340px; padding: 10px; }
+.reportMinute { align-items: center; display: grid; gap: 8px; grid-template-columns: auto 90px auto; justify-content: start; }
+.reportMinute input { width: 90px; }
+.tabForm .reportMinute button { background: transparent; border: 1px solid var(--primary); color: var(--primary); min-height: 38px; padding: 6px 12px; }
+.tabForm .reportMinute button:not(:disabled):hover { background: rgba(7, 89, 117, .08); box-shadow: none; }
+@media (max-width: 560px) { .reportMinute { grid-template-columns: 1fr auto; } .reportMinute label { grid-column: 1 / -1; } }
 .comments { list-style: none; margin: 15px 0 0; padding: 0; }
 .comments li { border-top: 1px solid var(--border); padding: 12px 0; }
 .comments strong { font-size: 13px; }

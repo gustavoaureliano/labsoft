@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { api, jsonRequest, useApi } from "@/lib/api/learning";
-import { ApiError, fetchMyReportStatus, sendReport, type ApiComment, type ApiMyReportStatus, type ApiReportItemType } from "@/lib/engagementApi";
+import { ApiError, fetchMyReportStatus, formatVideoMinute, REPORT_CATEGORY_LABELS, sendReport, type ApiComment, type ApiMyReportStatus, type ApiReportCategory, type ApiReportItemType } from "@/lib/engagementApi";
 import styles from "./page.module.css";
 
 type Note = {content: string};
@@ -114,6 +114,8 @@ function ReportControl({itemType, itemId, label}: {itemType: ApiReportItemType; 
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<{key: string; report?: ApiMyReportStatus; error?: string} | null>(null);
   const [reason, setReason] = useState("");
+  const [category, setCategory] = useState<ApiReportCategory>(itemType === "lesson" ? "incorrect" : "inappropriate");
+  const [minute, setMinute] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const key = `${itemType}:${itemId}:${revision}`;
@@ -128,13 +130,24 @@ function ReportControl({itemType, itemId, label}: {itemType: ApiReportItemType; 
     return () => { active = false; };
   }, [itemType, itemId, key]);
 
+  function captureMinute() {
+    const video = document.querySelector("video");
+    if (video && Number.isFinite(video.currentTime)) setMinute(formatVideoMinute(video.currentTime));
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = reason.trim();
     if (!text || busy) return;
+    let timestampSeconds: number | null = null;
+    if (itemType === "lesson" && minute.trim()) {
+      const match = /^(\d{1,3}):([0-5]\d)$/.exec(minute.trim());
+      if (!match) { setMessage("Informe o minuto no formato mm:ss, por exemplo 3:25."); return; }
+      timestampSeconds = Number(match[1]) * 60 + Number(match[2]);
+    }
     setBusy(true); setMessage("");
     try {
-      await sendReport(itemType, itemId, text);
+      await sendReport(itemType, itemId, text, {category, timestampSeconds});
       setReason("");
       setMessage("Denúncia enviada para análise da moderação.");
     } catch (error) {
@@ -153,7 +166,16 @@ function ReportControl({itemType, itemId, label}: {itemType: ApiReportItemType; 
       : current.error ? <p role="alert">Não foi possível consultar a denúncia: {current.error}</p>
       : current.report?.reported ? <p role="status">{reportStatusText(current.report)}{current.report.reason ? ` Motivo: ${current.report.reason}` : ""}</p>
       : <form className={styles.tabForm} onSubmit={submit}>
-        <label htmlFor={inputId}>{label}</label>
+        <label htmlFor={`${inputId}-category`}>{label}</label>
+        <select id={`${inputId}-category`} value={category} onChange={event => setCategory(event.target.value as ApiReportCategory)}>
+          {(Object.keys(REPORT_CATEGORY_LABELS) as ApiReportCategory[]).map(key => <option key={key} value={key}>{REPORT_CATEGORY_LABELS[key]}</option>)}
+        </select>
+        {itemType === "lesson" && <div className={styles.reportMinute}>
+          <label htmlFor={`${inputId}-minute`}>Minuto do vídeo (opcional)</label>
+          <input id={`${inputId}-minute`} value={minute} onChange={event => setMinute(event.target.value)} placeholder="mm:ss" inputMode="numeric" maxLength={6} />
+          <button type="button" onClick={captureMinute}>Usar minuto atual</button>
+        </div>}
+        <label htmlFor={inputId}>Detalhes</label>
         <input id={inputId} value={reason} onChange={event => setReason(event.target.value)} maxLength={500} placeholder="Descreva o problema" required />
         <button type="submit" disabled={busy || !reason.trim()}>Enviar denúncia</button>
       </form>}

@@ -55,6 +55,12 @@ export function AdminDashboard() {
       trend: isApiConfigured ? "" : "+8,7%",
       note: isApiConfigured ? "" : "crescimento no período",
     },
+    ...(isApiConfigured ? [{
+      label: "Cursos publicados",
+      value: apiData ? numberFormatter.format(apiData.total_courses) : "—",
+      trend: "",
+      note: "disponíveis no catálogo",
+    }] : []),
   ];
 
   return (
@@ -85,7 +91,7 @@ export function AdminDashboard() {
             <div>
               <span className={styles.eyebrow}>Desempenho da plataforma</span>
               <h2 id="access-title">Acessos à plataforma</h2>
-              <p>Compare a evolução de visitas no período mensal ou anual.</p>
+              <p>{isApiConfigured ? "Entradas na plataforma (logins) nas últimas 4 semanas ou nos últimos 12 meses." : "Compare a evolução de visitas no período mensal ou anual."}</p>
             </div>
             <div className={styles.periodControls} role="group" aria-label="Período do gráfico">
               <button type="button" aria-pressed={period === "monthly"} onClick={() => setPeriod("monthly")}>
