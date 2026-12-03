@@ -12,6 +12,7 @@ import { useDemoStorage } from "@/lib/useDemoStorage";
 import styles from "./DemoSessionMenu.module.css";
 
 const roleNames: Record<DemoRole, string> = { student: "Aluno", teacher: "Professor", admin: "Administrador" };
+const profileHref: Record<DemoRole, string> = { student: "/perfil", teacher: "/professor/perfil", admin: "/admin/perfil" };
 const fallbackNames: Record<DemoRole, string> = { student: initialProfile.nickname, teacher: "Prof. Fulano", admin: "Administração" };
 
 export function DemoSessionMenu({ role }: { role: DemoRole }) {
@@ -43,6 +44,7 @@ export function DemoSessionMenu({ role }: { role: DemoRole }) {
       <div className={styles.options}>
         <p>{isApiConfigured ? "Sessão autenticada" : "Perfil de demonstração"}: {roleNames[role]}</p>
         {error && <p role="alert">{error}</p>}
+        <Link href={profileHref[role]}>Meu perfil</Link>
         <Link href="/login" onClick={(event) => { event.preventDefault(); void endSession("/login"); }}>Trocar perfil</Link>
         <button type="button" onClick={() => void endSession("/")}>Sair</button>
       </div>
