@@ -1,3 +1,4 @@
+
 """Explicit local-only verified accounts for the integrated development seed."""
 
 import os
@@ -19,6 +20,7 @@ def main():
     if (engine.url.host not in {"localhost", "127.0.0.1", "::1"}
             or engine.url.database != "aprovaai" or len(password) < 16):
         raise RuntimeError("Seed exclusivo do PostgreSQL local aprovaai com senha de teste configurada")
+    students = json.loads(os.environ.get("APROVAAI_LOCAL_STUDENTS", "{}"))
     tokens = {}
     with SessionLocal.begin() as session:
         if session.scalar(text("SELECT current_schema()")) != "identity":
@@ -26,6 +28,10 @@ def main():
         accounts = [("admin", "admin", "Admin Local"), ("aluno", "student", "Aluno Local"),
                     ("aluno-plano", "student", "Aluno Plano Completo")]
         accounts.extend((name, "teacher", display_name) for name, display_name in teachers.items())
+        accounts.extend((name, "student", display_name) for name, display_name in students.items())
+        if len({name for name, _, _ in accounts}) != len(accounts):
+            raise RuntimeError("Identificadores de contas de seed duplicados")
+        settings = Settings.from_env()
         for name, role, display_name in accounts:
             email = f"{name}.local@exemplo.com"
             existing = session.scalar(select(User).where(User.email == email))
@@ -42,8 +48,8 @@ def main():
                 session.add(user)
                 session.flush()
                 session.add(Profile(user_id=user.id, display_name=display_name, preferences={}))
-            if "--tokens" in sys.argv and name != "admin":
-                tokens[name] = SessionService().create(session, user, Settings.from_env()).access_token
+            if "--tokens" in sys.argv:
+                tokens[name] = SessionService().create(session, user, settings).access_token
     if "--tokens" in sys.argv:
         print(json.dumps(tokens))
     else:
