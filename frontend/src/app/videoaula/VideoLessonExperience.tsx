@@ -43,6 +43,10 @@ export function VideoLessonExperience({lessonId, origin, playlistId}: {lessonId?
     <div className={styles.layout}>
       <section className={styles.mainColumn} aria-label="Videoaula">
         <div className={styles.mediaArea}>{playback.data ? <VideoPlayer key={`${lesson.id}:${lesson.media_id}`} lesson={playback.data} poster={list.find(item => item.id === lesson.id)?.thumbnail_url ?? info.image} /> : <div className={styles.unavailablePlayer} role="alert"><strong>Vídeo indisponível nesta aula</strong><p>{playback.error}</p><span>Você ainda pode consultar a descrição ou escolher outra aula do curso.</span></div>}</div>
+        {playback.data && <div className={styles.download}>
+          <a href={`${playback.data.content_url}?download=true`}>Baixar vídeo</a>
+          <span>Abra o arquivo baixado para assistir sem internet.</span>
+        </div>}
         <nav className={styles.lessonNavigation} aria-label="Navegar entre aulas"><span>{list[index - 1] && <Link href={lessonLink(list[index - 1].id, {origin, playlistId})}>← Aula anterior</Link>}</span><span>{list[index + 1] && <Link href={lessonLink(list[index + 1].id, {origin, playlistId})}>Próxima aula →</Link>}</span></nav>
         <LessonLibraryActions lessonId={lesson.id} study={study} saveStudy={saveStudy} ready={ready}
           onRecordView={recordLessonView} onToggleFavorite={toggleFavoriteLesson} onUpdatePlaylistLessons={updatePlaylistLessons} />

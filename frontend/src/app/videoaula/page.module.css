@@ -9,6 +9,9 @@
 .layout { align-items: start; display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr) 300px; }
 .mainColumn { display: grid; gap: 20px; min-width: 0; }
 .mediaArea { min-width: 0; }
+.download { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.download a { align-items: center; color: var(--primary); display: inline-flex; font-size: 14px; font-weight: 700; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+.download span { color: var(--muted); font-size: 13px; }
 .unavailablePlayer { align-items: center; aspect-ratio: 16 / 9; background: var(--primary-light); border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; gap: 12px; justify-content: center; padding: 24px; text-align: center; }
 .unavailablePlayer strong { color: var(--primary); font-size: 20px; }
 .unavailablePlayer p, .unavailablePlayer span { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0; }

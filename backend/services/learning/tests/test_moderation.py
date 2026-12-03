@@ -11,6 +11,8 @@ def test_admin_hide_keep_and_logical_delete_preserve_lesson(upload_context, monk
     with sessions() as session:
         session.add(Lesson(id=lesson_id,course_id=course_id,title='Histórico',position=1))
         session.commit()
+    media = client.post("/api/media", files={"file": ("aula.mp4", b"video", "video/mp4")}).json()
+    assert client.patch(f"/api/learning/lessons/{lesson_id}/media", json={"media_id": media["id"]}).status_code == 200
     url=f'/api/learning/lessons/{lesson_id}/moderation'
     assert client.put(url,json={'decision':'hide'}).status_code==403
     app.dependency_overrides[get_current_user]=lambda:User('admin-demo','admin','Admin')
@@ -20,6 +22,7 @@ def test_admin_hide_keep_and_logical_delete_preserve_lesson(upload_context, monk
     app.dependency_overrides[get_current_user]=lambda:DemoIntegrations.users['aluno-demo']
     assert client.get(f'/api/learning/lessons/{lesson_id}/summary').status_code==403
     assert client.get(f'/api/learning/lessons/{lesson_id}/playback').status_code==403
+    assert client.get(f"/api/media/{media['id']}/content?download=true").status_code == 403
     assert all(row['id']!=lesson_id for row in client.get(f'/api/learning/courses/{course_id}').json()['lessons'])
     app.dependency_overrides[get_current_user]=lambda:User('admin-demo','admin','Admin')
     assert client.put(url,json={'decision':'keep'}).json()['moderation_status']=='visible'

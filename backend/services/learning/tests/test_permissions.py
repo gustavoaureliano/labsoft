@@ -18,6 +18,7 @@ def test_playback_and_direct_file_permissions(upload_context, identity, expected
     assert client.get(f"/api/learning/lessons/{lesson['id']}/playback").status_code == expected
     assert client.get(f"/api/media/{media['id']}").status_code == expected
     assert client.get(f"/api/media/{media['id']}/content", headers={"Range": "bytes=0-1"}).status_code == (206 if expected == 200 else expected)
+    assert client.get(f"/api/media/{media['id']}/content?download=true").status_code == expected
 
 
 def test_unassociated_video_is_private_and_writes_require_owner(upload_context):
@@ -36,4 +37,5 @@ def test_anonymous_is_denied_but_health_works(upload_context):
     client, _, _ = upload_context
     app.dependency_overrides.pop(get_current_user)
     assert client.get("/api/media/00000000-0000-0000-0000-000000000000").status_code == 401
+    assert client.get("/api/media/00000000-0000-0000-0000-000000000000/content?download=true").status_code == 401
     assert client.get("/api/health").status_code == 200

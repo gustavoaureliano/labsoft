@@ -24,15 +24,16 @@ def test_get_metadata(uploaded_video):
     assert "storage_key" not in response.json()
 
 
-def test_get_full_video(uploaded_video):
+@pytest.mark.parametrize("suffix,disposition", [("", "inline"), ("?download=true", "attachment")])
+def test_get_full_video(uploaded_video, suffix, disposition):
     client, _, _, metadata, content = uploaded_video
-    response = client.get(f"/api/media/{metadata['id']}/content")
+    response = client.get(f"/api/media/{metadata['id']}/content{suffix}")
     assert response.status_code == 200
     assert response.content == content
     assert response.headers["content-type"] == "video/mp4"
     assert int(response.headers["content-length"]) == len(content)
     assert response.headers["accept-ranges"] == "bytes"
-    assert response.headers["content-disposition"].startswith("inline;")
+    assert response.headers["content-disposition"] == f'{disposition}; filename="aula.mp4"'
     assert response.headers["cache-control"] == "private, no-store"
 
 

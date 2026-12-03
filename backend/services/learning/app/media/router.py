@@ -83,6 +83,7 @@ def get_media_content(
     media_id: UUID, session: Annotated[Session, Depends(get_session)],
     user: Annotated[User, Depends(get_current_user)],
     integrations: Annotated[Integrations, Depends(get_integrations)],
+    download: bool = False,
 ) -> FileResponse:
     try:
         require_media(user, integrations, session, service.get_media(session, media_id))
@@ -93,6 +94,6 @@ def get_media_content(
         path,
         media_type=media.content_type,
         filename=media.original_filename,
-        content_disposition_type="inline",
+        content_disposition_type="attachment" if download else "inline",
         headers={"Cache-Control": "private, no-store", "Vary": "Cookie, Authorization, X-Demo-User"},
     )
