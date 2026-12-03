@@ -24,7 +24,7 @@ export function AdminDashboard() {
       .catch(() => {
         if (active) {
           setApiData(null);
-          setLoadError("Indicadores indisponíveis: as fontes proprietárias ainda não estão integradas.");
+          setLoadError("Não foi possível carregar os indicadores. Tente novamente em instantes.");
         }
       });
     return () => {
@@ -47,14 +47,20 @@ export function AdminDashboard() {
       label: "Professores cadastrados",
       value: apiData ? numberFormatter.format(apiData.total_teachers) : "—",
       trend: isApiConfigured ? "" : "+4",
-      note: isApiConfigured ? "fonte indisponível" : "novos professores neste mês",
+      note: isApiConfigured ? "contas com papel de professor" : "novos professores neste mês",
     },
     {
       label: "Alunos cadastrados",
       value: apiData ? numberFormatter.format(apiData.total_students) : "—",
       trend: isApiConfigured ? "" : "+8,7%",
-      note: isApiConfigured ? "fonte indisponível" : "crescimento no período",
+      note: isApiConfigured ? `de ${apiData ? numberFormatter.format(apiData.total_users) : "—"} usuários no total` : "crescimento no período",
     },
+    ...(isApiConfigured ? [{
+      label: "Cursos publicados",
+      value: apiData ? numberFormatter.format(apiData.total_courses) : "—",
+      trend: "",
+      note: "disponíveis no catálogo",
+    }] : []),
   ];
 
   return (
@@ -66,10 +72,9 @@ export function AdminDashboard() {
             <h1>Visão geral do negócio</h1>
             <p>Acompanhe os principais indicadores da plataforma.</p>
           </div>
-          <span className={styles.demoBadge}>{isApiConfigured ? "Integração pendente" : "Demonstração"}</span>
+          <span className={styles.demoBadge}>{isApiConfigured ? "Dados da plataforma" : "Demonstração"}</span>
         </header>
         {loadError && <p role="status">{loadError}</p>}
-        {isApiConfigured && <p>Faturamento, conversão, retenção e tempo assistido não são indicadores integrados. O PSP é simulado; não há repasses docentes.</p>}
 
         <section className={styles.metrics} aria-label="Indicadores principais do negócio">
           {metrics.map((metric) => (
@@ -86,7 +91,7 @@ export function AdminDashboard() {
             <div>
               <span className={styles.eyebrow}>Desempenho da plataforma</span>
               <h2 id="access-title">Acessos à plataforma</h2>
-              <p>Compare a evolução de visitas no período mensal ou anual.</p>
+              <p>{isApiConfigured ? "Entradas na plataforma (logins) nas últimas 4 semanas ou nos últimos 12 meses." : "Compare a evolução de visitas no período mensal ou anual."}</p>
             </div>
             <div className={styles.periodControls} role="group" aria-label="Período do gráfico">
               <button type="button" aria-pressed={period === "monthly"} onClick={() => setPeriod("monthly")}>
