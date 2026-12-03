@@ -122,7 +122,7 @@ export function CertificateVerification({code}: {code: string}) {
       <div><dt>Data de emissão</dt><dd>{new Date(data.issued_at).toLocaleDateString("pt-BR")}</dd></div>
     </dl>
     <p className={styles.code}>Código de verificação <strong>{data.verification_code}</strong></p>
-    <p className={styles.disclaimer}>Esta consulta confirma apenas a existência do registro neste protótipo. Não é uma assinatura digital qualificada nem uma verificação de identidade.</p>
+    <p className={styles.disclaimer}>Esta consulta confirma o registro de emissão do certificado. Não é uma assinatura digital qualificada nem uma verificação de identidade.</p>
     <Link className={styles.backLink} href="/">Voltar ao início</Link>
   </section>;
 }

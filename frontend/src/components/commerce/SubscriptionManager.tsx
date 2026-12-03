@@ -24,7 +24,7 @@ export function SubscriptionManager() {
   const subscription = access.subscription;
   if (!subscription) return (
     <div className={styles.page}>
-      <header className={styles.heading}><span className={styles.eyebrow}>Sua conta</span><h1>Plano e assinatura</h1><p>Você não tem um plano ativo. Cancelamentos liberam o acesso imediatamente.</p></header>
+      <header className={styles.heading}><span className={styles.eyebrow}>Sua conta</span><h1>Plano e assinatura</h1><p>Você não tem um plano ativo.</p></header>
       <div className={styles.actions}><Link className={styles.primary} href="/planos">Conhecer planos</Link><Link className={styles.secondary} href="/perfil">Voltar ao perfil</Link></div>
     </div>
   );
@@ -61,7 +61,6 @@ export function SubscriptionManager() {
           <Link className={styles.secondary} href="/perfil">Voltar ao perfil</Link>
         </div>
       </section>
-      <p className={styles.note}>Nenhuma cobrança real é realizada nesta demonstração.</p>
     </div>
   );
 }

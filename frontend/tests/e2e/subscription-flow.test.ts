@@ -13,13 +13,13 @@ test("o aluno contrata uma assinatura demonstrativa e encontra o acesso em Meus 
     await driver.get(`${baseUrl}/planos?curso=fisica-quantica`);
     await driver.findElement(By.linkText("Escolher assinatura")).click();
     await driver.wait(until.urlContains("/checkout"), 10000);
-    assert.match(await driver.findElement(By.css("main")).getText(), /Checkout demonstrativo/i);
+    assert.match(await driver.findElement(By.css("main")).getText(), /Confirme sua assinatura/i);
 
     await driver.findElement(By.css('input[name="holder"]')).sendKeys("Aluno Demo");
     await pauseForReview();
-    await driver.findElement(By.xpath('//button[normalize-space()="Confirmar acesso demonstrativo"]')).click();
+    await driver.findElement(By.xpath('//button[normalize-space()="Confirmar assinatura"]')).click();
     await driver.wait(until.elementLocated(By.xpath('//h1[normalize-space()="Pronto para começar"]')), settleTimeout);
-    assert.match(await driver.findElement(By.css("main")).getText(), /assinatura demonstrativa está ativa/i);
+    assert.match(await driver.findElement(By.css("main")).getText(), /assinatura está ativa/i);
 
     await driver.findElement(By.linkText("Ir para Meus Cursos")).click();
     await driver.wait(until.urlContains("/meus-cursos"), 10000);
@@ -31,7 +31,7 @@ test("o aluno vê uma compra individual sem controles de assinatura", { timeout:
   await withBrowser(async (driver) => {
     await driver.get(`${baseUrl}/checkout?curso=fisica-quantica&tipo=curso`);
     await driver.findElement(By.css('input[name="holder"]')).sendKeys("Aluno Demo");
-    await driver.findElement(By.xpath('//button[normalize-space()="Confirmar acesso demonstrativo"]')).click();
+    await driver.findElement(By.xpath('//button[normalize-space()="Confirmar compra"]')).click();
     await driver.wait(until.elementLocated(By.xpath('//h1[normalize-space()="Pronto para começar"]')), settleTimeout);
 
     await driver.findElement(By.linkText("Ir para Meus Cursos")).click();
@@ -55,7 +55,7 @@ test("o aluno cancela a assinatura completa e perde o acesso", { timeout: 60000 
   await withBrowser(async (driver) => {
     await driver.get(`${baseUrl}/checkout?curso=fisica-quantica&tipo=assinatura`);
     await driver.findElement(By.css('input[name="holder"]')).sendKeys("Aluno Demo");
-    await driver.findElement(By.xpath('//button[normalize-space()="Confirmar acesso demonstrativo"]')).click();
+    await driver.findElement(By.xpath('//button[normalize-space()="Confirmar assinatura"]')).click();
     await driver.wait(until.elementLocated(By.xpath('//h1[normalize-space()="Pronto para começar"]')), settleTimeout);
 
     await driver.get(`${baseUrl}/assinatura`);

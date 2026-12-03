@@ -18,7 +18,7 @@ export function AppShell({ children, activePage, videoPage = false }: { children
   return (
     <WorkspaceShell
       contentWidth="wide"
-      footer="Protótipo inicial"
+      footer="Área de estudos"
       header={{ type: "search" }}
       homeHref="/"
       navigation={navigation.map((item) => ({ ...item, selected: item.page === activePage }))}

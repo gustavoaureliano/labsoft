@@ -188,7 +188,7 @@ export function ModerationDashboard() {
             <h1>Moderação e qualidade</h1>
             <p>Analise cadastros, comentários e conteúdos sinalizados pela comunidade.</p>
           </div>
-          <span className={styles.demoBadge}>{isApiConfigured ? "Fila real de moderação" : "Demonstração"}</span>
+          {!isApiConfigured && <span className={styles.demoBadge}>Demonstração</span>}
         </header>
 
         {errorNotice && <p role="alert">{errorNotice}</p>}

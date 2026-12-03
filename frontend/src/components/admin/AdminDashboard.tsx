@@ -24,7 +24,7 @@ export function AdminDashboard() {
       .catch(() => {
         if (active) {
           setApiData(null);
-          setLoadError("Indicadores indisponíveis: as fontes proprietárias ainda não estão integradas.");
+          setLoadError("Os indicadores da plataforma estão indisponíveis.");
         }
       });
     return () => {
@@ -47,13 +47,13 @@ export function AdminDashboard() {
       label: "Professores cadastrados",
       value: apiData ? numberFormatter.format(apiData.total_teachers) : "—",
       trend: isApiConfigured ? "" : "+4",
-      note: isApiConfigured ? "fonte indisponível" : "novos professores neste mês",
+      note: isApiConfigured ? "" : "novos professores neste mês",
     },
     {
       label: "Alunos cadastrados",
       value: apiData ? numberFormatter.format(apiData.total_students) : "—",
       trend: isApiConfigured ? "" : "+8,7%",
-      note: isApiConfigured ? "fonte indisponível" : "crescimento no período",
+      note: isApiConfigured ? "" : "crescimento no período",
     },
   ];
 
@@ -66,10 +66,9 @@ export function AdminDashboard() {
             <h1>Visão geral do negócio</h1>
             <p>Acompanhe os principais indicadores da plataforma.</p>
           </div>
-          <span className={styles.demoBadge}>{isApiConfigured ? "Integração pendente" : "Demonstração"}</span>
+          {!isApiConfigured && <span className={styles.demoBadge}>Demonstração</span>}
         </header>
         {loadError && <p role="status">{loadError}</p>}
-        {isApiConfigured && <p>Faturamento, conversão, retenção e tempo assistido não são indicadores integrados. O PSP é simulado; não há repasses docentes.</p>}
 
         <section className={styles.metrics} aria-label="Indicadores principais do negócio">
           {metrics.map((metric) => (

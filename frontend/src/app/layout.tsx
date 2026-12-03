@@ -8,7 +8,7 @@ const rubik = Rubik({ subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
   title: "AprovaAí",
-  description: "Protótipo inicial da plataforma AprovaAí",
+  description: "AprovaAí, plataforma de estudos para o vestibular",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

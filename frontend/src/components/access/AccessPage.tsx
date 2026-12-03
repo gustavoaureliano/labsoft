@@ -185,7 +185,8 @@ export function AccessPage({ mode }: { mode: Mode }) {
           {mode === "login" ? <>{(!isApiConfigured || emailFlowsEnabled) && <Link href="/recuperar-acesso">Esqueceu sua senha?</Link>}<Link href="/cadastro">Criar conta</Link></> : <Link href="/login">Voltar para entrar</Link>}
           {mode === "register" && <Link href="/cadastro/professor">Sou professor</Link>}
         </div>
-        <p className={styles.demoNote}>{isApiConfigured && (mode === "login" || mode === "register") ? "Autenticação pela API com cookies HttpOnly de acesso e renovação." : isApiConfigured && mode === "recover" ? "Se o e-mail estiver cadastrado, as instruções serão enviadas para ele." : "Protótipo: nenhum acesso é autenticado e nenhuma senha é armazenada."}</p>
+        {!isApiConfigured && <p className={styles.demoNote}>Modo de demonstração: nenhuma senha é armazenada.</p>}
+        {isApiConfigured && mode === "recover" && !resetToken && <p className={styles.demoNote}>Se o e-mail estiver cadastrado, as instruções serão enviadas para ele.</p>}
       </section>
     </main>
   );
