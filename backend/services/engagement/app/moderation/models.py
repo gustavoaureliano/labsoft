@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import uuid4
 
-from sqlalchemy import CheckConstraint, DateTime, Index, String, Text, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, DateTime, Index, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -22,6 +22,14 @@ class ContentReport(Base):
             "status IN ('pending', 'resolved')",
             name="ck_content_reports_status",
         ),
+        CheckConstraint(
+            "category IN ('incorrect', 'media', 'inappropriate', 'spam', 'copyright', 'other')",
+            name="ck_content_reports_category",
+        ),
+        CheckConstraint(
+            "timestamp_seconds IS NULL OR timestamp_seconds >= 0",
+            name="ck_content_reports_timestamp",
+        ),
         UniqueConstraint(
             "reporter_id",
             "item_type",
@@ -38,6 +46,11 @@ class ContentReport(Base):
     item_type: Mapped[str] = mapped_column(String(20), nullable=False)
     item_id: Mapped[str] = mapped_column(String(255), nullable=False)
     reason: Mapped[str] = mapped_column(Text, nullable=False)
+    category: Mapped[str] = mapped_column(
+        String(30), default="other", server_default="other", nullable=False
+    )
+    # Minute of the video the student pointed to (lessons only).
+    timestamp_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(
         String(20), default="pending", server_default="pending", nullable=False
     )
