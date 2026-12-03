@@ -1,7 +1,7 @@
 from typing import Annotated, Callable
 import os
 import secrets
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi import (
     APIRouter,
@@ -740,6 +740,28 @@ def create_router(
     ):
         with translate_service_error():
             photo = profiles.get(db, user).teacher_photo
+        return teacher_photo_response(photo)
+
+    @router.get("/teachers/{teacher_id}", response_model=TeacherProfileOut)
+    def public_teacher_profile(
+        teacher_id: UUID,
+        db: Session = Depends(get_db),
+    ):
+        with translate_service_error():
+            profile = profiles.get_public_teacher(db, str(teacher_id))
+            return profiles.teacher_view(profile, photo_path=f"/api/v1/teachers/{teacher_id}/photo")
+
+    @router.get("/teachers/{teacher_id}/photo", response_class=Response,
+                responses={200: {"content": {"image/jpeg": {}}}})
+    def public_teacher_photo(
+        teacher_id: UUID,
+        db: Session = Depends(get_db),
+    ):
+        with translate_service_error():
+            photo = profiles.get_public_teacher(db, str(teacher_id)).teacher_photo
+        return teacher_photo_response(photo)
+
+    def teacher_photo_response(photo: bytes | None) -> Response:
         if photo is None:
             raise HTTPException(404, "Foto não cadastrada.")
         return Response(photo, media_type="image/jpeg", headers={

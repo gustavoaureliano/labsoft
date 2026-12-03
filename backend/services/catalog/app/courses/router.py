@@ -120,6 +120,7 @@ def teacher_courses(
 @router.get("/courses", response_model=CoursePage)
 def explore_courses(
     session: SessionDependency,
+    teacher_id: UUID | None = None,
     subject: str | None = None,
     area: str | None = None,
     exam: str | None = None,
@@ -131,6 +132,7 @@ def explore_courses(
     size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> CoursePage:
     return CatalogService(session).list_courses(
+        teacher_id=teacher_id,
         subject=subject,
         area=area,
         exam=exam,

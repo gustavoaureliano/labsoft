@@ -1041,6 +1041,39 @@ def test_invalid_teacher_profile_update_leaves_existing_data_unchanged(api):
     assert api.client.get(TEACHER_PROFILE, headers=owner).json()["bio"] == ""
 
 
+def test_public_teacher_discloses_only_presentation_and_only_while_active(api):
+    teacher, _, owner = api.account("teacher")
+    student, _, student_headers = api.account()
+    photo = BytesIO()
+    Image.new("RGB", (32, 32), "blue").save(photo, format="PNG")
+    assert api.client.patch(
+        "/api/v1/profiles/me", headers=owner, json={"preferences": {"description": "Private preference"}},
+    ).status_code == 200
+    saved = api.client.patch(
+        TEACHER_PROFILE, headers=owner, data={"details": '{"bio":"Ensino Física.","expertise":"Física"}'},
+        files={"photo": ("photo.png", photo.getvalue(), "image/png")},
+    )
+    assert saved.status_code == 200, saved.text
+    path = f"/api/v1/teachers/{teacher.id}"
+    public = api.client.get(path, headers=student_headers)
+    assert public.status_code == 200
+    profile = public.json()
+    photo_url = profile["photo_url"]
+    assert profile == {
+        "display_name": "Test User", "bio": "Ensino Física.", "education": "",
+        "experience": "", "expertise": "Física", "photo_url": photo_url,
+    }
+    assert photo_url.startswith(f"{path}/photo?v=")
+    assert api.client.get(photo_url).headers["content-type"] == "image/jpeg"
+    assert api.client.get(f"/api/v1/teachers/{student.id}").status_code == 404
+
+    teacher.status = "suspended"
+    teacher.is_active = False
+    api.db.commit()
+    assert api.client.get(path).status_code == 404
+    assert api.client.get(photo_url).status_code == 404
+
+
 @pytest.mark.parametrize("filename,content,mime", [
     ("proof.pdf", b"%PDF-1.7\nexample", "application/pdf"),
     ("proof.png", b"\x89PNG\r\n\x1a\nexample", "image/png"),

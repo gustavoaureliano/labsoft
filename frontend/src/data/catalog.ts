@@ -7,6 +7,7 @@ export type CatalogCourse = {
   group: string;
   title: string;
   teacher: string;
+  teacherId?: string;
   lessonCount: number;
   duration: string;
   rating: number;

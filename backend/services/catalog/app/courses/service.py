@@ -195,10 +195,12 @@ class CatalogService(BaseCourseService):
         page: int,
         size: int,
         term: str | None = None,
+        teacher_id: UUID | None = None,
     ) -> CoursePage:
         normalized_term = normalize_text(term) if term else None
         if exam or order == "rating":
             candidates, _ = self.repository.list_published(
+                teacher_id=teacher_id,
                 subject=subject,
                 area=area,
                 access_type=access_type,
@@ -223,6 +225,7 @@ class CatalogService(BaseCourseService):
             courses = candidates[(page - 1) * size : page * size]
         else:
             courses, total = self.repository.list_published(
+                teacher_id=teacher_id,
                 subject=subject,
                 area=area,
                 access_type=access_type,

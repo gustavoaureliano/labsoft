@@ -5,6 +5,7 @@ from typing import BinaryIO
 from uuid import uuid4
 
 from PIL import Image, ImageOps, UnidentifiedImageError
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..models import User, Profile
@@ -106,7 +107,27 @@ class ProfileService:
 
         return profile
 
-    def teacher_view(self, profile: Profile) -> TeacherProfileOut:
+    def get_public_teacher(self, db: Session, teacher_id: str) -> Profile:
+        profile = db.scalar(
+            select(Profile)
+            .join(User, Profile.user_id == User.id)
+            .where(
+                User.id == teacher_id,
+                User.role == "teacher",
+                User.status == "active",
+                User.is_active.is_(True),
+            )
+        )
+        if profile is None:
+            raise ServiceError("not_found", "Perfil do professor não encontrado.")
+        return profile
+
+    def teacher_view(
+        self,
+        profile: Profile,
+        *,
+        photo_path: str = "/api/v1/profiles/me/teacher/photo",
+    ) -> TeacherProfileOut:
         version = profile.teacher_photo_version
         return TeacherProfileOut(
             display_name=profile.display_name,
@@ -114,7 +135,7 @@ class ProfileService:
             education=profile.teacher_education or "",
             experience=profile.teacher_experience or "",
             expertise=profile.teacher_expertise or "",
-            photo_url=f"/api/v1/profiles/me/teacher/photo?v={version}" if version else None,
+            photo_url=f"{photo_path}?v={version}" if version else None,
         )
 
     def update_teacher(

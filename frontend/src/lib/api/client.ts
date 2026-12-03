@@ -1,3 +1,4 @@
+import { demoTeacherId } from "@/data/teacherProfileDemo";
 import { ApiError as SessionApiError, isApiConfigured, request } from "@/lib/apiClient";
 
 export const apiBaseUrl = "";
@@ -44,8 +45,7 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
 export function teacherHeaders(): Record<string, string> {
   if (isApiConfigured) return {};
   return {
-    "X-Teacher-Id": process.env.NEXT_PUBLIC_DEMO_TEACHER_ID
-      || "11111111-1111-1111-1111-111111111111",
+    "X-Teacher-Id": demoTeacherId,
     "X-Teacher-Name": process.env.NEXT_PUBLIC_DEMO_TEACHER_NAME || "Professor de teste",
   };
 }
