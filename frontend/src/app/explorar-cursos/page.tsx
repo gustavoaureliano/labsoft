@@ -6,6 +6,7 @@ import { CatalogCourseCard } from "@/components/catalog/CatalogCourseCard";
 import { courseGroups, type CatalogCourse } from "@/data/catalog";
 import { toCatalogCourse } from "@/lib/api/adapters";
 import { apiRequest } from "@/lib/api/client";
+import { useApi, type Course } from "@/lib/api/learning";
 import type { ApiCoursePage, ApiSearch } from "@/lib/api/types";
 import styles from "./page.module.css";
 
@@ -13,7 +14,14 @@ export default function ExplorarCursos() {
   const [query, setQuery] = useState("");
   const [selectedGroup, setSelectedGroup] = useState("Todos");
   const [sortOrder, setSortOrder] = useState("relevance");
+  const [ownership, setOwnership] = useState<"all" | "available" | "owned">("all");
   const [courses, setCourses] = useState<CatalogCourse[]>([]);
+  // Courses the student can already watch (purchased, enrolled for free or included in the plan).
+  const accessible = useApi<Course[]>("/api/learning/courses");
+  const ownedIds = new Set((accessible.data ?? []).filter((course) => course.access_status === "active").map((course) => course.id));
+  const canFilterOwnership = Boolean(accessible.data);
+  const shown = !canFilterOwnership || ownership === "all" ? courses
+    : courses.filter((course) => ownedIds.has(course.id) === (ownership === "owned"));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -74,6 +82,14 @@ export default function ExplorarCursos() {
               <option value="title">Ordem alfabética</option>
             </select>
           </label>
+          {canFilterOwnership && <label className={styles.sortField}>
+            <span>Mostrar</span>
+            <select name="ownership" value={ownership} onChange={(event) => setOwnership(event.target.value as typeof ownership)}>
+              <option value="all">Todos os cursos</option>
+              <option value="available">Que ainda não tenho</option>
+              <option value="owned">Que já tenho acesso</option>
+            </select>
+          </label>}
         </div>
 
         <div className={styles.filters} aria-label="Filtrar por matéria">
@@ -93,14 +109,18 @@ export default function ExplorarCursos() {
         <section aria-labelledby="courses-title">
           <div className={styles.resultsHeading}>
             <h2 id="courses-title">Cursos em destaque</h2>
-            <span aria-live="polite">{courses.length} {courses.length === 1 ? "curso encontrado" : "cursos encontrados"}</span>
+            <span aria-live="polite">{shown.length} {shown.length === 1 ? "curso encontrado" : "cursos encontrados"}</span>
           </div>
-          {loading ? <p className={styles.emptyState}>Carregando cursos...</p> : error ? <p className={styles.emptyState}>{error}</p> : courses.length ? (
+          {loading ? <p className={styles.emptyState}>Carregando cursos...</p> : error ? <p className={styles.emptyState}>{error}</p> : shown.length ? (
             <div className={styles.courseGrid}>
-              {courses.map((course) => <CatalogCourseCard course={course} key={course.id} />)}
+              {shown.map((course) => <CatalogCourseCard course={course} key={course.id} owned={ownedIds.has(course.id)} />)}
             </div>
           ) : (
-            <p className={styles.emptyState}>Nenhum curso encontrado. Tente outra busca ou matéria.</p>
+            <p className={styles.emptyState}>{ownership === "available" && courses.length
+              ? "Você já tem acesso a todos os cursos desta busca."
+              : ownership === "owned" && courses.length
+                ? "Você ainda não tem acesso a nenhum curso desta busca."
+                : "Nenhum curso encontrado. Tente outra busca ou matéria."}</p>
           )}
         </section>
       </div>
