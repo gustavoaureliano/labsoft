@@ -230,6 +230,35 @@ def test_f26_ratings_unique_per_student_and_recalculates_average(test_context):
     _run_f26(test_context)
 
 
+def test_personal_ratings_list_latest_scores_only_for_the_student(test_context):
+    client, _, _ = test_context
+    student = {"X-Demo-User": "aluno-demo"}
+    other_student = {"X-Demo-User": "aluno-demo-2"}
+    path = "/api/interactions/ratings"
+    assert client.get(path).status_code == 401
+    assert client.get(path, headers={"X-Demo-User": "professor-demo"}).status_code == 403
+    assert client.get(path, headers=student).json() == []
+
+    for headers, target_type, target_id, stars in [
+        (student, "lesson", "leis-newton", 2),
+        (student, "course", "fisica-enem-mecanica", 4),
+        (other_student, "lesson", "leis-newton", 3),
+        (student, "lesson", "leis-newton", 5),
+    ]:
+        assert client.put(f"{path}/{target_id}", headers=headers,
+                          json={"target_type": target_type, "stars": stars}).status_code == 200
+
+    response = client.get(path, headers=student)
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "private, no-store"
+    lesson, course = response.json()
+    assert (lesson["target_type"], lesson["target_id"], lesson["stars"]) == ("lesson", "leis-newton", 5)
+    assert (course["target_type"], course["target_id"], course["stars"]) == ("course", "fisica-enem-mecanica", 4)
+    assert lesson["updated_at"] >= course["updated_at"]
+    other_rating, = client.get(path, headers=other_student).json()
+    assert other_rating["stars"] == 3
+
+
 class TestLibraryInteraction(BackendTestCase):
     def test_f21(self):
         _run_f21(self.test_context)
