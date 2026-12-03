@@ -95,7 +95,52 @@ def main():
             plan = {index: (rng.randint(0, 6), rng.random() < .7) for index in range(len(free_ids)) if rng.random() < .8}
             study(name, token, plan or {0: (2, True)})
 
+        seed_reports(call, tokens)
+
     print("Pronto. Novas contas: aluna-ana, aluno-bruno, aluna-carla e aluno-diego (@exemplo.com, mesma senha do seed).")
+
+
+LESSON_REPORTS = [
+    # (lesson index in the free lessons, reporters, category, reason, minute in seconds)
+    (0, ["aluna-ana", "aluno-bruno", "aluna-carla"], "incorrect", "A fórmula mostrada no quadro está diferente da explicação.", 4),
+    (1, ["aluno-diego", "aluna-ana"], "media", "O áudio fica abafado e some por alguns segundos.", 2),
+    (2, ["aluno-bruno"], "copyright", "Os slides parecem copiados de outro cursinho.", None),
+    (3, ["aluna-carla"], "other", "A aula termina de repente, parece cortada.", 6),
+]
+
+
+def seed_reports(call, tokens):
+    """Reports with categories and video minutes so the moderation queue has cases to review."""
+    courses = [c for c in call("learning", "GET", "/api/learning/courses", tokens["aluna-ana"]) if c["access_status"] == "active"]
+    lessons = [lesson for course in sorted(courses, key=lambda c: c["title"])
+               for lesson in sorted(course["lessons"], key=lambda l: l["position"])]
+    if len(lessons) < 5:
+        print("Denúncias: aulas gratuitas insuficientes, etapa ignorada.")
+        return
+    created = 0
+    for index, reporters, category, reason, minute in LESSON_REPORTS:
+        for offset, name in enumerate(reporters):
+            report = call("engagement", "POST", "/api/moderation/reports", tokens[name], ok=(409,), json={
+                "item_type": "lesson", "item_id": lessons[index]["id"], "category": category,
+                "reason": reason if offset == 0 else f"Mesmo problema: {reason.lower()}",
+                "timestamp_seconds": None if minute is None else minute + offset,
+            })
+            created += report is not None
+
+    # A spam comment reported by two students, and one held by the automatic filter.
+    lesson_id = lessons[4]["id"]
+    path = f"/api/interactions/lessons/{lesson_id}/comments"
+    spam = "Quer passar fácil? Chama no meu perfil que vendo o resumo pronto."
+    existing = [c for c in call("engagement", "GET", path, tokens["aluno-diego"]) if c["content"] == spam]
+    if not existing:
+        comment = call("engagement", "POST", path, tokens["aluno-diego"], json={"content": spam})
+        call("engagement", "POST", path, tokens["aluno-bruno"], json={"content": "Explicação improprio, que palavrao de aula."})
+        for name, category, reason in [("aluna-ana", "spam", "Propaganda de venda de material."),
+                                       ("aluna-carla", "inappropriate", "Parece golpe.")]:
+            call("engagement", "POST", "/api/moderation/reports", tokens[name], ok=(409,), json={
+                "item_type": "comment", "item_id": comment["id"], "category": category, "reason": reason})
+            created += 1
+    print(f"Moderação: {created} novas denúncias com categoria e minuto do vídeo.")
 
 
 if __name__ == "__main__":
