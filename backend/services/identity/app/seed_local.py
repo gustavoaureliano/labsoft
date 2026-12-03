@@ -1,4 +1,3 @@
-
 """Explicit local-only verified accounts for the integrated development seed."""
 
 import os
@@ -48,7 +47,7 @@ def main():
                 session.add(user)
                 session.flush()
                 session.add(Profile(user_id=user.id, display_name=display_name, preferences={}))
-            if "--tokens" in sys.argv:
+            if "--tokens" in sys.argv and role != "admin":
                 tokens[name] = SessionService().create(session, user, settings).access_token
     if "--tokens" in sys.argv:
         print(json.dumps(tokens))
