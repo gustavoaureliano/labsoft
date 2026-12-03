@@ -10,6 +10,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     JSON,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -122,6 +123,12 @@ class Profile(Base):
     avatar_url: Mapped[str | None] = mapped_column(
         String(1024)
     )
+    teacher_bio: Mapped[str | None] = mapped_column(Text)
+    teacher_education: Mapped[str | None] = mapped_column(Text)
+    teacher_experience: Mapped[str | None] = mapped_column(Text)
+    teacher_expertise: Mapped[str | None] = mapped_column(String(240))
+    teacher_photo: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
+    teacher_photo_version: Mapped[str | None] = mapped_column(String(36))
 
     user: Mapped[User] = relationship()
 

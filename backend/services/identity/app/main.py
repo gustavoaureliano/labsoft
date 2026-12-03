@@ -1,4 +1,4 @@
-from typing import Callable
+from typing import Annotated, Callable
 import os
 import secrets
 from uuid import uuid4
@@ -20,6 +20,7 @@ from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.security import HTTPAuthorizationCredentials
+from pydantic import Json
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
@@ -44,6 +45,8 @@ from app.services.identity_access.schemas import (
     PasswordResetIn,
     ProfileOut,
     ProfileUpdateIn,
+    TeacherProfileOut,
+    TeacherProfileUpdateIn,
     RegisterIn,
     StatusOut,
     SessionOut,
@@ -702,6 +705,47 @@ def create_router(
 
         db.commit()
         return obj
+
+    @router.get("/profiles/me/teacher", response_model=TeacherProfileOut)
+    def get_teacher_profile(
+        user: User = Depends(auth.roles("teacher")),
+        db: Session = Depends(get_db),
+    ):
+        with translate_service_error():
+            return profiles.teacher_view(profiles.get(db, user))
+
+    @router.patch("/profiles/me/teacher", response_model=TeacherProfileOut)
+    def edit_teacher_profile(
+        details: Annotated[Json[TeacherProfileUpdateIn], Form()],
+        photo: UploadFile | None = File(None),
+        remove_photo: bool = Form(False),
+        user: User = Depends(auth.roles("teacher")),
+        db: Session = Depends(get_db),
+    ):
+        with translate_service_error():
+            profile = profiles.get(db, user)
+            profiles.update_teacher(
+                profile, details, photo=photo.file if photo is not None else None,
+                remove_photo=remove_photo,
+            )
+            result = profiles.teacher_view(profile)
+        db.commit()
+        return result
+
+    @router.get("/profiles/me/teacher/photo", response_class=Response,
+                responses={200: {"content": {"image/jpeg": {}}}})
+    def get_teacher_photo(
+        user: User = Depends(auth.roles("teacher")),
+        db: Session = Depends(get_db),
+    ):
+        with translate_service_error():
+            photo = profiles.get(db, user).teacher_photo
+        if photo is None:
+            raise HTTPException(404, "Foto não cadastrada.")
+        return Response(photo, media_type="image/jpeg", headers={
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        })
 
     # F05 - UPLOAD DE DOCUMENTOS
 

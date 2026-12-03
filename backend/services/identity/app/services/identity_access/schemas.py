@@ -82,6 +82,24 @@ class ProfileUpdateIn(BaseModel):
     ] | None = None
 
 
+class TeacherProfileOut(BaseModel):
+    display_name: str
+    bio: str
+    education: str
+    experience: str
+    expertise: str
+    photo_url: str | None
+
+
+class TeacherProfileUpdateIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    bio: str | None = Field(None, max_length=2000)
+    education: str | None = Field(None, max_length=1000)
+    experience: str | None = Field(None, max_length=2000)
+    expertise: str | None = Field(None, max_length=240)
+
+
 class PasswordRecoveryIn(BaseModel):
     email: EmailStr
 
