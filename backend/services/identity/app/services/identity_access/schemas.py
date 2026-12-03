@@ -92,6 +92,7 @@ class EmailVerificationIn(BaseModel):
 
 class UserRoleUpdateIn(BaseModel):
     role: Literal["student", "teacher", "admin"]
+    reason: str | None = Field(default=None, max_length=500)
 
 
 class ModerationAuditIn(BaseModel):
@@ -104,6 +105,7 @@ class ModerationAuditIn(BaseModel):
 
 class UserStatusUpdateIn(BaseModel):
     status: Literal["active", "suspended", "disabled"]
+    reason: str | None = Field(default=None, max_length=500)
 
 
 class SessionOut(BaseModel):

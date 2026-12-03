@@ -109,6 +109,15 @@ class TeacherApplicationService:
             .order_by(TeacherApplication.created_at, TeacherApplication.id)
         ))
 
+    def list_reviewed(self, db: Session, limit: int = 50) -> list[TeacherApplication]:
+        return list(db.scalars(
+            select(TeacherApplication)
+            .where(TeacherApplication.status != "pending")
+            .options(selectinload(TeacherApplication.documents))
+            .order_by(TeacherApplication.created_at.desc(), TeacherApplication.id)
+            .limit(limit)
+        ))
+
     def review(
         self, db: Session, application_id: str, data: TeacherApplicationReviewIn,
     ) -> TeacherApplication:
