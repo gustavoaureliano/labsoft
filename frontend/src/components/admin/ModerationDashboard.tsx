@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { teacherApplicationKey, type TeacherApplication } from "@/data/demoAccount";
 import { isApiConfigured } from "@/lib/apiClient";
 import type { ApiModerationQueueItem } from "@/lib/engagementApi";
 import {
@@ -16,18 +15,10 @@ import {
   type ModerationItemType,
   type QueueStatus,
 } from "@/lib/moderation";
-import { useDemoStorage } from "@/lib/useDemoStorage";
 import { AdminShell } from "./AdminShell";
-import { TeacherApplicationQueue } from "./TeacherApplicationQueue";
 import styles from "./ModerationDashboard.module.css";
 
-const initialTeachers = [
-  { id: 1, initials: "AR", name: "Ana Beatriz Ribeiro", area: "Filosofia e Sociologia", detail: "Documentação completa", submittedAt: "Enviado há 2 horas" },
-  { id: 2, initials: "RM", name: "Rafael Moreira", area: "Física", detail: "Diploma e identidade verificados", submittedAt: "Enviado há 5 horas" },
-  { id: 3, initials: "CM", name: "Carla Mendes", area: "Língua Portuguesa e Redação", detail: "Aguardando análise cadastral", submittedAt: "Enviado ontem" },
-];
-
-type Tab = QueueStatus | "teachers";
+type Tab = QueueStatus;
 
 const TYPE_PLURALS: Record<string, [string, string]> = {
   lesson: ["aula", "aulas"], comment: ["comentário", "comentários"], course: ["curso", "cursos"],
@@ -42,12 +33,11 @@ export function ModerationDashboard() {
   const [tab, setTab] = useState<Tab>("pending");
   const [type, setType] = useState<ModerationItemType | "">("");
   const stats = useModerationStats(0);
-  const queue = useModerationQueue(tab === "resolved" ? "resolved" : "pending", type, 0);
+  const queue = useModerationQueue(tab, type, 0);
 
   const tabs: { id: Tab; label: string }[] = [
     { id: "pending", label: `Pendentes${stats.data ? ` (${stats.data.pending})` : ""}` },
     { id: "resolved", label: "Resolvidos" },
-    { id: "teachers", label: "Professores" },
   ];
   const average = stats.data?.average_resolution_hours;
 
@@ -56,8 +46,8 @@ export function ModerationDashboard() {
       <div className={styles.dashboard}>
         <header className={styles.heading}>
           <div>
-            <span className={styles.eyebrow}>Gestão de comunidade</span>
-            <h1>Moderação e qualidade</h1>
+            <span className={styles.eyebrow}>Moderação e qualidade</span>
+            <h1>Denúncias</h1>
             <p>Cada caso reúne todas as denúncias de um conteúdo. Abra o caso para assistir ao trecho denunciado e decidir.</p>
           </div>
           <span className={styles.demoBadge}>{isApiConfigured ? "Fila real de moderação" : "Demonstração"}</span>
@@ -92,7 +82,7 @@ export function ModerationDashboard() {
                 </button>
               ))}
             </div>
-            {tab !== "teachers" && <label className={styles.typeFilter}>
+            <label className={styles.typeFilter}>
               <span>Tipo</span>
               <select value={type} onChange={event => setType(event.target.value as ModerationItemType | "")}>
                 <option value="">Todos</option>
@@ -100,17 +90,15 @@ export function ModerationDashboard() {
                 <option value="comment">Comentários</option>
                 <option value="course">Cursos</option>
               </select>
-            </label>}
+            </label>
           </div>
 
-          {tab === "teachers" ? (isApiConfigured ? <TeacherApplicationQueue /> : <DemoTeacherQueue />) : (
-            queue.error ? <p role="alert">Erro ao carregar a fila: {queue.error}</p>
+          {queue.error ? <p role="alert">Erro ao carregar a fila: {queue.error}</p>
               : !queue.data ? <p role="status">Carregando casos...</p>
               : !queue.data.length ? <p className={styles.emptyState}>{tab === "pending" ? "Nenhum caso pendente. Bom trabalho!" : "Nenhum caso resolvido ainda."}</p>
               : <ul className={styles.caseList}>
                 {queue.data.map(item => <CaseCard key={item.queue_id} item={item} />)}
-              </ul>
-          )}
+              </ul>}
         </section>
       </div>
     </AdminShell>
@@ -147,44 +135,3 @@ function CaseCard({ item }: { item: ApiModerationQueueItem }) {
   );
 }
 
-function DemoTeacherQueue() {
-  const [teachers, setTeachers] = useState(initialTeachers);
-  const [application, saveApplication] = useDemoStorage<TeacherApplication | null>(teacherApplicationKey, null);
-  const [notice, setNotice] = useState("");
-  const pendingApplication = application?.status === "pending" ? application : null;
-
-  function review(status: "approved" | "rejected") {
-    if (!application) return;
-    saveApplication({ ...application, status });
-    setNotice(`${application.name} ${status === "approved" ? "foi aprovado para publicar cursos" : "teve a candidatura recusada"}.`);
-  }
-
-  return (
-    <div className={styles.teacherSection}>
-      <p className={styles.sectionHint}>Confira as informações cadastrais antes de liberar a publicação de cursos.</p>
-      {notice && <div className={styles.successNotice} role="status">{notice}</div>}
-      {teachers.length || pendingApplication ? <ul className={styles.teacherList}>
-        {teachers.map(teacher => (
-          <li className={styles.teacherItem} key={teacher.id}>
-            <span className={styles.teacherAvatar} aria-hidden="true">{teacher.initials}</span>
-            <span className={styles.teacherInfo}><strong>{teacher.name}</strong><small>{teacher.area}</small></span>
-            <span className={styles.teacherStatus}><strong>{teacher.detail}</strong><small>{teacher.submittedAt}</small></span>
-            <button className={styles.approveButton} type="button" onClick={() => {
-              setTeachers(current => current.filter(item => item.id !== teacher.id));
-              setNotice(`${teacher.name} foi aprovado para publicar cursos.`);
-            }}>Aprovar</button>
-          </li>
-        ))}
-        {pendingApplication && <li className={styles.teacherItem}>
-          <span className={styles.teacherAvatar} aria-hidden="true">{pendingApplication.name.slice(0, 2).toUpperCase()}</span>
-          <span className={styles.teacherInfo}><strong>{pendingApplication.name}</strong><small>{pendingApplication.area}</small></span>
-          <span className={styles.teacherStatus}><strong>Solicitação de demonstração</strong><small>Enviada neste navegador</small></span>
-          <span className={styles.teacherActions}>
-            <button className={styles.approveButton} type="button" onClick={() => review("approved")}>Aprovar</button>
-            <button className={styles.approveButton} type="button" onClick={() => review("rejected")}>Recusar</button>
-          </span>
-        </li>}
-      </ul> : <p className={styles.emptyState}>Todos os professores da fila foram analisados.</p>}
-    </div>
-  );
-}
