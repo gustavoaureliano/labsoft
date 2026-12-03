@@ -1,0 +1,47 @@
+:root {
+  --primary: #075a76;
+  --primary-light: #e8f3f6;
+  --text: #20343c;
+  --muted: #5b6b72;
+  --border: #dce5e8;
+  --background: #f6f8f9;
+  --surface: #ffffff;
+  --action-shadow: 0 4px 12px rgb(7 90 118 / 18%);
+  --card-hover-border: #b8d3dc;
+  --card-hover-shadow: 0 6px 18px rgb(7 90 118 / 10%);
+  --hover-duration: 160ms;
+  --menu-hover-duration: 380ms;
+  --sidebar-toggle-duration: 100ms;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--background);
+  color: var(--text);
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea { font: inherit; }
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a, button {
+  transition: background-color var(--hover-duration) ease, border-color var(--hover-duration) ease, color var(--hover-duration) ease, box-shadow var(--hover-duration) ease, filter var(--hover-duration) ease;
+}
+
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --hover-duration: 0ms; --menu-hover-duration: 0ms; --sidebar-toggle-duration: 0ms; }
+}

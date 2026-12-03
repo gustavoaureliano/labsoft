@@ -1,8 +1,57 @@
-/node_modules
-/.next/
-/out/
+node_modules/
+.next/
+out/
 .DS_Store
 *.log
 .env*
+!backend/.env.example
+!backend/services/*/.env.example
+!backend/apps/*/.env.example
+!frontend/.env.local.example
+!frontend/.env.example
 *.tsbuildinfo
 next-env.d.ts
+.venv/
+__pycache__/
+*.py[cod]
+backend/storage/
+backend/services/*/storage/
+backend/services/*/var/
+.pytest_cache/
+private_uploads/
+
+
+# ==========================================
+# Python - Cache
+# ==========================================
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.hypothesis/
+
+# ==========================================
+# Node.js / React / TypeScript - Cache
+# ==========================================
+.npm/
+.yarn/cache/
+.pnpm-store/
+.cache/
+.parcel-cache/
+.next/cache/
+.nuxt/
+.turbo/
+.vite/
+.eslintcache
+*.tsbuildinfo
+
+# ==========================================
+# Ferramentas - Cache
+# ==========================================
+.tox/
+.nox/
+.pytype/
+.pyright/
