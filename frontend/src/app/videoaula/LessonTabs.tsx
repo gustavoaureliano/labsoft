@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { REPORT_CATEGORY_LABELS } from "@/lib/engagementApi";
 import { initialLessonInteractions, lessonInteractionsStorageKey, lessonReportStorageKey, lessonReportKey, type LessonReport } from "@/data/lessonInteractionsDemo";
 import { useDemoStorage } from "@/lib/useDemoStorage";
 import { isApiConfigured } from "@/lib/apiClient";
@@ -36,7 +37,10 @@ function DemoLessonTabs({ description, lessonId, lessonTitle, courseId }: Props)
 
   function reportLesson(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const reason = String(new FormData(event.currentTarget).get("reason") ?? "").trim();
+    const form = new FormData(event.currentTarget);
+    const category = REPORT_CATEGORY_LABELS[String(form.get("category")) as keyof typeof REPORT_CATEGORY_LABELS] ?? "";
+    const details = String(form.get("reason") ?? "").trim();
+    const reason = details && category ? `${category}: ${details}` : details;
     if (reason && !report) {
       const next = {reason, lessonId, lessonTitle};
       saveReport(next);
@@ -69,7 +73,11 @@ function DemoLessonTabs({ description, lessonId, lessonTitle, courseId }: Props)
             <h2>Sobre esta aula</h2>
             <p>{description}</p>
             <form className={styles.tabForm} onSubmit={reportLesson}>
-              <label htmlFor="lesson-report">Reportar problema nesta aula</label>
+              <label htmlFor="lesson-report-category">Reportar problema nesta aula</label>
+              <select id="lesson-report-category" name="category" disabled={Boolean(report)} defaultValue="incorrect">
+                {Object.entries(REPORT_CATEGORY_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+              </select>
+              <label htmlFor="lesson-report">Detalhes</label>
               <input id="lesson-report" name="reason" maxLength={160} placeholder="Descreva o problema" required disabled={Boolean(report)} />
               <button type="submit" disabled={Boolean(report)}>Enviar denúncia</button>
               {report && <p role="status">Denúncia {report.decision ? `analisada: conteúdo ${report.decision}` : "enviada para análise"} nesta demonstração.</p>}
