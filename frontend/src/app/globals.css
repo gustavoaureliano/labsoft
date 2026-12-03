@@ -28,6 +28,10 @@ input,
 select,
 textarea { font: inherit; }
 
+/* Native dropdown lists can't use the web font; give them a sans-serif fallback instead of the browser's serif. */
+select,
+option { font-family: var(--font-rubik), system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+
 a {
   color: inherit;
   text-decoration: none;

@@ -4,7 +4,7 @@ import { ApiSessionSync } from "@/components/access/ApiSessionSync";
 import { WorkspaceSidebarProvider } from "@/components/layout/WorkspaceSidebarState";
 import "./globals.css";
 
-const rubik = Rubik({ subsets: ["latin"], display: "swap" });
+const rubik = Rubik({ subsets: ["latin"], display: "swap", variable: "--font-rubik" });
 
 export const metadata: Metadata = {
   title: "AprovaAí",
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR">
-      <body className={rubik.className}>
+      <body className={`${rubik.className} ${rubik.variable}`}>
         <WorkspaceSidebarProvider>
           <ApiSessionSync>{children}</ApiSessionSync>
         </WorkspaceSidebarProvider>
