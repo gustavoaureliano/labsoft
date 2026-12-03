@@ -21,6 +21,9 @@ EXTRA_STUDENTS = {
     "aluno-bruno": "Bruno Henrique Lima",
     "aluna-carla": "Carla Mendes",
     "aluno-diego": "Diego Ferreira",
+    # Used by the admin area seed: one gets suspended, the other promoted to teacher.
+    "aluno-eduardo": "Eduardo Martins",
+    "aluna-fernanda": "Fernanda Lopes",
 }
 STUDENTS = ["aluno", "aluno-plano", *EXTRA_STUDENTS]
 
@@ -44,6 +47,10 @@ def main():
                 session.add(user)
                 session.flush()
                 session.add(Profile(user_id=user.id, display_name=display_name, preferences={}))
+            # Seeded accounts count as confirmed, so an admin can reactivate them after a suspension.
+            seeded = session.scalar(select(User).where(User.email == email))
+            if seeded.verified_at is None:
+                seeded.verified_at = seeded.created_at
         users = list(session.scalars(select(User).where(User.role.in_(["student", "teacher", "admin"]))))
         for user in users:
             already = session.scalar(select(func.count(AuthSession.id)).where(
@@ -59,8 +66,11 @@ def main():
         settings = Settings.from_env()
         for name in STUDENTS:
             user = session.scalar(select(User).where(User.email == f"{name}.local@exemplo.com"))
-            if user is not None:
+            if user is not None and user.status == "active" and user.role == "student":  # skip suspended or promoted demo accounts
                 tokens[name] = SessionService().create(session, user, settings).access_token
+        admin = session.scalar(select(User).where(User.email == "admin.local@exemplo.com"))
+        if admin is not None:
+            tokens["admin"] = SessionService().create(session, admin, settings).access_token
     print(json.dumps(tokens))
 
 

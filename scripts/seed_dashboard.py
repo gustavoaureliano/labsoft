@@ -23,6 +23,7 @@ def main():
     tokens = json.loads(subprocess.check_output(
         [str(identity / ".venv/bin/python"), "-m", "app.seed_dashboard"], cwd=identity,
         env={**service_env("identity"), "APROVAAI_LOCAL_SEED_PASSWORD": SEED_PASSWORD}, text=True))
+    admin_token = tokens.pop("admin", None)
     print(f"Identidade: {len(tokens)} alunos e logins dos últimos 12 meses.")
     rng = random.Random(7)
 
@@ -96,8 +97,9 @@ def main():
             study(name, token, plan or {0: (2, True)})
 
         seed_reports(call, tokens)
+        seed_admin_actions(call, admin_token)
 
-    print("Pronto. Novas contas: aluna-ana, aluno-bruno, aluna-carla e aluno-diego (@exemplo.com, mesma senha do seed).")
+    print("Pronto. Novas contas: aluna-ana, aluno-bruno, aluna-carla, aluno-diego, aluno-eduardo (suspenso) e aluna-fernanda (professora) — .local@exemplo.com, mesma senha do seed.")
 
 
 LESSON_REPORTS = [
@@ -141,6 +143,30 @@ def seed_reports(call, tokens):
                 "item_type": "comment", "item_id": comment["id"], "category": category, "reason": reason})
             created += 1
     print(f"Moderação: {created} novas denúncias com categoria e minuto do vídeo.")
+
+
+def seed_admin_actions(call, admin_token):
+    """A suspended account and a promoted teacher, so the users page and the audit log have history."""
+    if not admin_token:
+        print("Admin: conta admin.local não encontrada, etapa ignorada.")
+        return
+
+    def find(email):
+        rows = call("identity", "GET", "/api/v1/admin/users", admin_token, params={"q": email})["items"]
+        return rows[0] if rows else None
+
+    done = 0
+    eduardo = find("aluno-eduardo.local@exemplo.com")
+    if eduardo and eduardo["status"] == "active":
+        call("identity", "PATCH", f"/api/v1/admin/users/{eduardo['id']}/status", admin_token,
+             json={"status": "suspended", "reason": "Divulgou venda de respostas em vários comentários."})
+        done += 1
+    fernanda = find("aluna-fernanda.local@exemplo.com")
+    if fernanda and fernanda["role"] == "student":
+        call("identity", "PATCH", f"/api/v1/admin/users/{fernanda['id']}/role", admin_token,
+             json={"role": "teacher", "reason": "Professora convidada; formação verificada pela coordenação."})
+        done += 1
+    print(f"Admin: {done} ações registradas na auditoria (suspensão e mudança de papel).")
 
 
 if __name__ == "__main__":
