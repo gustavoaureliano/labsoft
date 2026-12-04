@@ -135,7 +135,7 @@ export async function Landing() {
             </div>
             <div className="hero__art span-6 start-7" data-fx="grain-gradient" data-fx-seed="7">
               <div className="ly-piece ly-piece--main aa-win">
-                <div className="aa-win__bar" aria-hidden="true"><span className="aa-win__dots"><i /><i /><i /></span><span>AprovaAí · Início</span></div>
+                
                 <img className="aa-win__shot" src="/images/landing/inicio.webp" alt="A página inicial da área do aluno: a próxima aula esperando, com o progresso do curso, e os cursos em destaque" />
               </div>
               <div className="ly-piece ly-piece--note aa-card aa-card--shot">
@@ -152,7 +152,7 @@ export async function Landing() {
               <p className="span-6 start-7 aa-intro">Escolha a aula na lista e assista no player. Na próxima visita ela volta do ponto em que você parou, com favoritos, playlist e dúvida logo abaixo do vídeo. <a className="link" href="#cursos">Ver os cursos</a></p>
             </div>
             <div className="aa-browser fill" role="img" aria-label="A página da aula Movimento uniformemente variado: o player à esquerda e, à direita, a lista Aulas do curso com o progresso de 17%">
-              <div className="aa-win__bar" aria-hidden="true"><span className="aa-win__dots"><i /><i /><i /></span><span>AprovaAí · Aula</span></div>
+              
               <img className="aa-browser__img" src="/images/landing/aula.webp" alt="" loading="lazy" />
             </div>
           </div>

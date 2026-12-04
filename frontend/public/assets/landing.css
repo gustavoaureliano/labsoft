@@ -24,8 +24,6 @@ html[data-type] :where(a, button) { transition: none; }
 /* ---------------------------------------------------------------- hero window (inside the visual) */
 .aa-win { background: #fff; color: #16181a; border-radius: 12px; overflow: hidden; font: 400 14px/1.4 var(--font-text);
           box-shadow: 0 0 0 1px rgb(0 0 0 / .07), 0 24px 60px -28px rgb(0 0 0 / .45); }
-.aa-win__bar { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border-bottom: 1px solid rgb(0 0 0 / .07); font-size: 13px; color: #5d6268; }
-.aa-win__dots { display: flex; gap: 6px; } .aa-win__dots i { width: 10px; height: 10px; border-radius: 50%; background: #dcdfe2; }
 .aa-win__body { display: grid; grid-template-columns: 150px minmax(0, 1fr); min-height: 440px; }
 .aa-side { padding: 14px 10px; border-right: 1px solid rgb(0 0 0 / .07); display: grid; align-content: start; gap: 2px; font-size: 13px; color: #4d5257; }
 .aa-side > span { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 7px; }
@@ -180,9 +178,8 @@ html[data-type] :where(a, button) { transition: none; }
 .aa-card--shot img { display: block; width: 100%; height: auto; }
 .hero__art > .ly-piece--note.aa-card--shot { left: calc(var(--s-8) + var(--s-4)); width: 230px; }
 @media (max-width: 1023px) { .hero__art > .ly-piece--note.aa-card--shot { left: calc(var(--s-6) + var(--s-4)); } }
-.aa-browser { display: flex; flex-direction: column; margin-top: var(--s-7); overflow: hidden; background: #fff; border-radius: var(--r-lg);
+.aa-browser { display: flex; flex-direction: column; margin-top: var(--s-7); overflow: hidden; background: #f8f8f8; padding-top: 18px; border-radius: var(--r-lg);
               box-shadow: 0 0 0 1px rgb(0 0 0 / .07), 0 24px 60px -28px rgb(0 0 0 / .35); }
-.aa-browser > .aa-win__bar { flex: none; border-bottom: 0; background: #f1f1f1; }
 .aa-browser__img { display: block; flex: 1 1 0; min-height: 0; width: 100%; object-fit: cover; object-position: left top; }
 .aa-panel-shot { position: absolute; left: var(--s-6); top: var(--s-6); right: 0; bottom: 0; width: calc(100% - var(--s-6)); max-width: none; height: calc(100% - var(--s-6)); object-fit: cover; object-position: left top;
                  border-radius: 12px 0 0 0; box-shadow: 0 0 0 1px rgb(0 0 0 / .06), 0 18px 40px -20px rgb(0 0 0 / .35); }
@@ -198,3 +195,5 @@ html[data-type] :where(a, button) { transition: none; }
   main > section#aulas > .wrap > .aa-browser.fill { flex: none; height: auto; min-height: 0; }
   #aulas .aa-browser__img { flex: none; height: auto; object-fit: contain; }
 }
+/* headings never break a word with a hyphen: once the font loads, "vestibulares" stays whole on its own line */
+:is(h1, h2, h3) { hyphens: manual; -webkit-hyphens: manual; }

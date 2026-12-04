@@ -191,7 +191,6 @@ export function AccessPage({ mode }: { mode: Mode }) {
       </section>
       <aside className={styles.art} aria-hidden="true">
         <div className={styles.window}>
-          <div className={styles.windowBar}><i /><i /><i /><span>AprovaAí · Meus cursos</span></div>
           <Image className={styles.shot} src="/images/landing/meus.webp" alt="" width={1280} height={800} sizes="560px" priority />
         </div>
         <div className={styles.note}><Image src="/images/landing/curso-card.webp" alt="" width={417} height={431} sizes="220px" /></div>
