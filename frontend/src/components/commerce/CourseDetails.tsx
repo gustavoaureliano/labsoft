@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -11,6 +12,7 @@ import { useApi, type Course } from "@/lib/api/learning";
 import { isApiConfigured } from "@/lib/apiClient";
 import { enrollFreeCourse } from "@/lib/api/commerce";
 import { TeacherProfileLink } from "@/components/teacher/TeacherProfileLink";
+import { CourseRating } from "@/components/learning/CourseRating";
 import styles from "./Commerce.module.css";
 
 export function CourseDetails({ course }: { course: CatalogCourse }) {
@@ -78,10 +80,13 @@ export function CourseDetails({ course }: { course: CatalogCourse }) {
       <Link className={styles.back} href="/explorar-cursos">← Voltar para cursos</Link>
       <section className={styles.hero}>
         <div className={styles.heroMain}>
-          <span className={styles.eyebrow}>{course.subject} · {course.exams.join(" e ")}</span>
-          <h1>{course.title}</h1>
-          <p className={styles.lead}>{course.summary}</p>
-          <div className={styles.meta}><span>{course.lessonCount} aulas</span><span>{course.duration}</span><span>★ {course.rating.toFixed(1).replace(".", ",")}</span></div>
+          <div className={styles.heroCover}><Image alt={`Capa do curso ${course.title}`} fill priority sizes="(max-width: 800px) 100vw, 380px" src={course.image} /></div>
+          <div className={styles.heroText}>
+            <span className={styles.eyebrow}>{course.subject} · {course.exams.join(" e ")}</span>
+            <h1>{course.title}</h1>
+            <p className={styles.lead}>{course.summary}</p>
+            <div className={styles.meta}><span>{course.lessonCount} aulas</span><span>{course.duration}</span><span>★ {course.rating.toFixed(1).replace(".", ",")}</span></div>
+          </div>
         </div>
         <aside className={styles.purchase} aria-label="Opções de acesso">
           <span className={styles.eyebrow}>{accessLabel}</span>
@@ -91,6 +96,7 @@ export function CourseDetails({ course }: { course: CatalogCourse }) {
             ? <button type="button" className={styles.primary} disabled={enrolling} onClick={() => void enroll()}>{enrolling ? "Adicionando..." : action.label}</button>
             : <Link className={styles.primary} href={action.href}>{action.label}</Link>)}
           {enrollmentError && <p role="alert">{enrollmentError}</p>}
+          {isApiConfigured && accessibleCourse?.access_status === "active" && <CourseRating courseId={course.id} onSaved={() => router.refresh()} />}
         </aside>
       </section>
 

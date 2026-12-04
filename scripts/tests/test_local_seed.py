@@ -65,27 +65,31 @@ class SeedTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 local_url()
 
-    def test_learning_activity_adds_only_missing_progress_history_and_ratings(self):
+    def test_learning_activity_adds_missing_activity_and_resends_course_rating(self):
         headers = {"Authorization": "Bearer student"}
         request = Mock(side_effect=[
             [], {"duration_seconds": 8, "position_seconds": 0, "completed": False, "media_id": "video"},
-            {}, {}, [{"target_type": "course", "target_id": "course", "stars": 2}], {},
+            {}, {}, [{"target_type": "course", "target_id": "course", "stars": 2}], {}, {},
         ])
         seed_learning_activity(request, headers, "course", "lesson", fraction=0.5)
         writes = [call for call in request.call_args_list if call.args[1] != "GET"]
         self.assertEqual([call.args[2] for call in writes], [
             "/api/learning/lessons/lesson/progress",
             "/api/library/history/lesson",
+            "/api/interactions/ratings/course",
             "/api/interactions/ratings/lesson",
         ])
         self.assertEqual(writes[0].kwargs["json"], {"media_id": "video", "position_seconds": 4})
+        self.assertEqual(writes[2].kwargs["json"], {"target_type": "course", "stars": 2})
 
         request = Mock(side_effect=[
             [{"lesson_id": "lesson"}], [{"target_type": "course", "target_id": "course", "stars": 2},
-                                      {"target_type": "lesson", "target_id": "lesson", "stars": 3}],
+                                      {"target_type": "lesson", "target_id": "lesson", "stars": 3}], {},
         ])
         seed_learning_activity(request, headers, "course", "lesson", fraction=0.5)
-        self.assertTrue(all(call.args[1] == "GET" for call in request.call_args_list))
+        writes = [call for call in request.call_args_list if call.args[1] != "GET"]
+        self.assertEqual([(call.args[2], call.kwargs["json"]["stars"]) for call in writes],
+                         [("/api/interactions/ratings/course", 2)])
 
     def test_question_reuses_existing_answer(self):
         headers = {"Authorization": "Bearer student"}

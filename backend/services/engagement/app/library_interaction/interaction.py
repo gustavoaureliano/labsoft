@@ -212,6 +212,9 @@ def registrar_avaliacao(
     """F26 — Inserir ou atualizar avaliação única do aluno e recalcular média e total no TeacherAnalyticsService."""
     require_student(user)
     target_id = _canonical_target(user, integrations, target_type, target_id)
+    if target_type == "course":
+        # Catalog first: if it refuses, nothing is saved here and the student can try again.
+        integrations.sync_course_rating(target_id, stars)
     now = datetime.now(timezone.utc)
 
     def stage() -> None:

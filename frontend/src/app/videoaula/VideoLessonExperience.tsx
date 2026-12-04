@@ -5,6 +5,7 @@ import { CourseLessonList } from "@/components/learning/CourseLessonList";
 import { LessonLibraryActions } from "@/components/learning/LessonLibraryActions";
 import { VideoPlayer } from "@/components/learning/VideoPlayer";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { TeacherProfileLink, learningTeacherId } from "@/components/teacher/TeacherProfileLink";
 import { useApi, displayLessons, lessonLink, type Playback, type Course, type Dashboard } from "@/lib/api/learning";
 import { LessonTabs } from "./LessonTabs";
 import { resolveLessons, useLibrary } from "@/lib/api/library";
@@ -39,7 +40,7 @@ export function VideoLessonExperience({lessonId, origin, playlistId}: {lessonId?
   const index = list.findIndex(item => item.id === lesson.id);
   return <div className={styles.page}>
     <div className={styles.breadcrumbs}><Link href={backHref}>{playlist ? "← Voltar para a playlist" : ids ? "← Voltar para a biblioteca" : "← Voltar para o curso"}</Link><Link href="/meus-cursos">Meus Cursos</Link></div>
-    <header className={styles.heading}><span className={styles.eyebrow}><Link className={styles.courseLink} href={`/meus-cursos/${info.id}`}>{info.title}</Link> · Aula {lesson.position}</span><h1>{lesson.title}</h1><p>{info.teacher}</p></header>
+    <header className={styles.heading}><span className={styles.eyebrow}><Link className={styles.courseLink} href={`/meus-cursos/${info.id}`}>{info.title}</Link> · Aula {lesson.position}</span><h1>{lesson.title}</h1><p><TeacherProfileLink teacherId={learningTeacherId(info.owner_id)} name={info.teacher} /></p></header>
     <div className={styles.layout}>
       <section className={styles.mainColumn} aria-label="Videoaula">
         <div className={styles.mediaArea}>{playback.data ? <VideoPlayer key={`${lesson.id}:${lesson.media_id}`} lesson={playback.data} poster={list.find(item => item.id === lesson.id)?.thumbnail_url ?? info.image} /> : <div className={styles.unavailablePlayer} role="alert"><strong>Vídeo indisponível nesta aula</strong><p>{playback.error}</p><span>Você ainda pode consultar a descrição ou escolher outra aula do curso.</span></div>}</div>

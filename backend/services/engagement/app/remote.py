@@ -143,7 +143,7 @@ class RemoteIntegrations:
         base = os.getenv(setting, "").rstrip("/")
         service_token = os.getenv("INTERNAL_SERVICE_TOKEN", "")
         if not base or len(service_token) < 16:
-            raise HTTPException(503, "Comando de moderação não configurado")
+            raise HTTPException(503, "Comando remoto não configurado")
         try:
             with httpx.Client(timeout=4, trust_env=False, follow_redirects=False) as client:
                 response = client.request("POST" if setting == "IDENTITY_URL" else "PUT", base + path,
@@ -155,7 +155,13 @@ class RemoteIntegrations:
                 raise HTTPException(503, "Comando remoto indisponível")
             return response.json()
         except (httpx.RequestError, ValueError) as exc:
-            raise HTTPException(503, "Falha no comando de moderação") from exc
+            raise HTTPException(503, "Falha no comando remoto") from exc
+
+    def sync_course_rating(self, course_id, stars):
+        """The catalog shows course averages from its own reviews, so it gets every course rating too."""
+        result = self.write("CATALOG_URL", f"/api/courses/{course_id}/reviews/mine", {"stars": stars})
+        if not isinstance(result, dict) or result.get("rating") != stars:
+            raise HTTPException(503, "Catálogo não confirmou a avaliação")
 
     def current_user(self):
         if self._user is None:

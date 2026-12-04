@@ -4,12 +4,13 @@ import secrets
 from uuid import UUID
 from typing import Literal
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.database import get_session
 from app.integrations import principal, token
-from .models import Course
+from .models import Course, CourseReview
 
 router = APIRouter(prefix="/api", tags=["Course contracts"])
 
@@ -44,13 +45,17 @@ def teacher_courses(request: Request, page: int = Query(1, ge=1), size: int = Qu
     return {"items": [summary(c) for c in rows], "pagination": {"page": page, "size": size, "total": total, "pages": math.ceil(total/size)}}
 
 
+def _require_service(service_token: str | None, message: str) -> None:
+    expected = os.getenv("INTERNAL_SERVICE_TOKEN", "")
+    if len(expected) < 16 or not service_token or not secrets.compare_digest(service_token, expected):
+        raise HTTPException(403, message)
+
+
 @router.put("/courses/{course_id}/moderation")
 def moderate_course(course_id: UUID, body: ModerationIn, request: Request,
                     service_token: str | None = Header(default=None, alias="X-Service-Token"),
                     db: Session = Depends(get_session)):
-    expected = os.getenv("INTERNAL_SERVICE_TOKEN", "")
-    if len(expected) < 16 or not service_token or not secrets.compare_digest(service_token, expected):
-        raise HTTPException(403, "Comando exclusivo do serviço de moderação")
+    _require_service(service_token, "Comando exclusivo do serviço de moderação")
     _, role, _ = principal(request)
     if role != "admin":
         raise HTTPException(403, "Ação exclusiva do administrador")
@@ -117,3 +122,37 @@ def set_featured(course_id: UUID, body: FeaturedIn, request: Request, db: Sessio
     course.featured = body.featured
     db.commit()
     return {"course_id": str(course.id), "featured": course.featured}
+
+
+class ReviewIn(BaseModel):
+    stars: int = Field(ge=1, le=5)
+
+
+@router.put("/courses/{course_id}/reviews/mine")
+def save_own_review(course_id: UUID, body: ReviewIn, request: Request,
+                    service_token: str | None = Header(default=None, alias="X-Service-Token"),
+                    db: Session = Depends(get_session)):
+    """Mirror a student's course rating from the engagement service, which already checked the access."""
+    _require_service(service_token, "Comando exclusivo do serviço de engajamento")
+    uid, role, _ = principal(request)
+    if role != "student":
+        raise HTTPException(403, "Ação exclusiva do aluno")
+    if db.get(Course, course_id) is None:
+        raise HTTPException(404, "Curso não encontrado")
+
+    def upsert():
+        review = db.scalar(select(CourseReview).where(CourseReview.course_id == course_id,
+                                                      CourseReview.student_id == uid))
+        if review is None:
+            db.add(CourseReview(course_id=course_id, student_id=uid, rating=body.stars))
+        else:
+            review.rating = body.stars
+        db.commit()
+
+    try:
+        upsert()
+    except IntegrityError:
+        # A concurrent first rating by the same student won the insert; update it instead.
+        db.rollback()
+        upsert()
+    return {"course_id": str(course_id), "rating": body.stars}

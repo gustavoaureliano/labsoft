@@ -63,6 +63,7 @@ class Integrations(Protocol):
         operation_id: str | None = None,
     ) -> AuditEntry: ...
     def apply_moderation(self, item_type: str, item_id: str, decision: str) -> None: ...
+    def sync_course_rating(self, course_id: str, stars: int) -> None: ...
 
 
 @dataclass
@@ -371,6 +372,10 @@ class DemoIntegrations:
 
     def apply_moderation(self, item_type: str, item_id: str, decision: str) -> None:
         # Demo records decisions but has no remote owner to change.
+        return None
+
+    def sync_course_rating(self, course_id: str, stars: int) -> None:
+        # Demo has no catalog of its own to keep in step.
         return None
 
 

@@ -50,6 +50,12 @@ def integrated(test_context, monkeypatch):
                           "status": "published", "moderation_status": state['moderation_status']}]
                 return httpx.Response(200, json={"items": items if actor == 2 else [],
                                                  "pagination": {"page": 1, "size": 100, "total": 1, "pages": 1}})
+            if req.method == 'PUT' and req.url.path == f"/api/courses/{course}/reviews/mine":
+                assert req.headers['x-service-token']==os.environ['INTERNAL_SERVICE_TOKEN']
+                if state.get('reviews_down'): return httpx.Response(503)
+                stars = json.loads(req.content)['stars']
+                state.setdefault('reviews', {})[user_id] = stars
+                return httpx.Response(200, json={"course_id": course, "rating": stars})
             if req.method == 'PUT':
                 assert req.headers['x-service-token']==os.environ['INTERNAL_SERVICE_TOKEN']
                 state['moderation_status']={'keep':'visible','hide':'hidden','delete':'deleted'}[json.loads(req.content)['decision']]
@@ -229,3 +235,22 @@ def test_failed_audit_leaves_case_pending_for_retry(integrated):
     state['audit_down']=False
     assert client.post(url,headers=headers(3),json=decision).status_code==200
     assert len(state['audit'])==1
+
+
+def test_course_rating_is_mirrored_to_the_catalog(integrated):
+    client, ids, course, lesson, state = integrated
+    url = f"/api/interactions/ratings/{course}"
+    state["reviews_down"] = True
+    assert client.put(url, headers=headers(), json={"target_type": "course", "stars": 3}).status_code == 503
+    mine = client.get(url + "?target_type=course", headers=headers(method="GET")).json()
+    assert mine["student_stars"] is None and mine["total_ratings"] == 0
+    state["reviews_down"] = False
+    rated = client.put(url, headers=headers(), json={"target_type": "course", "stars": 4})
+    assert rated.status_code == 200, rated.text
+    assert rated.json()["student_stars"] == 4 and state["reviews"] == {ids[0]: 4}
+    assert client.put(f"/api/interactions/ratings/{lesson}", headers=headers(),
+                      json={"target_type": "lesson", "stars": 5}).status_code == 200
+    assert state["reviews"] == {ids[0]: 4}
+    state["allowed"][ids[0]] = False
+    assert client.put(url, headers=headers(), json={"target_type": "course", "stars": 1}).status_code in (403, 404)
+    assert state["reviews"] == {ids[0]: 4}

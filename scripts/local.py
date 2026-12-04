@@ -275,10 +275,13 @@ def seed_learning_activity(request, student, course_id, lesson_id, fraction):
         request("engagement", "POST", f"/api/library/history/{lesson_id}", student)
 
     ratings = request("engagement", "GET", "/api/interactions/ratings", student)
+    given = {(row["target_type"], row["target_id"]): row["stars"] for row in ratings}
     for target_type, target_id, stars in (("course", course_id, 4), ("lesson", lesson_id, 5)):
-        if not any(row["target_type"] == target_type and row["target_id"] == target_id for row in ratings):
+        current = given.get((target_type, target_id))
+        # A course rating made before the catalog mirror existed is sent again unchanged so the catalog average catches up.
+        if current is None or target_type == "course":
             request("engagement", "PUT", f"/api/interactions/ratings/{target_id}", student,
-                    json={"target_type": target_type, "stars": stars})
+                    json={"target_type": target_type, "stars": current or stars})
 
 
 def seed_certificate(request, student, course_id):

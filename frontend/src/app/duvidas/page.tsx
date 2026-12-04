@@ -2,6 +2,7 @@
 
 import { use, useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/layout/AppShell";
+import { TeacherProfileLink } from "@/components/teacher/TeacherProfileLink";
 import { enrolledCourse } from "@/data/courses";
 import { initialProfile } from "@/data/profile";
 import { apiFetch, type ApiQuestion } from "@/lib/engagementApi";
@@ -152,7 +153,7 @@ export default function StudentDoubts({ searchParams }: StudentDoubtsProps) {
                   <div className={styles.answer}>
                     <span className={styles.teacherMark} aria-hidden="true">MA</span>
                     <div>
-                      <strong>{discussion.teacher_name}:</strong>
+                      <strong><TeacherProfileLink teacherId={discussion.teacher_id} name={discussion.teacher_name} />:</strong>
                       <p>{discussion.answer}</p>
                     </div>
                   </div>

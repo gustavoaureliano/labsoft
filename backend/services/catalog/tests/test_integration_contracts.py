@@ -3,7 +3,7 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 from app import integrations
-from app.courses.models import Course, CourseLesson, CourseMaterial
+from app.courses.models import Course, CourseLesson, CourseMaterial, CourseReview
 
 
 @pytest.fixture
@@ -249,3 +249,28 @@ def test_integrated_recommendations_exclude_owned_and_detect_complete_plan(integ
 
     state["subscriptions"]["user_id"] = str(uuid4())
     assert client.get("/api/recommendations").status_code == 503
+
+
+def test_engagement_mirrors_student_course_rating(integrated, db_session, monkeypatch):
+    client, uid, state = integrated
+    monkeypatch.setenv('INTERNAL_SERVICE_TOKEN', 'shared-internal-test-secret')
+    course = create(client)
+    state['lessons'] = [{"id": str(uuid4()), "title": "Aula", "position": 1, "duration_seconds": 12}]
+    client.post(f"/api/courses/{course['id']}/publication", json={"action": "publish"}).raise_for_status()
+    url = f"/api/courses/{course['id']}/reviews/mine"
+    state['role'] = 'student'
+    assert client.put(url, json={"stars": 4}).status_code == 403
+    client.headers['X-Service-Token'] = 'shared-internal-test-secret'
+    assert client.put(url, json={"stars": 6}).status_code == 422
+    state['role'] = 'teacher'
+    assert client.put(url, json={"stars": 4}).status_code == 403
+    state['role'] = 'student'
+    assert client.put(f"/api/courses/{uuid4()}/reviews/mine", json={"stars": 4}).status_code == 404
+    saved = client.put(url, json={"stars": 4})
+    assert saved.status_code == 200 and saved.json() == {"course_id": course['id'], "rating": 4}
+    assert client.put(url, json={"stars": 2}).status_code == 200
+    db_session.expire_all()
+    reviews = db_session.query(CourseReview).filter_by(course_id=UUID(course['id'])).all()
+    assert [(str(r.student_id), r.rating) for r in reviews] == [(uid, 2)]
+    del client.headers['X-Service-Token']
+    assert client.get(f"/api/courses/{course['id']}").json()['course']['rating'] == 2

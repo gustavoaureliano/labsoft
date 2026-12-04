@@ -8,6 +8,7 @@ import {
   formatDate, MODERATION_LABELS, PUBLICATION_LABELS, query, useAdminFetch,
   type AdminCourse, type AdminCoursePage,
 } from "@/lib/adminApi";
+import { TeacherProfileLink } from "@/components/teacher/TeacherProfileLink";
 import { AdminShell } from "./AdminShell";
 import { Pager } from "./UsersPage";
 import styles from "./AdminTables.module.css";
@@ -113,7 +114,7 @@ export function CoursesPage() {
                           <td>
                             <span className={styles.stack}>
                               <strong>{course.title}{course.featured ? " ★" : ""}</strong>
-                              <small>{course.teacher_name} · {course.subject}</small>
+                              <small><TeacherProfileLink teacherId={course.teacher_id} name={course.teacher_name} /> · {course.subject}</small>
                             </span>
                           </td>
                           <td><span className={styles.tag} data-tone={PUBLICATION_TONES[course.status]}>{PUBLICATION_LABELS[course.status]}</span></td>

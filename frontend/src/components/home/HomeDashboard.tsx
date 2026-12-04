@@ -2,6 +2,7 @@
 
 import { CatalogCourseCard } from "@/components/catalog/CatalogCourseCard";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { TeacherProfileLink, learningTeacherId } from "@/components/teacher/TeacherProfileLink";
 import { catalogCourses } from "@/data/catalog";
 import { toCatalogCourse } from "@/lib/api/adapters";
 import { useAccess } from "@/lib/api/commerce";
@@ -48,10 +49,10 @@ export function HomeDashboard() {
     <section className={styles.continueSection} aria-labelledby="continue-title">
       <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>Continue de onde parou</span><h2 id="continue-title">Sua próxima aula está esperando</h2></div><Link href="/meus-cursos">Ver meus cursos</Link></div>
       {course && lesson ? <div className={styles.learningGrid}>
-        <Link className={styles.featuredCourse} href={lessonLink(lesson.id)} aria-label={`Continuar aula ${lesson.title}`}>
+        <article className={styles.featuredCourse}>
           <div className={styles.featuredVisual} aria-hidden="true"><Image unoptimized alt="" fill priority sizes="(max-width: 900px) 100vw, 40vw" src={lesson.thumbnail_url ?? course.image} /><strong>{String(lesson.position).padStart(2, "0")}</strong><small>Aula atual</small></div>
-          <div className={styles.featuredContent}><span className={styles.eyebrow}>Aula {lesson.position}</span><h2>{lesson.title}</h2><p>{course.title}</p><p className={styles.teacherLine}>{course.teacher}</p><div className={styles.progressCopy}><span>Progresso do curso</span><strong>{course.progress}%</strong></div><ProgressBar value={course.progress} /><span className={styles.continueAction}>Continuar assistindo →</span></div>
-        </Link>
+          <div className={styles.featuredContent}><span className={styles.eyebrow}>Aula {lesson.position}</span><h2>{lesson.title}</h2><p><Link className={styles.courseLink} href={`/cursos/${encodeURIComponent(course.id)}`}>{course.title}</Link></p><p className={styles.teacherLine}><TeacherProfileLink teacherId={learningTeacherId(course.owner_id)} name={course.teacher} /></p><div className={styles.progressCopy}><span>Progresso do curso</span><strong>{course.progress}%</strong></div><ProgressBar value={course.progress} /><Link className={styles.continueAction} href={lessonLink(lesson.id)} aria-label={`Continuar aula ${lesson.title}`}>Continuar assistindo →</Link></div>
+        </article>
         <aside className={styles.lessonRail} aria-label="Outras aulas do curso"><span className={styles.eyebrow}>Neste curso</span><h3>Antes e depois desta aula</h3>{([["Aula anterior", course.lessons[index - 1]], ["Próxima aula", course.lessons[index + 1]]] as const).filter(([, item]) => item).map(([label, item]) => <Link key={item!.id} className={styles.railLesson} href={lessonLink(item!.id)}><span>{item!.completed ? `${label} · concluída` : label}</span><strong>{item!.title}</strong></Link>)}<Link className={styles.allLessonsLink} href={`/meus-cursos/${course.id}`}>Ver aulas do curso →</Link></aside>
       </div> : <p>Você ainda não tem uma aula disponível para continuar. <Link href="/meus-cursos">Ver cursos</Link></p>}
     </section>

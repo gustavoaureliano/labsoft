@@ -1,0 +1,11 @@
+.rating { border-top: 1px solid var(--border); display: grid; gap: 6px; margin-top: 6px; padding-top: 16px; }
+.rating h2 { color: var(--ink); font-size: 15px; margin: 0; }
+.rating p { color: var(--muted); font-size: 13px; margin: 0; }
+.stars { display: flex; gap: 2px; margin-left: -4px; }
+.stars button { background: none; border: 0; border-radius: var(--r-sm); color: var(--line-strong); cursor: pointer; font-size: 30px; line-height: 1; padding: 2px 4px; transition: color var(--hover-duration) ease, transform var(--hover-duration) ease; }
+.stars button[data-on] { color: #e2a400; }
+.stars button:hover:not(:disabled) { transform: scale(1.12); }
+.stars button:disabled { cursor: progress; }
+.stars button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.rating .summary { font-size: 12px; }
+.rating .message { color: var(--primary); font-weight: 600; }

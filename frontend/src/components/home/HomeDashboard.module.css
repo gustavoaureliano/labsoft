@@ -44,11 +44,12 @@
   display: grid;
   grid-template-columns: minmax(180px, .7fr) minmax(0, 1.3fr);
   overflow: hidden;
+  position: relative;
   text-decoration: none;
   transition: border-color var(--hover-duration) ease, box-shadow var(--hover-duration) ease, transform var(--hover-duration) ease;
 }
 .featuredCourse:hover { border-color: var(--card-hover-border); box-shadow: var(--card-hover-shadow); transform: translateY(-2px); }
-.featuredCourse:focus-visible { border-color: var(--card-hover-border); box-shadow: var(--card-hover-shadow); outline: 3px solid var(--primary); outline-offset: 3px; }
+.featuredCourse:has(.continueAction:focus-visible) { border-color: var(--card-hover-border); box-shadow: var(--card-hover-shadow); outline: 3px solid var(--primary); outline-offset: 3px; }
 
 .featuredVisual {
   align-items: center;
@@ -117,7 +118,10 @@
 .progressCopy span { color: var(--muted); }
 .progressCopy strong { color: var(--primary); }
 
-.continueAction { color: var(--primary); font-size: 13px; font-weight: 600; margin-top: 22px; }
+.continueAction { align-self: flex-start; color: var(--primary); font-size: 13px; font-weight: 600; margin-top: 22px; outline: none; }
+.continueAction::after { content: ""; inset: 0; position: absolute; z-index: 1; }
+.courseLink { color: inherit; position: relative; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; z-index: 2; }
+.courseLink:hover { color: var(--primary); text-decoration-color: currentColor; }
 .featuredCourse:hover .continueAction { color: var(--accent-hover); text-decoration: underline; text-underline-offset: 3px; }
 
 .lessonRail { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); display: flex; flex-direction: column; padding: 22px; }
