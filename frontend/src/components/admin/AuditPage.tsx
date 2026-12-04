@@ -8,6 +8,7 @@ import { AdminShell } from "./AdminShell";
 import { AuditTimeline } from "./AuditTimeline";
 import { Pager } from "./UsersPage";
 import styles from "./AdminTables.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 const EVENTS = ["content.moderated", "user.role.changed", "user.status.changed", "teacher_application.reviewed"];
 const PAGE_SIZE = 30;
@@ -51,7 +52,7 @@ export function AuditPage() {
           </div>
 
           {real.error ? <p role="alert">Não foi possível carregar a auditoria: {real.error}</p>
-            : !data ? <p role="status">Carregando registros...</p>
+            : !data ? <Loading label="Carregando registros" />
             : !data.items.length ? <p className={styles.empty}>Nenhuma ação registrada com esses filtros.</p>
             : <>
               <AuditTimeline items={data.items} />

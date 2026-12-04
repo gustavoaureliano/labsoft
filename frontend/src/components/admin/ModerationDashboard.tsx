@@ -17,6 +17,7 @@ import {
 } from "@/lib/moderation";
 import { AdminShell } from "./AdminShell";
 import styles from "./ModerationDashboard.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 type Tab = QueueStatus;
 
@@ -93,7 +94,7 @@ export function ModerationDashboard() {
           </div>
 
           {queue.error ? <p role="alert">Erro ao carregar a fila: {queue.error}</p>
-              : !queue.data ? <p role="status">Carregando casos...</p>
+              : !queue.data ? <Loading label="Carregando casos" />
               : !queue.data.length ? <p className={styles.emptyState}>{tab === "pending" ? "Nenhum caso pendente. Bom trabalho!" : "Nenhum caso resolvido ainda."}</p>
               : <ul className={styles.caseList}>
                 {queue.data.map(item => <CaseCard key={item.queue_id} item={item} />)}

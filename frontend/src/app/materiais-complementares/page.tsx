@@ -10,6 +10,7 @@ import { isApiConfigured } from "@/lib/apiClient";
 import type { Course as LearningCourse } from "@/lib/api/learning";
 import type { ApiCoursePage, ApiMaterialList } from "@/lib/api/types";
 import styles from "./page.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 type LibraryMaterial = ComplementaryMaterial & {
   authorized: boolean;
@@ -97,7 +98,7 @@ function MaterialsLibrary({initialCourse, lessonId}: {initialCourse: string; les
           <span className={styles.resultCount} aria-live="polite">{filteredMaterials.length} {filteredMaterials.length === 1 ? "material" : "materiais"}</span>
         </section>
 
-        {loading ? <p className={styles.emptyState}>Carregando materiais...</p> : error ? <p className={styles.emptyState}>{error}</p> : filteredMaterials.length ? (
+        {loading ? <Loading label="Carregando materiais" /> : error ? <p className={styles.emptyState}>{error}</p> : filteredMaterials.length ? (
           <div className={styles.groups}>
             {Object.entries(groupedMaterials).map(([courseTitle, materials]) => (
               <section aria-labelledby={`course-${materials[0].courseId}`} className={styles.courseGroup} key={courseTitle}>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { lessonLink, useApi, type Course } from "@/lib/api/learning";
 import styles from "./page.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 type PersonalRating = {
   target_type: "lesson" | "course";
@@ -12,7 +13,7 @@ type PersonalRating = {
 export function PersonalRatings({ courses, loadingCourses }: { courses?: Course[]; loadingCourses: boolean }) {
   const { data: ratings, error } = useApi<PersonalRating[]>("/api/interactions/ratings");
   if (error) return <p role="alert">Não foi possível carregar suas avaliações: {error}</p>;
-  if (!ratings) return <p role="status">Carregando avaliações...</p>;
+  if (!ratings) return <Loading label="Carregando suas avaliações" />;
   if (!ratings.length) return <p>Você ainda não avaliou nenhuma aula ou curso.</p>;
 
   const content = new Map<string, { title: string; courseTitle?: string; href: string }>();

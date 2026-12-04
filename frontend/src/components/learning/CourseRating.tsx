@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api, jsonRequest, useApi } from "@/lib/api/learning";
 import styles from "./CourseRating.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 type Rating = { student_stars: number | null; average_rating: number; total_ratings: number };
 
@@ -37,7 +38,7 @@ export function CourseRating({ courseId, onSaved }: { courseId: string; onSaved?
   return (
     <section className={styles.rating} aria-labelledby={`rating-${courseId}`}>
       <h2 id={`rating-${courseId}`}>{current ? "Sua avaliação" : "Avalie este curso"}</h2>
-      {rating.error ? <p role="alert">{rating.error}</p> : !rating.data ? <p role="status">Carregando avaliação...</p> : <>
+      {rating.error ? <p role="alert">{rating.error}</p> : !rating.data ? <Loading label="Carregando avaliação" variant="inline" /> : <>
         <div className={styles.stars} role="group" aria-label="Sua nota para o curso" onMouseLeave={() => setHover(0)}>
           {[1, 2, 3, 4, 5].map(stars => (
             <button key={stars} type="button" disabled={busy} aria-pressed={current === stars}

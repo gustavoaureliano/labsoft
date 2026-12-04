@@ -11,6 +11,7 @@ import {
 import { AdminShell } from "./AdminShell";
 import { AuditTimeline } from "./AuditTimeline";
 import styles from "./AdminTables.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 const PAGE_SIZE = 20;
 const STATUS_TONES: Record<UserStatus, string> = { active: "ok", suspended: "bad", disabled: "neutral", pending_verification: "warn" };
@@ -74,7 +75,7 @@ export function UsersPage() {
             </form>
 
             {real.error ? <p role="alert">Não foi possível carregar os usuários: {real.error}</p>
-              : !data ? <p role="status">Carregando usuários...</p>
+              : !data ? <Loading label="Carregando usuários" />
               : !data.items.length ? <p className={styles.empty}>Nenhum usuário encontrado com esses filtros.</p>
               : <>
                 <div className={styles.tableWrap}>
@@ -152,7 +153,7 @@ function UserDetail({ id, me, demo, revision, onClose, onChanged }: {
   const [error, setError] = useState("");
 
   if (real.error) return <aside className={styles.detail}><p role="alert">Não foi possível abrir o usuário: {real.error}</p></aside>;
-  if (!user) return <aside className={styles.detail}><p role="status">Carregando...</p></aside>;
+  if (!user) return <aside className={styles.detail}><Loading label="Carregando usuário" variant="inline" /></aside>;
 
   const self = user.id === me;
   const pending = user.status === "pending_verification";

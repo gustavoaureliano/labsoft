@@ -8,6 +8,7 @@ import { useDemoStorage } from "@/lib/useDemoStorage";
 import { AdminShell } from "./AdminShell";
 import { TeacherApplicationQueue } from "./TeacherApplicationQueue";
 import styles from "./ModerationDashboard.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 const initialTeachers = [
   { id: 1, initials: "AR", name: "Ana Beatriz Ribeiro", area: "Filosofia e Sociologia", detail: "Documentação completa", submittedAt: "Enviado há 2 horas" },
@@ -62,7 +63,7 @@ function ReviewedApplications() {
     return () => controller.abort();
   }, []);
   if (error) return <p role="alert">Não foi possível carregar o histórico: {error}</p>;
-  if (!items) return <p role="status">Carregando histórico...</p>;
+  if (!items) return <Loading label="Carregando histórico" />;
   if (!items.length) return <p className={styles.emptyState}>Nenhuma candidatura analisada ainda.</p>;
   return (
     <ul className={styles.caseList}>

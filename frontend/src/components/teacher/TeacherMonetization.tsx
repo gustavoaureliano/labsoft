@@ -6,6 +6,7 @@ import { apiFetch, type ApiTeacherAnalytics } from "@/lib/engagementApi";
 import { isApiConfigured, request } from "@/lib/apiClient";
 import { TeacherShell } from "./TeacherShell";
 import styles from "./TeacherMonetization.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 const revenue = [
   { month: "Abr", value: 5800 },
@@ -91,7 +92,7 @@ function TeacherPayoutReport() {
       {isApiConfigured && !policy && (
         error
           ? <p role="alert">Não foi possível carregar a regra e o histórico de repasses.</p>
-          : <p role="status">Carregando a regra e o histórico de repasses…</p>
+          : <Loading label="Carregando repasses" variant="inline" />
       )}
       {policy && (
         <div className={styles.payoutHistory}>
@@ -187,7 +188,7 @@ function TeacherEngagementReport() {
             </select>
           </label>
         </div>
-        {!current && <p role="status">Carregando indicadores...</p>}
+        {!current && <Loading label="Carregando indicadores" />}
         {current?.error && <p role="alert">Não foi possível carregar os indicadores: {current.error}</p>}
         <dl className={styles.engagement}>
           {indicators.map((item) => (

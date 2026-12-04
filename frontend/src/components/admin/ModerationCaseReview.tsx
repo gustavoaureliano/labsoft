@@ -21,6 +21,7 @@ import {
 } from "@/lib/moderation";
 import { AdminShell } from "./AdminShell";
 import styles from "./ModerationCaseReview.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 const ITEM_TYPES: ModerationItemType[] = ["lesson", "course", "comment"];
 
@@ -45,7 +46,7 @@ function CaseContent({ type, id }: { type: ModerationItemType; id: string }) {
 
   if (moderationCase.error) return <p role="alert">Não foi possível abrir o caso: {moderationCase.error}</p>;
   const item = moderationCase.data;
-  if (!item) return <p role="status">Carregando caso...</p>;
+  if (!item) return <Loading label="Carregando caso" />;
 
   const nextCase = pendingQueue.data?.find(other => caseKey(other) !== caseKey(item));
   const firstMinute = item.reports.find(report => report.timestamp_seconds != null)?.timestamp_seconds ?? null;
@@ -119,7 +120,7 @@ function LessonPreview({ lessonId, start, videoRef, revision }: { lessonId: stri
   const playback = useApi<Playback>(isApiConfigured ? `/api/learning/lessons/${encodeURIComponent(lessonId)}/playback?r=${revision}` : null);
   if (!isApiConfigured) return <div className={styles.videoPlaceholder}><strong>Prévia do vídeo</strong><span>Na demonstração o vídeo não é carregado; no modo integrado o player abre no minuto denunciado.</span></div>;
   if (playback.error) return <div className={styles.videoPlaceholder} role="alert"><strong>Vídeo indisponível</strong><span>{playback.error}</span></div>;
-  if (!playback.data) return <p role="status">Carregando vídeo...</p>;
+  if (!playback.data) return <Loading label="Carregando vídeo" variant="inline" />;
   return (
     <div>
       <video ref={videoRef} className={styles.video} controls preload="metadata" src={playback.data.content_url}

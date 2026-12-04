@@ -5,6 +5,7 @@ import Link from "next/link";
 import { api, jsonRequest, useApi } from "@/lib/api/learning";
 import { ApiError, fetchMyReportStatus, formatVideoMinute, REPORT_CATEGORY_LABELS, sendReport, type ApiComment, type ApiMyReportStatus, type ApiReportCategory, type ApiReportItemType } from "@/lib/engagementApi";
 import styles from "./page.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 type Note = {content: string};
 type Comment = Pick<ApiComment, "id" | "author_name" | "content" | "created_at">;
@@ -64,7 +65,7 @@ export function RealLessonTabs({description, lessonId, courseId}: {description: 
       {active === "Comentários" && <>
         <h2>Comentários</h2>
         <Link href={`/duvidas?${new URLSearchParams({curso:courseId,aula:lessonId})}`}>Enviar dúvida ao professor</Link>
-        {comments.error ? <p role="alert">{comments.error}</p> : !comments.data ? <p role="status">Carregando comentários...</p> :
+        {comments.error ? <p role="alert">{comments.error}</p> : !comments.data ? <Loading label="Carregando comentários" variant="inline" /> :
           comments.data.length ? <ul className={styles.comments}>{comments.data.map(item => <li key={item.id}>
             <div className={styles.commentMeta}><strong>{item.author_name}</strong><time dateTime={item.created_at}>{formatDateTime(item.created_at)}</time></div>
             <p>{item.content}</p>
@@ -77,7 +78,7 @@ export function RealLessonTabs({description, lessonId, courseId}: {description: 
           <button type="submit" disabled={busy || !comment.trim()}>Publicar comentário</button></form>
       </>}
       {active === "Anotações" && <><h2>Minhas anotações</h2>
-        {note.error ? <p role="alert">{note.error}</p> : !note.data ? <p role="status">Carregando anotação...</p> :
+        {note.error ? <p role="alert">{note.error}</p> : !note.data ? <Loading label="Carregando sua anotação" variant="inline" /> :
           <div className={styles.tabForm}><label htmlFor="lesson-note">Anotação privada</label>
             <textarea id="lesson-note" value={noteDraft ?? note.data.content} onChange={event => setNoteDraft(event.target.value)} rows={5} maxLength={5000} />
             <button type="button" disabled={busy || !(noteDraft ?? note.data.content).trim()} onClick={() => void act(async () => {
@@ -86,7 +87,7 @@ export function RealLessonTabs({description, lessonId, courseId}: {description: 
             }, "Anotação salva.")}>Salvar anotação</button></div>}
       </>}
       {active === "Avaliações" && <><h2>Avalie esta aula</h2>
-        {rating.error ? <p role="alert">{rating.error}</p> : !rating.data ? <p role="status">Carregando avaliação...</p> :
+        {rating.error ? <p role="alert">{rating.error}</p> : !rating.data ? <Loading label="Carregando avaliação" variant="inline" /> :
           <div className={styles.rating} role="group" aria-label="Sua avaliação">
             {[1,2,3,4,5].map(stars => <button key={stars} type="button" disabled={busy} aria-label={`Avaliar com ${stars} ${stars === 1 ? "estrela" : "estrelas"}`}
               aria-pressed={rating.data?.student_stars === stars} onClick={() => void act(() => api(`/api/interactions/ratings/${encodeURIComponent(lessonId)}`,

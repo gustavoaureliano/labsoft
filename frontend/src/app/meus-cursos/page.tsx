@@ -19,6 +19,7 @@ import { isApiConfigured } from "@/lib/apiClient";
 import { ApiError } from "@/lib/engagementApi";
 import { PersonalRatings } from "./PersonalRatings";
 import styles from "./page.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 type LessonStatusFilter = "" | "new" | "started" | "completed";
 
@@ -131,7 +132,7 @@ export default function MeusCursos() {
         <section className={styles.courseSection} aria-labelledby="in-progress-title">
           <h2 id="in-progress-title">Seus cursos</h2>
           {courseError && <p role="alert">{courseError}</p>}
-          {!courses && !courseError && <p role="status">Carregando cursos...</p>}
+          {!courses && !courseError && <Loading label="Carregando seus cursos" />}
           {courses?.length === 0 && <p>Nenhum curso com acesso disponível.</p>}
           {courses && courses.length > 1 && <div className={`${styles.filters} ${styles.courseFilters}`} role="search" aria-label="Filtrar cursos">
             <label className={styles.searchField}>Pesquisar cursos<input type="search" value={courseQuery} onChange={(event) => setCourseQuery(event.target.value)} placeholder="Nome do curso ou professor" /></label>
@@ -205,7 +206,7 @@ export default function MeusCursos() {
             <PersonalRatings courses={courses} loadingCourses={!courses && !courseError} />
           </div>}
           {activeTab !== "ratings" && libraryError && <p role="alert">Biblioteca indisponível: {libraryError}</p>}
-          {activeTab !== "ratings" && !libraryReady && <p role="status">Carregando biblioteca...</p>}
+          {activeTab !== "ratings" && !libraryReady && <Loading label="Carregando sua biblioteca" variant="inline" />}
           {activeTab !== "ratings" && libraryReady && !libraryError && <div className={styles.libraryContent}>
             {activeTab === "history" && courses && <HistorySummary courses={courses} viewedLessons={resolveLessons(study.viewedLessons, courses)} />}
             {activeTab !== "playlists" && <div className={styles.filters} role="search" aria-label="Filtrar aulas">

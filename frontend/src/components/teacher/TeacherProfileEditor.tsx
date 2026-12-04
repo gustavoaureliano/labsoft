@@ -9,6 +9,7 @@ import type { TeacherProfile } from "@/lib/api/types";
 import { isApiConfigured, request } from "@/lib/apiClient";
 import { readDemoStorage, writeDemoStorage } from "@/lib/useDemoStorage";
 import styles from "./TeacherProfileEditor.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 const profileEndpoint = "/api/v1/profiles/me/teacher";
 const photoTypes = ["image/jpeg", "image/png", "image/webp"];
@@ -171,7 +172,7 @@ export function TeacherProfileEditor() {
             setAttempt((value) => value + 1);
           }}>Tentar novamente</button>
         </div>
-      ) : <p role="status">Carregando perfil…</p>}
+      ) : <Loading label="Carregando seu perfil" />}
     </section>
   );
 }

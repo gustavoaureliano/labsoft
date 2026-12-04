@@ -12,6 +12,7 @@ import { isApiConfigured } from "@/lib/apiClient";
 import Image from "next/image";
 import Link from "next/link";
 import styles from "./HomeDashboard.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 export function HomeDashboard() {
   const {data, error} = useApi<Dashboard>("/api/learning/dashboard");
@@ -22,7 +23,7 @@ export function HomeDashboard() {
     <p>{error}</p>
     <p><Link href="/meus-cursos">Ver meus cursos</Link> · <Link href="/explorar-cursos">Explorar todos</Link></p>
   </section>;
-  if (!data) return <p role="status">Carregando sua área de estudos...</p>;
+  if (!data) return <Loading label="Carregando sua área de estudos" />;
   const course = data.current_course;
   const lesson = course?.continue_lesson;
   const index = course?.lessons.findIndex(item => item.id === lesson?.id) ?? -1;
@@ -38,7 +39,7 @@ export function HomeDashboard() {
     ? Boolean(apiRecommendations?.all_owned) || (Boolean(apiRecommendations?.items.length) && !recommendations.length)
     : demoCompletePlan || Boolean(data.all_courses_owned) || (data.recommendations.length > 0 && !recommendations.length);
   const emptyRecommendations = loadingRecommendations
-    ? <p className={styles.emptyRecommendations} role="status">Carregando recomendações...</p>
+    ? <Loading label="Carregando recomendações" variant="inline" />
     : recommendationsError
       ? <p className={styles.emptyRecommendations}>Não foi possível carregar as recomendações no momento.</p>
       : allOwned

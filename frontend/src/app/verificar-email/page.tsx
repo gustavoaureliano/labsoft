@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { verifyEmail } from "@/lib/apiClient";
+import { Loading } from "@/components/ui/Loading";
 
 const emailFlowsEnabled = process.env.NEXT_PUBLIC_EMAIL_FLOWS_ENABLED === "true";
 const verificationRequests = new Map<
@@ -69,7 +70,7 @@ function VerifyEmailContent() {
 
 export default function VerifyEmailPage() {
   return (
-    <Suspense fallback={<main>Carregando...</main>}>
+    <Suspense fallback={<Loading label="Carregando" variant="screen" />}>
       <VerifyEmailContent />
     </Suspense>
   );

@@ -8,12 +8,14 @@ import { SimpleScreen } from "@/components/ui/SimpleScreen";
 import { demoAccountKey, type DemoAccount } from "@/data/demoAccount";
 import { apiFetch, type ApiNotification } from "@/lib/engagementApi";
 import { useDemoStorage } from "@/lib/useDemoStorage";
+import { Loading } from "@/components/ui/Loading";
 import styles from "./page.module.css";
 
 export default function AvisosPage() {
   const router = useRouter();
   const [notices, setNotices] = useState<ApiNotification[]>([]);
   const [errorNotice, setErrorNotice] = useState("");
+  const [loaded, setLoaded] = useState(false);
   const [account] = useDemoStorage<DemoAccount | null>(demoAccountKey, null);
   const isTeacher = account?.role === "teacher";
 
@@ -21,7 +23,7 @@ export default function AvisosPage() {
     let active = true;
     apiFetch<ApiNotification[]>("/api/notifications")
       .then((data) => {
-        if (active) setNotices(data);
+        if (active) { setNotices(data); setLoaded(true); }
       })
       .catch((err) => {
         if (active) {
@@ -54,6 +56,8 @@ export default function AvisosPage() {
   const content = (
       <SimpleScreen title="Avisos" description={isTeacher ? "Novas dúvidas e atualizações dos seus cursos." : "Atualizações que ajudam você a continuar estudando."}>
         {errorNotice && <p role="status">{errorNotice}</p>}
+        {!loaded && !errorNotice && <Loading label="Carregando avisos" />}
+        {loaded && notices.length === 0 && <p>Nenhum aviso por enquanto.</p>}
         <section className={styles.list} aria-label="Lista de avisos">
           {notices.map((notice) => (
             <article className={styles.notice} key={notice.id}>

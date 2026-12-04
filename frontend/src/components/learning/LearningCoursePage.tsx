@@ -10,11 +10,12 @@ import { useApi, displayLessons, lessonLink, type Course } from "@/lib/api/learn
 import { CourseLessonList } from "./CourseLessonList";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import styles from "@/app/meus-cursos/[id]/page.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 export function LearningCoursePage({id}: {id: string}) {
   const {data: course, error} = useApi<Course>(`/api/learning/courses/${encodeURIComponent(id)}`);
   if (error) return <section role="alert"><h1>Curso indisponível</h1><p>{error}</p><Link href="/meus-cursos">Voltar para Meus Cursos</Link></section>;
-  if (!course) return <p role="status">Carregando curso...</p>;
+  if (!course) return <Loading label="Carregando curso" />;
   const materials = complementaryMaterials.filter(material => material.courseId === course.id);
   return <div className={styles.page}>
     <Link className={styles.back} href="/meus-cursos">← Voltar para Meus Cursos</Link>

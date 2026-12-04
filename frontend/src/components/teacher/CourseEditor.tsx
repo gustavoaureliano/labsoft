@@ -9,10 +9,11 @@ import { DemoFileField } from "./DemoFileField";
 import { DemoLessonDrafts } from "./DemoLessonDrafts";
 import { courseLessonsHref } from "./lessonLinks";
 import styles from "./CourseEditor.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 export function CourseEditor({ courseId }: { courseId?: string }) {
   const [courses, saveCourses, ready] = useDemoStorage(teacherCoursesKey, initialTeacherCourses);
-  if (!ready) return <p>Carregando editor...</p>;
+  if (!ready) return <Loading label="Carregando editor" />;
 
   const course = courseId ? courses.find((item) => item.id === courseId) ?? initialTeacherCourses.find((item) => item.id === courseId) : undefined;
   if (courseId && !course) return <div className={styles.empty}><h1>Curso não encontrado</h1><Link href="/professor/cursos">Voltar para meus cursos</Link></div>;

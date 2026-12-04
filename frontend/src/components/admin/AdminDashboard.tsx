@@ -7,6 +7,7 @@ import { apiFetch, type ApiAdminDashboard } from "@/lib/engagementApi";
 import { isApiConfigured } from "@/lib/apiClient";
 import { AdminShell } from "./AdminShell";
 import styles from "./AdminDashboard.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 type AccessPeriod = "monthly" | "annual";
 type AdminSales = {
@@ -134,7 +135,7 @@ export function AdminDashboard() {
             <h2 id="sales-title">Vendas</h2>
             <p>Pagamentos simulados confirmados {period === "monthly" ? "nas últimas quatro semanas" : "nos últimos doze meses"}.</p>
           </header>
-          {sales.loading ? <p role="status">Carregando vendas…</p>
+          {sales.loading ? <Loading label="Carregando vendas" variant="inline" />
             : sales.error ? <p role="status">Os indicadores de vendas estão indisponíveis.</p>
               : <div className={styles.metrics}>
                 {salesMetrics.map(metric => (

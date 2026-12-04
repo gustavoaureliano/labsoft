@@ -7,6 +7,7 @@ import { resolveLessons, useLibrary } from "@/lib/api/library";
 import { isApiConfigured } from "@/lib/apiClient";
 import { CourseLessonGroups, groupLessonsByCourse } from "./CourseLessonGroups";
 import styles from "./PlaylistDetails.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 export function PlaylistDetails({ playlistId }: { playlistId: string }) {
   const {data: courses, error} = useApi<Course[]>("/api/learning/courses");
@@ -15,7 +16,7 @@ export function PlaylistDetails({ playlistId }: { playlistId: string }) {
   const [actionError, setActionError] = useState("");
 
   if (error || libraryError) return <p role="alert">{error || libraryError}</p>;
-  if (!ready || !courses) return <p className={styles.status}>Carregando playlist...</p>;
+  if (!ready || !courses) return <Loading label="Carregando playlist" />;
   if (!playlist) return <section className={styles.empty}><h1>Playlist não encontrada</h1><p>{isApiConfigured ? "Ela pode ter sido removida ou não pertence à sua conta." : "Ela pode ter sido removida deste navegador."}</p><Link href="/meus-cursos">Voltar para Meus Cursos</Link></section>;
 
   const resolved = resolveLessons(playlist.lessonIds, courses);

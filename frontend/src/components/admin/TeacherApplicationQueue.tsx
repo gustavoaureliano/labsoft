@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { request } from "@/lib/apiClient";
 import type { TeacherApplication } from "@/lib/teacherApplications";
 import styles from "./ModerationDashboard.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 const queuePath = "/api/v1/admin/teacher-applications";
 
@@ -30,7 +31,7 @@ export function TeacherApplicationQueue() {
         {items && <span className={styles.countBadge}>{items.length} pendentes</span>}
       </div>
       {error ? <p role="alert">Não foi possível carregar as candidaturas: {error}</p> :
-        !items ? <p role="status">Carregando candidaturas...</p> :
+        !items ? <Loading label="Carregando candidaturas" /> :
         !items.length && <p className={styles.emptyState}>Nenhuma candidatura pendente.</p>}
       {notice && <p role="status">{notice}</p>}
       {items && items.length > 0 && <ul className={styles.reviewList}>

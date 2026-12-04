@@ -3,6 +3,7 @@
 import { use, useEffect, useState, type FormEvent } from "react";
 import { TeacherShell } from "@/components/teacher/TeacherShell";
 import { ApiError, apiFetch, type ApiQuestion } from "@/lib/engagementApi";
+import { Loading } from "@/components/ui/Loading";
 import styles from "./page.module.css";
 
 const tabs = [
@@ -27,12 +28,13 @@ export default function Duvidas({ searchParams }: TeacherDoubtsProps) {
   const [expandedDiscussion, setExpandedDiscussion] = useState<string | null>(highlightedQuestionId);
   const [errorNotice, setErrorNotice] = useState("");
   const [revision, setRevision] = useState(0);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
     apiFetch<ApiQuestion[]>("/api/questions/teacher?status=all")
       .then((data) => {
-        if (active) setQuestions(data);
+        if (active) { setQuestions(data); setLoaded(true); }
       })
       .catch((err) => {
         if (active) {
@@ -130,6 +132,7 @@ export default function Duvidas({ searchParams }: TeacherDoubtsProps) {
 
         {errorNotice && <p role="alert">{errorNotice}</p>}
 
+        {!loaded && !errorNotice && <Loading label="Carregando dúvidas dos alunos" />}
         <section className={styles.questionList} aria-label="Dúvidas dos alunos" aria-live="polite">
           {visibleQuestions.map((question) => {
             const isAnswered = Boolean(question.answer);
@@ -185,7 +188,7 @@ export default function Duvidas({ searchParams }: TeacherDoubtsProps) {
               </article>
             );
           })}
-          {visibleQuestions.length === 0 && <p className={styles.emptyState}>Nenhuma dúvida encontrada.</p>}
+          {loaded && visibleQuestions.length === 0 && <p className={styles.emptyState}>Nenhuma dúvida encontrada.</p>}
         </section>
       </div>
     </TeacherShell>

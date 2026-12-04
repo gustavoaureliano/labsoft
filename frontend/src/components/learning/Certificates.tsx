@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { api, useApi, type Course } from "@/lib/api/learning";
 import styles from "@/app/certificados/page.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 type Certificate = {id: string; course_id: string; course_title: string; student_name: string; verification_code: string; issued_at: string; lesson_count: number; workload_seconds: number};
 type PublicCertificate = Pick<Certificate, "student_name" | "course_title" | "issued_at" | "verification_code">;
@@ -65,7 +66,7 @@ export function Certificates() {
   const restricted = pending.filter(course => course.access_status !== "active");
   return <div><h1>Certificados</h1><p>Acompanhe suas conclusões e consulte os documentos emitidos. <Link className={styles.verifyLink} href="/certificados/verificar">Verificar certificado por código →</Link></p>
     {error && <p role="alert">{error}</p>}{notice && <p role={notice === "Certificado emitido." ? "status" : "alert"}>{notice}</p>}
-    {!certificates.data && !error && <p>Carregando certificados...</p>}
+    {!certificates.data && !error && <Loading label="Carregando certificados" />}
     {certificates.data && <section className={styles.group} aria-labelledby="issued-title"><h2 id="issued-title">Emitidos</h2>
       {issued.length ? <div className={styles.grid}>{issued.map(item => <CertificateCard key={item.id} item={item} />)}</div> : <p>Você ainda não emitiu certificados.</p>}
     </section>}
@@ -82,7 +83,7 @@ export function Certificates() {
 export function CertificateDetail({id}: {id: string}) {
   const {data, error} = useApi<Certificate>(`/api/learning/certificates/${id}`);
   if (error) return <p role="alert">{error} <Link href="/certificados">Voltar aos certificados</Link></p>;
-  if (!data) return <p>Carregando certificado...</p>;
+  if (!data) return <Loading label="Carregando certificado" />;
   return <div className={styles.detailPage}>
     <Link className={styles.backLink} href="/certificados">← Voltar aos certificados</Link>
     <article className={styles.certificate}>

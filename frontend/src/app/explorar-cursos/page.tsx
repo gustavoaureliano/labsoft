@@ -9,6 +9,7 @@ import { apiRequest } from "@/lib/api/client";
 import { useApi, type Course } from "@/lib/api/learning";
 import type { ApiCoursePage, ApiSearch } from "@/lib/api/types";
 import styles from "./page.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 export default function ExplorarCursos() {
   const [query, setQuery] = useState("");
@@ -109,9 +110,9 @@ export default function ExplorarCursos() {
         <section aria-labelledby="courses-title">
           <div className={styles.resultsHeading}>
             <h2 id="courses-title">Cursos em destaque</h2>
-            <span aria-live="polite">{shown.length} {shown.length === 1 ? "curso encontrado" : "cursos encontrados"}</span>
+            <span aria-live="polite" hidden={loading}>{shown.length} {shown.length === 1 ? "curso encontrado" : "cursos encontrados"}</span>
           </div>
-          {loading ? <p className={styles.emptyState}>Carregando cursos...</p> : error ? <p className={styles.emptyState}>{error}</p> : shown.length ? (
+          {loading ? <Loading label="Carregando cursos" /> : error ? <p className={styles.emptyState}>{error}</p> : shown.length ? (
             <div className={styles.courseGrid}>
               {shown.map((course) => <CatalogCourseCard course={course} key={course.id} owned={ownedIds.has(course.id)} />)}
             </div>

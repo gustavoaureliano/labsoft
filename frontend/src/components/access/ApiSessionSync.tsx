@@ -16,6 +16,7 @@ import type { TeacherProfile } from "@/lib/api/types";
 import { requiredRoles } from "@/lib/pageAccess";
 import { clearDemoRole, setDemoRole } from "@/lib/demoSessionClient";
 import { writeDemoStorage } from "@/lib/useDemoStorage";
+import { Loading, LoadingProblem } from "@/components/ui/Loading";
 
 function currentRoleFromCookie() {
   const cookie = document.cookie
@@ -115,8 +116,12 @@ export function ApiSessionSync({children}: {children: ReactNode}) {
   const current = result?.path === pathname ? result : null;
   const photo = result?.role === "teacher" ? teacherPhoto : profile?.avatar_url ?? null;
   return <AccountProfileContext.Provider value={{ profile, photo, setProfile, setTeacherPhoto }}>
-    {current?.error && <p role="alert">{current.error} <button type="button" onClick={() => setRetry(value => value + 1)}>Tentar validar novamente</button></p>}
+    {current?.error && !expected && <p role="alert">{current.error} <button type="button" onClick={() => setRetry(value => value + 1)}>Tentar validar novamente</button></p>}
     {renewalNotice && <p role="alert">{renewalNotice} <button type="button" onClick={() => void renew()}>Renovar sessão</button></p>}
-    {expected && !current?.valid ? <p role="status">Validando sessão...</p> : children}
+    {expected && !current?.valid
+      ? current?.error
+        ? <LoadingProblem message={current.error} actionLabel="Tentar de novo" onAction={() => setRetry(value => value + 1)} />
+        : <Loading label="Entrando na sua conta" variant="screen" />
+      : children}
   </AccountProfileContext.Provider>;
 }

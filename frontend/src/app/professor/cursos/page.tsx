@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { TeacherShell } from "@/components/teacher/TeacherShell";
 import { SimpleScreen } from "@/components/ui/SimpleScreen";
+import { Loading } from "@/components/ui/Loading";
 import { initialTeacherCourses, teacherCoursesKey } from "@/data/teacherCourses";
 import { useDemoStorage } from "@/lib/useDemoStorage";
 import { useApi, type Course } from "@/lib/api/learning";
@@ -18,6 +19,7 @@ export default function GestaoCursos() {
     image: course.image, status: course.moderation_status === "deleted" ? "Excluído pela moderação"
       : course.moderation_status === "hidden" ? "Oculto pela moderação" : course.published ? "Publicado" : "Rascunho",
     students: "Dados de matrícula indisponíveis", lessons: course.lessons})) : demoCourses;
+  const loading = isApiConfigured && !backend.data && !backend.error;
   const [sort, setSort] = useState("recentes");
   const orderedCourses = sort === "titulo" ? [...courses].sort((a, b) => a.title.localeCompare(b.title, "pt-BR")) : courses;
 
@@ -34,10 +36,11 @@ export default function GestaoCursos() {
         <p className={styles.notice}>Indicadores demonstrativos. As aulas dos cursos integrados são salvas na plataforma.</p>
         </>}
         <div className={styles.toolbar}>
-          <h2>Meus cursos criados ({courses.length})</h2>
+          <h2>Meus cursos criados{loading ? "" : ` (${courses.length})`}</h2>
           <label>Ordenar por <select value={sort} onChange={(event) => setSort(event.target.value)}><option value="recentes">Mais recentes</option><option value="titulo">Título</option></select></label>
           <Link href="/professor/cursos/novo">+ Novo curso</Link>
         </div>
+        {loading && <Loading label="Carregando seus cursos" />}
         <div className={styles.grid}>
           {orderedCourses.map((course) => (
             <article className={styles.card} key={course.id}>

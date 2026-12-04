@@ -10,6 +10,7 @@ import { useApi, displayLessons, lessonLink, type Playback, type Course, type Da
 import { LessonTabs } from "./LessonTabs";
 import { resolveLessons, useLibrary } from "@/lib/api/library";
 import styles from "./page.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 export function VideoLessonExperience({lessonId, origin, playlistId}: {lessonId?: string; origin?: string; playlistId?: string}) {
   const home = useApi<Dashboard>(lessonId ? null : "/api/learning/dashboard");
@@ -27,7 +28,7 @@ export function VideoLessonExperience({lessonId, origin, playlistId}: {lessonId?
   }
   if ((!playback.data && (!playback.error || !accessibleCourses.data)) ||
       (playback.data && !course.data) ||
-      (origin && origin !== "course" && (!library.data || !ready))) return <p role="status">Carregando aula...</p>;
+      (origin && origin !== "course" && (!library.data || !ready))) return <Loading label="Carregando aula" />;
   const info = course.data ?? accessibleCourses.data?.find(item => item.lessons.some(lesson => lesson.id === selected));
   const lesson = playback.data ?? info?.lessons.find(item => item.id === selected);
   if (!lesson || !info) return <div role="alert"><h1>Aula indisponível</h1><Link href="/meus-cursos">Voltar para Meus Cursos</Link></div>;

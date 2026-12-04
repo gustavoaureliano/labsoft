@@ -12,6 +12,7 @@ import { TeacherProfileLink } from "@/components/teacher/TeacherProfileLink";
 import { AdminShell } from "./AdminShell";
 import { Pager } from "./UsersPage";
 import styles from "./AdminTables.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 const PAGE_SIZE = 20;
 const PUBLICATION_TONES: Record<AdminCourse["status"], string> = { draft: "neutral", published: "ok", archived: "neutral" };
@@ -100,7 +101,7 @@ export function CoursesPage() {
           {message && <p className={styles.success} role="status">{message}</p>}
 
           {real.error ? <p role="alert">Não foi possível carregar os cursos: {real.error}</p>
-            : !data ? <p role="status">Carregando cursos...</p>
+            : !data ? <Loading label="Carregando cursos" />
             : !data.items.length ? <p className={styles.empty}>Nenhum curso encontrado com esses filtros.</p>
             : <>
               <div className={styles.tableWrap}>

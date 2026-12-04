@@ -1,0 +1,71 @@
+/* Brand loader: the wordmark stays still while its play-button "o" fills and empties like a buffering video. */
+
+.page, .screen {
+  align-content: center;
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  padding: 48px 20px;
+  text-align: center;
+}
+.page { min-height: min(60vh, 520px); }
+.screen { background: var(--bg); inset: 0; position: fixed; z-index: 100; }
+
+.logo { height: auto; width: clamp(168px, 22vw, 232px); }
+.screen .logo { width: clamp(188px, 26vw, 272px); }
+
+.ink { fill: var(--ink); }
+.track { fill: var(--accent-soft-2); }
+
+.sweep {
+  animation: buffer 1.6s cubic-bezier(.55, .1, .35, .95) infinite;
+  fill: none;
+  stroke: #fff;
+  stroke-dasharray: 0 100;
+  stroke-dashoffset: 0;
+}
+@keyframes buffer {
+  0% { stroke-dasharray: 0 100; stroke-dashoffset: 0; }
+  50% { stroke-dasharray: 100 100; stroke-dashoffset: 0; }
+  100% { stroke-dasharray: 100 100; stroke-dashoffset: -100; }
+}
+
+.label { color: var(--ink-2); font-size: 16px; font-weight: 500; line-height: 1.4; margin: 6px 0 0; max-width: 34ch; }
+.slow {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0;
+  max-width: 38ch;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 400ms ease, transform 400ms ease;
+}
+.slow[data-visible] { opacity: 1; transform: none; }
+
+.retry {
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--r-pill);
+  color: var(--accent-ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 4px;
+  min-height: 44px;
+  padding: 10px 22px;
+  transition: background-color var(--hover-duration) ease;
+}
+.retry:hover { background: var(--accent-hover); }
+.retry:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.inline { align-items: center; color: var(--ink-2); display: flex; font-size: 14px; font-weight: 500; gap: 10px; margin: 12px 0; }
+.inlineMark { flex: none; height: 22px; width: 22px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sweep { animation: none; stroke-dasharray: 100 100; }
+  .page .logo, .screen .logo, .inlineMark { animation: breathe 2.4s ease-in-out infinite; }
+  .slow { transition: none; }
+}
+@keyframes breathe { 50% { opacity: .55; } }

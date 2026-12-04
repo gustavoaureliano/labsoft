@@ -11,6 +11,7 @@ import { formatPrice } from "../../data/catalog";
 import { useAccess } from "@/lib/api/commerce";
 import { getCurrentUserFromApi, isApiConfigured, request } from "@/lib/apiClient";
 import styles from "./page.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 const storageKey = "aprovaai-profile-demo";
 const avatarEndpoint = "/api/v1/profiles/me/avatar";
@@ -326,7 +327,7 @@ function AccountSessions() {
       <h2 id="sessions-title">Sessões ativas</h2>
       <p className={styles.cardHint}>Dispositivos conectados à sua conta. Encerre os que você não reconhece.</p>
       {error ? <p role="alert">Não foi possível carregar as sessões: {error}</p>
-        : !items ? <p role="status">Carregando sessões...</p>
+        : !items ? <Loading label="Carregando sessões" variant="inline" />
         : !items.length ? <p>Nenhuma sessão ativa.</p>
         : <ul className={styles.sessionList}>
           {(showAll ? items : items.slice(0, 5)).map((item, index) => (

@@ -8,6 +8,7 @@ import { VideoPlayer } from "@/components/learning/VideoPlayer";
 import { courseLessonsHref, durationLabel, type LessonNavigationOrigin } from "./lessonLinks";
 import { LessonImage } from "./LessonImage";
 import styles from "./TeacherLessons.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 type Media = { id: string; original_filename: string; duration_seconds: number | null };
 
@@ -23,14 +24,14 @@ function LessonPreview({ lesson, poster, title, description }: { lesson: Lesson;
   const { data, error } = useApi<Playback>(lesson.media_id ? `/api/learning/lessons/${lesson.id}/playback?media=${lesson.media_id}` : null);
   if (!lesson.media_id) return <section className={styles.empty}><h2>Adicione um vídeo para visualizar a aula</h2><p className={styles.muted}>Volte para Editar e selecione um arquivo MP4 ou WebM.</p></section>;
   if (error) return <p role="alert" className={styles.error}>{error}</p>;
-  if (!data) return <p role="status">Carregando prévia...</p>;
+  if (!data) return <Loading label="Carregando prévia" />;
   return <section className={styles.preview} aria-label="Prévia da aula"><VideoPlayer key={data.media_id} lesson={data} preview poster={poster} /><div className={styles.card}><h2>{title || "Aula sem título"}</h2><p>{description || "Adicione uma descrição para apresentar esta aula."}</p></div></section>;
 }
 
 export function LessonEditor({ courseId, lessonId, initialPreview = false, origin }: { courseId: string; lessonId: string; initialPreview?: boolean; origin?: LessonNavigationOrigin }) {
   const { data, error } = useApi<Course>(`/api/learning/courses/${encodeURIComponent(courseId)}`);
   if (error) return <div className={styles.page}><Link className={styles.back} href={courseLessonsHref(courseId, origin)}>← Voltar às aulas</Link><p role="alert" className={styles.error}>{error}</p></div>;
-  if (!data) return <p role="status">Carregando aula...</p>;
+  if (!data) return <Loading label="Carregando aula" />;
   const lesson = data.lessons.find(item => item.id === lessonId);
   if (!lesson) return <div className={styles.page}><h1>Aula não encontrada neste curso</h1><Link className={styles.back} href={courseLessonsHref(courseId, origin)}>Voltar às aulas</Link></div>;
   return <LessonForm key={lesson.id} course={data} initialLesson={lesson} initialPreview={initialPreview} origin={origin} />;

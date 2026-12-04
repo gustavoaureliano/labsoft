@@ -6,6 +6,7 @@ import { useAccess } from "@/lib/api/commerce";
 import { isApiConfigured } from "@/lib/apiClient";
 import { findCatalogCourse, formatPrice } from "@/data/catalog";
 import styles from "./Commerce.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 export function SubscriptionManager() {
   const [access, cancelPlan, ready, error] = useAccess();
@@ -18,7 +19,7 @@ export function SubscriptionManager() {
     catch (reason) { setCancelError((reason as Error).message); }
     finally { setCanceling(false); }
   }
-  if (!ready) return <p>Carregando assinatura...</p>;
+  if (!ready) return <Loading label="Carregando sua assinatura" />;
   if (error) return <section role="alert"><h1>Acessos indisponíveis</h1><p>{error}</p><Link href="/perfil">Voltar ao perfil</Link></section>;
 
   const subscription = access.subscription;

@@ -9,6 +9,7 @@ import type { ApiCourse, ApiCoursePreview, ApiMaterial } from "@/lib/api/types";
 import { DemoFileField } from "./DemoFileField";
 import { courseLessonsHref } from "./lessonLinks";
 import styles from "./CourseEditor.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 const fallbackCover = "/images/courses/fisica-quantica.webp";
 
@@ -54,7 +55,7 @@ export function CourseEditorIntegrated({ courseId }: { courseId?: string }) {
   }, [courseId]);
 
   if (loadError) return <div className={styles.empty}><h1>Curso indisponível</h1><p>{loadError}</p><Link href="/professor/cursos">Voltar para meus cursos</Link></div>;
-  if (!initialCourse) return <p>Carregando editor...</p>;
+  if (!initialCourse) return <Loading label="Carregando editor" />;
 
   return <CourseEditorForm key={initialCourse.id} initialCourse={initialCourse} />;
 }

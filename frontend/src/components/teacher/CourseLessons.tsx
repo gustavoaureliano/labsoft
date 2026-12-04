@@ -7,11 +7,12 @@ import { api, jsonRequest, useApi, type Course, type Lesson } from "@/lib/api/le
 import { editLessonHref, durationLabel, type LessonNavigationOrigin } from "./lessonLinks";
 import { LessonImage } from "./LessonImage";
 import styles from "./TeacherLessons.module.css";
+import { Loading } from "@/components/ui/Loading";
 
 export function CourseLessons({ courseId, origin }: { courseId: string; origin?: LessonNavigationOrigin }) {
   const { data, error } = useApi<Course>(`/api/learning/courses/${encodeURIComponent(courseId)}`);
   if (error) return <div className={styles.page}><Link className={styles.back} href={origin === "course-editor" ? `/professor/cursos/${encodeURIComponent(courseId)}/editar` : "/professor/cursos"}>{origin === "course-editor" ? "← Voltar à edição do curso" : "← Voltar aos cursos"}</Link><h1>Aulas indisponíveis</h1><p role="alert" className={styles.error}>{error}</p></div>;
-  if (!data) return <p role="status">Carregando aulas...</p>;
+  if (!data) return <Loading label="Carregando aulas" />;
   return <CourseLessonsContent key={data.id} initialCourse={data} origin={origin} />;
 }
 

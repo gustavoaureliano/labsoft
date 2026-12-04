@@ -8,6 +8,7 @@ import { initialProfile } from "@/data/profile";
 import { apiFetch, type ApiQuestion } from "@/lib/engagementApi";
 import { isApiConfigured } from "@/lib/apiClient";
 import { useApi, type Course } from "@/lib/api/learning";
+import { Loading } from "@/components/ui/Loading";
 import styles from "./page.module.css";
 
 type StudentDoubtsProps = {
@@ -35,13 +36,14 @@ export default function StudentDoubts({ searchParams }: StudentDoubtsProps) {
   const [questionText, setQuestionText] = useState("");
   const [questions, setQuestions] = useState<ApiQuestion[]>([]);
   const [notice, setNotice] = useState("");
+  const [loaded, setLoaded] = useState(false);
   const selectedLesson = lessonOptions.find((item) => item.id === lessonId);
 
   useEffect(() => {
     let active = true;
     apiFetch<ApiQuestion[]>("/api/questions/me")
       .then((data) => {
-        if (active) setQuestions(data);
+        if (active) { setQuestions(data); setLoaded(true); }
       })
       .catch((err) => {
         if (active) {
@@ -127,6 +129,8 @@ export default function StudentDoubts({ searchParams }: StudentDoubtsProps) {
 
         <section className={styles.discussions} aria-labelledby="discussions-title">
           <h2 id="discussions-title">Minhas dúvidas recentes</h2>
+          {!loaded && !notice && <Loading label="Carregando suas dúvidas" variant="inline" />}
+          {loaded && questions.length === 0 && <p>Você ainda não enviou dúvidas. Use o formulário para perguntar ao professor.</p>}
           <div className={styles.discussionList}>
             {questions.map((discussion) => (
               <article
