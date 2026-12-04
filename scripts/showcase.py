@@ -51,6 +51,8 @@ QUANTUM = (
     ("Introdução e contexto histórico", "Conheça o contexto que levou ao surgimento da física quântica."),
     ("Radiação de corpo negro", "Entenda o problema da radiação de corpo negro e a quantização da energia."),
     ("Efeito fotoelétrico", "Relacione luz, frequência e emissão de elétrons."),
+    ("Dualidade onda-partícula", "Relacione interferência e difração ao comprimento de onda de de Broglie."),
+    ("Modelo atômico de Bohr", "Use níveis discretos de energia para explicar as linhas do espectro do hidrogênio."),
 )
 
 TOPICS = {
@@ -62,7 +64,7 @@ TOPICS = {
 }
 
 MODULES = {
-    "fisica-quantica": (("Fundamentos", 3),),
+    "fisica-quantica": (("Fundamentos", 3), ("Ondas de matéria e modelos atômicos", 2)),
     "fisica-enem-mecanica": (("Cinemática", 6), ("Dinâmica e energia", 6)),
     "biologia-celular": (("Estrutura celular", 3), ("Processos celulares", 3)),
     "estatistica-essencial": (("Leitura de dados", 2), ("Prática", 3)),

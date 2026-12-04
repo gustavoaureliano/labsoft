@@ -340,7 +340,10 @@ def seed_course_purchase(request, student, course_id):
     confirm_seed_checkout(request, student, key, {"plan": "one_time", "course_id": course_id})
 
 
-def seed():
+def seed(video_dir=None):
+    from showcase_videos import animated_video_sources
+
+    videos = animated_video_sources(video_dir)
     local_url()
     # Refuse payment simulation unless the configured PSP is the local mock.
     if (service_env("payment").get("PSP_URL", "").rstrip("/") != "http://127.0.0.1:18110"
@@ -366,13 +369,13 @@ def seed():
     print("Contas locais criadas/preservadas pela identidade.")
 
     urls = {name: f"http://127.0.0.1:{port}" for name, (_, port) in SERVICES.items()}
-    seed_content(urls, tokens, ORIGIN, RUN)
+    seed_content(urls, tokens, ORIGIN, RUN, videos)
     print("Contas locais: admin.local@exemplo.com, professor.local@exemplo.com,")
     print("aluno.local@exemplo.com, aluno-plano.local@exemplo.com e candidato.local@exemplo.com")
     print(f"Senha compartilhada de teste: {SEED_PASSWORD}")
 
 
-def seed_content(urls, tokens, origin, run_dir):
+def seed_content(urls, tokens, origin, run_dir, videos=None):
     """Populate the same scenario with the authenticated APIs of either environment."""
     import httpx
     from io import BytesIO
@@ -380,7 +383,9 @@ def seed_content(urls, tokens, origin, run_dir):
     from reportlab.pdfgen import canvas
     from showcase import COURSES, lessons_for
     from showcase_materials import material_pdf, materials_for
+    from showcase_videos import seed_lesson_video
 
+    videos = videos or {}
     run_dir.mkdir(parents=True, exist_ok=True)
     video = run_dir / "aula-local.mp4"
     if not video.exists():
@@ -446,12 +451,8 @@ def seed_content(urls, tokens, origin, run_dir):
                 elif lesson["title"] != lesson_title:
                     raise RuntimeError(f"Aula {position} de {title} foi alterada; não vou sobrescrevê-la")
                 lesson_ids.append(lesson["id"])
-                if not lesson["media_id"]:
-                    with video.open("rb") as stream:
-                        media = request("learning", "POST", "/api/media", teacher,
-                                        files={"file": ("aula-local.mp4", stream, "video/mp4")})
-                    request("learning", "PATCH", f"/api/learning/lessons/{lesson['id']}/media", teacher,
-                            json={"media_id": media["id"]})
+                path, filename = videos.get((key, position), (video, None))
+                seed_lesson_video(request, teacher, lesson, path, filename)
                 if key == "fisica-enem-mecanica" and lesson_title == "Leis de Newton e suas aplicações" and not lesson["thumbnail_id"]:
                     source = ROOT / "frontend/public/images/video/leis-de-newton.webp"
                     output = BytesIO()
@@ -548,9 +549,15 @@ def seed_content(urls, tokens, origin, run_dir):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "up", "seed", "status", "down", "reset"))
+    parser.add_argument("--video-dir", type=Path, help="Pasta dos MP4 animados usados pelo seed")
     args = parser.parse_args()
+    if args.video_dir is not None and args.command != "seed":
+        parser.error("--video-dir só pode ser usado com seed")
     try:
-        globals()[args.command]()
+        if args.command == "seed":
+            seed(args.video_dir)
+        else:
+            globals()[args.command]()
     except (RuntimeError, subprocess.CalledProcessError, OSError) as exc:
         print(f"Erro: {exc}", file=sys.stderr)
         sys.exit(1)

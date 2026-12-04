@@ -14,6 +14,7 @@ import httpx
 
 from local import ROOT, SERVICES, read_env, seed_content
 from showcase import CANDIDATE_NAME, SEED_PASSWORD, TEACHERS
+from showcase_videos import animated_video_sources
 
 
 def check_services(urls):
@@ -95,7 +96,9 @@ def main():
     parser.add_argument("command", choices=("seed",))
     parser.add_argument("--env-file", type=Path, required=True)
     parser.add_argument("--state-dir", type=Path, default=Path.home() / ".cache/aprovaai/deploy-seed")
+    parser.add_argument("--video-dir", type=Path, help="Pasta dos MP4 animados usados pelo seed")
     args = parser.parse_args()
+    videos = animated_video_sources(args.video_dir)
     settings = read_env(args.env_file)
     urls = {name: settings[f"{name.upper()}_URL"].rstrip("/") for name in SERVICES}
     origin = settings["FRONTEND_ORIGIN"].rstrip("/")
@@ -106,7 +109,7 @@ def main():
     provision_accounts(settings)
     args.state_dir.mkdir(parents=True, mode=0o700, exist_ok=True)
     tokens = sign_in(urls["identity"], origin, args.state_dir / "sessions.json")
-    seed_content(urls, tokens, origin, args.state_dir)
+    seed_content(urls, tokens, origin, args.state_dir, videos)
 
 
 if __name__ == "__main__":

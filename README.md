@@ -118,6 +118,13 @@ O arquivo deve definir `DATABASE_URL` com conexão pelo loopback ao banco
 `ENGAGEMENT_URL`, `PSP_URL`, `PAYMENT_URL` e `CHECKOUT_URL`. `PSP_URL` deve
 identificar o Mock PSP. Mantenha esse arquivo fora do Git.
 
+Os dois comandos aceitam `--video-dir /caminho/dos/mp4`. A pasta deve conter os
+dez arquivos enumerados em `scripts/showcase_videos.py`, para as cinco
+primeiras aulas de Mecânica e as cinco de Física Quântica. Com a opção, o
+seed troca a mídia dessas aulas sem recriá-las; repetir com os mesmos
+arquivos mantém os vínculos. Sem a opção, vídeos existentes são preservados e
+apenas aulas sem mídia recebem o vídeo sintético.
+
 Os dois comandos usam as contas `*.local@exemplo.com` e a senha
 `Teste-local-123456`. Se a demonstração já foi carregada com outras senhas,
 informe `PREVIOUS_DEMO_PASSWORD` e `PREVIOUS_ADMIN_PASSWORD` até concluir a

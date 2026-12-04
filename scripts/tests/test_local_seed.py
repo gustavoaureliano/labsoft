@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from local import ROOT, local_url, seed_certificate, seed_course_purchase, seed_learning_activity, seed_question
 from showcase import COURSES, TEACHERS, lessons_for
 from showcase_materials import materials_for
+from showcase_videos import ANIMATED_FILES, seed_lesson_video
 
 
 class SeedTests(unittest.TestCase):
@@ -18,7 +19,7 @@ class SeedTests(unittest.TestCase):
         self.assertEqual(len(TEACHERS), 6)
         self.assertEqual({course[2] for course in COURSES}, set(TEACHERS))
         self.assertEqual(sum(course[9] for course in COURSES), 7)
-        self.assertEqual(sum(len(lessons_for(course[0])) for course in COURSES), 155)
+        self.assertEqual(sum(len(lessons_for(course[0])) for course in COURSES), 157)
         for key, _, _, cover, *_, published, _ in COURSES:
             asset = f"images/courses/{cover}" if cover.endswith(".webp") else cover
             self.assertTrue((ROOT / "frontend/public" / asset).is_file(), asset)
@@ -28,6 +29,27 @@ class SeedTests(unittest.TestCase):
         self.assertEqual(offerings["fisica-enem-mecanica"], ("29.90", True))
         self.assertEqual(offerings["fisica-quantica"], ("29.90", True))
         self.assertGreaterEqual(len(lessons_for("fisica-enem-mecanica")), 2)
+        self.assertEqual(len(lessons_for("fisica-quantica")), 5)
+
+    def test_animated_media_replaces_the_placeholder_only_when_requested(self):
+        lesson = {"id": "lesson", "media_id": "current"}
+        teacher = {"Authorization": "Bearer teacher"}
+        path = Path(__file__)
+        request = Mock()
+        seed_lesson_video(request, teacher, lesson, path)
+        request.assert_not_called()
+
+        filename = ANIMATED_FILES["fisica-quantica"][0]
+        request = Mock(side_effect=[
+            {"status": "available", "original_filename": "aula-local.mp4"}, {"id": "animated"}, {},
+        ])
+        seed_lesson_video(request, teacher, lesson, path, filename)
+        self.assertEqual([call.args[1] for call in request.call_args_list], ["GET", "POST", "PATCH"])
+        self.assertEqual(request.call_args.kwargs["json"], {"media_id": "animated"})
+
+        request = Mock(return_value={"status": "available", "original_filename": filename})
+        seed_lesson_video(request, teacher, lesson, path, filename)
+        request.assert_called_once_with("learning", "GET", "/api/media/current", teacher)
 
     def test_materials_cover_the_published_courses(self):
         for key, *_, published, _ in COURSES:
