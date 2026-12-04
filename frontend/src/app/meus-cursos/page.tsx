@@ -5,7 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { CourseLessonList } from "@/components/learning/CourseLessonList";
+import { TeacherProfileLink } from "@/components/teacher/TeacherProfileLink";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { demoTeacherId } from "@/data/teacherProfileDemo";
 import { useApi, displayLessons, lessonLink, type Course } from "@/lib/api/learning";
 import { resolveLessons, useLibrary } from "@/lib/api/library";
 import { accessDemoKey, initialAccessDemo } from "@/data/subscriptionDemo";
@@ -68,24 +70,27 @@ export default function MeusCursos() {
             const started = course.progress > 0 || course.lessons.some(lesson => (lesson.position_seconds ?? 0) > 0 || lesson.completed);
             const state = course.access_status === "expired" ? "Acesso expirado" : course.access_status === "blocked" ? "Acesso bloqueado" : course.completed ? "Concluído" : started ? "Em andamento" : "Não iniciado";
             const action = unavailable ? "Ver detalhes do acesso" : course.completed ? "Revisar curso" : started ? "Continuar curso" : "Começar curso";
-            return <article className={styles.course} key={course.id}>
-            <Link className={styles.courseLink} href={unavailable ? `/cursos/${course.id}` : course.continue_lesson ? lessonLink(course.continue_lesson.id) : `/meus-cursos/${course.id}`} aria-label={`${unavailable || course.continue_lesson ? action : "Ver curso"}: ${course.title}`}>
-            <div className={styles.courseVisual}><Image alt="" fill sizes="(max-width: 750px) 100vw, (max-width: 1320px) 45vw, 350px" src={course.image} /></div>
-            <div className={styles.courseContent}>
-              <div className={styles.courseMeta}><span>{unavailable ? "Acesso ao curso" : `${course.total_lessons} aulas`}</span><span className={styles.courseStatus} data-state={unavailable ? course.access_status : course.completed ? "completed" : started ? "started" : "new"}>{state}</span></div>
-              <h3>{course.title}</h3>
-              <p>{course.teacher}</p>
-              <div className={styles.courseFooter}>
-              {unavailable ? <p className={styles.nextLesson}>Não é possível assistir às aulas enquanto o acesso estiver {course.access_status === "expired" ? "expirado" : "bloqueado"}.</p> : <>
-                <div className={styles.progressCopy}><span>Progresso do curso</span><strong>{course.progress}%</strong></div>
-                <ProgressBar value={course.progress} />
-                <p className={styles.nextLesson}>{course.continue_lesson ? course.completed ? "Curso concluído. Reveja as aulas quando quiser." : `${started ? "Continue em" : "Comece por"}: ${course.continue_lesson.title}` : "Aulas em preparação"}</p>
-              </>}
-              <span className={styles.courseAction}>{unavailable || course.continue_lesson ? action : "Ver curso"} →</span>
-              </div>
-            </div>
-            </Link>
-          </article>;
+            const actionLabel = unavailable || course.continue_lesson ? action : "Ver curso";
+            const courseHref = unavailable ? `/cursos/${course.id}` : course.continue_lesson ? lessonLink(course.continue_lesson.id) : `/meus-cursos/${course.id}`;
+            const teacherId = !isApiConfigured && course.owner_id === "professor-demo" ? demoTeacherId : course.owner_id;
+            return (
+              <article className={styles.course} key={course.id}>
+                <div className={styles.courseVisual}><Image alt="" fill sizes="(max-width: 750px) 100vw, (max-width: 1320px) 45vw, 350px" src={course.image} /></div>
+                <div className={styles.courseContent}>
+                  <div className={styles.courseMeta}><span>{unavailable ? "Acesso ao curso" : `${course.total_lessons} aulas`}</span><span className={styles.courseStatus} data-state={unavailable ? course.access_status : course.completed ? "completed" : started ? "started" : "new"}>{state}</span></div>
+                  <h3><Link className={styles.courseLink} href={courseHref} aria-label={`${actionLabel}: ${course.title}`}>{course.title}</Link></h3>
+                  <p><TeacherProfileLink teacherId={teacherId} name={course.teacher} /></p>
+                  <div className={styles.courseFooter}>
+                    {unavailable ? <p className={styles.nextLesson}>Não é possível assistir às aulas enquanto o acesso estiver {course.access_status === "expired" ? "expirado" : "bloqueado"}.</p> : <>
+                      <div className={styles.progressCopy}><span>Progresso do curso</span><strong>{course.progress}%</strong></div>
+                      <ProgressBar value={course.progress} />
+                      <p className={styles.nextLesson}>{course.continue_lesson ? course.completed ? "Curso concluído. Reveja as aulas quando quiser." : `${started ? "Continue em" : "Comece por"}: ${course.continue_lesson.title}` : "Aulas em preparação"}</p>
+                    </>}
+                    <span className={styles.courseAction}>{actionLabel} →</span>
+                  </div>
+                </div>
+              </article>
+            );
           })}
           </div>
         </section>
