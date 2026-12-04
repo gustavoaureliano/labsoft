@@ -1,5 +1,8 @@
 """Course and lesson content from the original backend-video showcase."""
 
+SEED_PASSWORD = "Teste-local-123456"
+CANDIDATE_NAME = "Mariana Costa"
+
 TEACHERS = {
     "professor": "Prof. Fulano da Silva",
     "clara": "Dra. Clara Mendonça",

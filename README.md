@@ -103,4 +103,25 @@ E2E_INTEGRATED=true node --test --test-concurrency=1 tests/e2e/integrated-onboar
 Para incluir a candidatura docente nessa rodada, exporte também
 `E2E_ADMIN_EMAIL` e `E2E_ADMIN_PASSWORD` com a conta administrativa do seed.
 
+### Seed da demonstração
+
+Use `scripts/local.sh seed` no ambiente local. Para carregar o mesmo cenário no
+deploy, execute na máquina do PostgreSQL, com `uv` e `ffmpeg` instalados:
+
+```sh
+scripts/deploy.sh seed --env-file /etc/aprovaai/deploy-seed.env
+```
+
+O arquivo deve definir `DATABASE_URL` com conexão pelo loopback ao banco
+`aprovaai` e `search_path=identity`, `FRONTEND_ORIGIN` e as URLs HTTPS
+`IDENTITY_URL`, `LEARNING_URL`, `CATALOG_URL`, `SUBSCRIPTION_URL`, `ACCESS_URL`,
+`ENGAGEMENT_URL`, `PSP_URL`, `PAYMENT_URL` e `CHECKOUT_URL`. `PSP_URL` deve
+identificar o Mock PSP. Mantenha esse arquivo fora do Git.
+
+Os dois comandos usam as contas `*.local@exemplo.com` e a senha
+`Teste-local-123456`. Se a demonstração já foi carregada com outras senhas,
+informe `PREVIOUS_DEMO_PASSWORD` e `PREVIOUS_ADMIN_PASSWORD` até concluir a
+troca. O seed verifica a credencial anterior e revoga as sessões das contas
+cujas senhas mudam, preservando os demais registros.
+
 As cinco contribuições foram incorporadas com histórico preservado. Identidade, catálogo, aulas, matrícula gratuita e acesso já se comunicam por HTTP. Pagamentos/planos e engajamento ainda estão em integração; esta branch não representa o produto completo.
