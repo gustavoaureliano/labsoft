@@ -12,6 +12,45 @@ TEACHERS = {
     "andre": "Prof. André Nascimento",
 }
 
+TEACHER_PROFILES = {
+    "professor": {
+        "bio": "Ensino Física a partir de situações do cotidiano, com diagramas e exercícios comentados para ligar os conceitos às questões de vestibular.",
+        "education": "Licenciatura em Física, com formação complementar em ensino de ciências.",
+        "experience": "Aulas de Física no ensino médio e em turmas preparatórias para o ENEM e a FUVEST.",
+        "expertise": "Mecânica, termodinâmica e introdução à física quântica",
+    },
+    "clara": {
+        "bio": "Uso esquemas e comparações para explicar como as células funcionam e como seus processos aparecem em questões de vestibular.",
+        "education": "Licenciatura em Ciências Biológicas e doutorado em Biologia Celular.",
+        "experience": "Ensino de Biologia no ensino médio e produção de materiais de revisão para vestibulares.",
+        "expertise": "Biologia celular, organelas, metabolismo e divisão celular",
+    },
+    "rafael": {
+        "bio": "Gosto de ensinar estatística com dados do dia a dia, mostrando como escolher uma medida e interpretar um gráfico antes de fazer as contas.",
+        "education": "Licenciatura em Matemática, com formação complementar em estatística aplicada.",
+        "experience": "Aulas de Matemática no ensino médio e oficinas de interpretação de dados para o ENEM.",
+        "expertise": "Estatística descritiva, probabilidade básica e leitura de gráficos",
+    },
+    "marina": {
+        "bio": "Ajudo estudantes a transformar uma ideia em tese, construir argumentos e revisar a redação com base nos critérios do ENEM.",
+        "education": "Licenciatura em Letras, com estudos em produção e revisão de textos.",
+        "experience": "Oficinas de escrita e correção comentada de redações para estudantes do ensino médio.",
+        "expertise": "Redação do ENEM, argumentação e revisão textual",
+    },
+    "lucas": {
+        "bio": "Apresento Química Orgânica pela estrutura das moléculas e por exemplos de produtos e materiais que os estudantes já conhecem.",
+        "education": "Licenciatura em Química.",
+        "experience": "Aulas de Química no ensino médio e resolução de questões em turmas preparatórias.",
+        "expertise": "Funções orgânicas, reações e polímeros",
+    },
+    "andre": {
+        "bio": "Ensino História do Brasil relacionando fontes, contextos sociais e mudanças políticas, com atenção à interpretação de questões.",
+        "education": "Licenciatura em História.",
+        "experience": "Ensino de História no ensino médio e preparação de atividades de análise de fontes para vestibulares.",
+        "expertise": "História do Brasil, sociedade colonial e formação da República",
+    },
+}
+
 # key, title, teacher, cover, subject, area, exams, summary, price, published, audience
 COURSES = (
     ("fisica-quantica", "Introdução à Física Quântica", "professor", "fisica-quantica.webp", "Física", "Ciências da Natureza", ["ENEM", "FUVEST"],

@@ -11,7 +11,7 @@ from decimal import Decimal
 from pathlib import Path
 from urllib.request import urlopen
 
-from showcase import CANDIDATE_NAME, SEED_PASSWORD, TEACHERS
+from showcase import CANDIDATE_NAME, SEED_PASSWORD, TEACHERS, TEACHER_PROFILES
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGINAL_ENV = ROOT.parent / "labsoft/backend/.env"
@@ -378,6 +378,19 @@ def seed(video_dir=None):
     print(f"Senha compartilhada de teste: {SEED_PASSWORD}")
 
 
+def seed_teacher_profiles(request, tokens, origin):
+    path = "/api/v1/profiles/me/teacher"
+    updated = 0
+    for name, defaults in TEACHER_PROFILES.items():
+        teacher = {"Authorization": f"Bearer {tokens[name]}", "Origin": origin}
+        profile = request("identity", "GET", path, teacher)
+        missing = {field: value for field, value in defaults.items() if not profile[field].strip()}
+        if missing:
+            request("identity", "PATCH", path, teacher, data={"details": json.dumps(missing)})
+            updated += 1
+    return updated
+
+
 def seed_content(urls, tokens, origin, run_dir, videos=None):
     """Populate the same scenario with the authenticated APIs of either environment."""
     import httpx
@@ -407,6 +420,9 @@ def seed_content(urls, tokens, origin, run_dir, videos=None):
             if result.status_code == 204:
                 return None
             return result.json()
+
+        updated_profiles = seed_teacher_profiles(request, tokens, origin)
+        print(f"Perfis públicos de professores preenchidos: {updated_profiles}")
 
         student = {"Authorization": f"Bearer {tokens['aluno']}", "Origin": origin}
         plan_student = {"Authorization": f"Bearer {tokens['aluno-plano']}", "Origin": origin}

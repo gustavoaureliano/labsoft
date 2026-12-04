@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 import unittest
@@ -5,8 +6,8 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from local import ROOT, local_url, seed_certificate, seed_course_purchase, seed_learning_activity, seed_question
-from showcase import COURSES, TEACHERS, lessons_for
+from local import ROOT, local_url, seed_certificate, seed_course_purchase, seed_learning_activity, seed_question, seed_teacher_profiles
+from showcase import COURSES, TEACHERS, TEACHER_PROFILES, lessons_for
 from showcase_materials import materials_for
 from showcase_videos import ANIMATED_FILES, seed_lesson_video
 
@@ -17,6 +18,7 @@ class SeedTests(unittest.TestCase):
         self.assertEqual(len({course[0] for course in COURSES}), len(COURSES))
         self.assertEqual(len({course[1] for course in COURSES}), len(COURSES))
         self.assertEqual(len(TEACHERS), 6)
+        self.assertEqual(set(TEACHER_PROFILES), set(TEACHERS))
         self.assertEqual({course[2] for course in COURSES}, set(TEACHERS))
         self.assertEqual(sum(course[9] for course in COURSES), 7)
         self.assertEqual(sum(len(lessons_for(course[0])) for course in COURSES), 157)
@@ -30,6 +32,27 @@ class SeedTests(unittest.TestCase):
         self.assertEqual(offerings["fisica-quantica"], ("29.90", True))
         self.assertGreaterEqual(len(lessons_for("fisica-enem-mecanica")), 2)
         self.assertEqual(len(lessons_for("fisica-quantica")), 5)
+
+    def test_teacher_profiles_fill_only_empty_fields(self):
+        tokens = {name: name for name in TEACHERS}
+        profiles = {name: dict(fields) for name, fields in TEACHER_PROFILES.items()}
+        profiles["professor"].update(bio="Biografia editada pelo professor", education="")
+
+        def handle(service, method, path, headers, *, data=None):
+            profile = profiles[headers["Authorization"].removeprefix("Bearer ")]
+            if method == "PATCH":
+                profile.update(json.loads(data["details"]))
+            return profile.copy()
+
+        request = Mock(side_effect=handle)
+        self.assertEqual(seed_teacher_profiles(request, tokens, "http://localhost:3000"), 1)
+        writes = [call for call in request.call_args_list if call.args[1] == "PATCH"]
+        self.assertEqual(len(writes), 1)
+        self.assertEqual(json.loads(writes[0].kwargs["data"]["details"]), {
+            "education": TEACHER_PROFILES["professor"]["education"],
+        })
+        self.assertEqual(seed_teacher_profiles(request, tokens, "http://localhost:3000"), 0)
+        self.assertEqual(profiles["professor"]["bio"], "Biografia editada pelo professor")
 
     def test_animated_media_replaces_the_placeholder_only_when_requested(self):
         lesson = {"id": "lesson", "media_id": "current"}
