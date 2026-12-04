@@ -315,9 +315,7 @@ def reconcile_now(min_age: float = 0, db: Session = Depends(get_session)) -> dic
     return reconcile(db, min_age)
 
 
-# ---- teacher payouts ---------------------------------------------------------------
-
-def require_teacher(request: Request) -> None:
+def authenticated_role(request: Request) -> str:
     authorization = request.headers.get("Authorization")
     if authorization is not None:
         parts = authorization.split()
@@ -340,9 +338,41 @@ def require_teacher(request: Request) -> None:
         if response.status_code in {401, 403}:
             raise HTTPException(response.status_code, "Sessão não autorizada")
         response.raise_for_status()
-        role = response.json()["role"]
+        return response.json()["role"]
     except (httpx.HTTPError, KeyError, TypeError, ValueError) as exc:
         raise HTTPException(503, "Serviço de identidade indisponível") from exc
+
+
+@app.get("/api/admin/sales")
+def admin_sales(
+    db: Session = Depends(get_session),
+    role: str = Depends(authenticated_role),
+    period: Literal["monthly", "annual"] = "monthly",
+) -> dict[str, int]:
+    if role != "admin":
+        raise HTTPException(403, "Ação exclusiva do administrador")
+
+    now = utcnow()
+    if period == "monthly":
+        start = now - timedelta(weeks=4)
+    elif now.month == 12:
+        start = datetime(now.year, 1, 1)
+    else:
+        start = datetime(now.year - 1, now.month + 1, 1)
+
+    revenue, purchases, subscriptions = db.execute(
+        select(
+            func.coalesce(func.sum(Payment.amount), 0),
+            func.count().filter(Payment.plan == "one_time"),
+            func.count().filter(Payment.plan == "monthly", Payment.kind == "initial"),
+        ).where(Payment.status == "paid", Payment.settled_at >= start, Payment.settled_at <= now)
+    ).one()
+    return {"revenue_cents": revenue, "course_purchases": purchases, "new_subscriptions": subscriptions}
+
+
+# ---- teacher payouts ---------------------------------------------------------------
+
+def require_teacher(role: str = Depends(authenticated_role)) -> None:
     if role != "teacher":
         raise HTTPException(403, "Ação exclusiva do professor")
 

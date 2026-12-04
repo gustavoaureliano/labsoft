@@ -100,11 +100,11 @@ def test_subscription_renewal_checks_plan_and_course_scope(api):
     assert client.post('/api/payments',json={**body,'course_id':str(uuid4())},headers=token()).status_code==422
 
 
-def _payment(db, amount, settled_at, status="paid"):
+def _payment(db, amount, settled_at, status="paid", *, plan="one_time", kind="initial"):
     key = str(uuid4())
     db.add(main.Payment(
-        idempotency_key=key, request_hash=key, user_id=uuid4(), item_id=uuid4(),
-        amount=amount, method="pix", kind="initial", plan="one_time",
+        idempotency_key=key, request_hash=key, user_id=uuid4(), item_id=uuid4() if plan == "one_time" else None,
+        amount=amount, method="pix", kind=kind, plan=plan,
         status=status, settled_at=settled_at, notified=True,
     ))
 
@@ -154,15 +154,9 @@ def test_closure_rejects_open_invalid_and_legacy_periods(api, monkeypatch):
         assert list(db.scalars(select(main.PayoutClosure))) == []
 
 
-def test_only_authenticated_teachers_can_see_rate_history(api, monkeypatch):
-    client, engine, _ = api
+@pytest.fixture
+def identity_roles(monkeypatch):
     monkeypatch.setenv("IDENTITY_URL", "http://identity")
-    monkeypatch.setenv("TEACHER_SHARE", "0.80")
-    with Session(engine) as db:
-        db.add(main.PayoutClosure(period="2025-01", teacher_share=Decimal("0.70"),
-                                  revenue=10000, teacher_pool=7000))
-        db.commit()
-
     class IdentityClient:
         def __init__(self, **kwargs):
             assert kwargs["follow_redirects"] is False
@@ -181,6 +175,52 @@ def test_only_authenticated_teachers_can_see_rate_history(api, monkeypatch):
             return httpx.Response(status, json={"role": role}, request=request)
 
     monkeypatch.setattr(main.httpx, "Client", IdentityClient)
+
+
+def test_admin_sales_counts_only_confirmed_payments_in_the_selected_period(api, identity_roles, monkeypatch):
+    client, engine, _ = api
+    monkeypatch.setattr(main, "utcnow", lambda: datetime(2026, 12, 4, 10))
+    with Session(engine) as db:
+        _payment(db, 2990, datetime(2026, 11, 6, 10))
+        _payment(db, 2990, datetime(2026, 12, 3))
+        _payment(db, 4990, datetime(2026, 12, 3), plan="monthly")
+        _payment(db, 4990, datetime(2026, 12, 4), plan="monthly", kind="renewal")
+        _payment(db, 2000, datetime(2026, 1, 1))
+        _payment(db, 9000, datetime(2025, 12, 31, 23, 59))
+        _payment(db, 9000, datetime(2026, 12, 5))
+        _payment(db, 9000, datetime(2026, 12, 3), status="failed")
+        _payment(db, 9000, None, status="pending")
+        db.commit()
+
+    path = "/api/admin/sales"
+    assert client.get(path).status_code == 401
+    for role in ("teacher", "student"):
+        assert client.get(path, headers={"Authorization": f"Bearer {role}"}).status_code == 403
+
+    client.cookies.set("aprovaai_access", "admin")
+    monthly = client.get(path)
+    assert monthly.headers["cache-control"] == "private, no-store"
+    assert monthly.json() == {"revenue_cents": 15960, "course_purchases": 2, "new_subscriptions": 1}
+    annual = client.get(path, params={"period": "annual"})
+    assert annual.json() == {"revenue_cents": 17960, "course_purchases": 3, "new_subscriptions": 1}
+    assert client.get(path, params={"period": "weekly"}).status_code == 422
+
+
+def test_admin_sales_returns_zero_for_an_empty_period(api, identity_roles):
+    client, _, _ = api
+    response = client.get("/api/admin/sales", headers={"Authorization": "Bearer admin"})
+    assert response.status_code == 200
+    assert response.json() == {"revenue_cents": 0, "course_purchases": 0, "new_subscriptions": 0}
+
+
+def test_only_authenticated_teachers_can_see_rate_history(api, identity_roles, monkeypatch):
+    client, engine, _ = api
+    monkeypatch.setenv("TEACHER_SHARE", "0.80")
+    with Session(engine) as db:
+        db.add(main.PayoutClosure(period="2025-01", teacher_share=Decimal("0.70"),
+                                   revenue=10000, teacher_pool=7000))
+        db.commit()
+
     path = "/api/teacher/payout-policy"
     assert client.get(path).status_code == 401
     assert client.get(path, headers={"Authorization": "Bearer expired"}).status_code == 401

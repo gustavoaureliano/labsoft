@@ -35,6 +35,7 @@ const nextConfig: NextConfig = {
       ...["courses", "teacher/courses", "admin/courses", "landing", "search", "recommendations"].flatMap(path => apiRoutes(catalog, path)),
       ...["library", "interactions", "questions", "notifications", "moderation", "analytics"].flatMap(path => apiRoutes(engagement, path)),
       { source: "/api/access", destination: `${services.access}/api/access` },
+      { source: "/api/admin/sales", destination: `${services.payment}/api/admin/sales` },
       { source: "/api/teacher/payout-policy", destination: `${services.payment}/api/teacher/payout-policy` },
       ...apiRoutes(services.checkout, "checkout"),
       ...apiRoutes(services.subscription, "subscriptions"),
