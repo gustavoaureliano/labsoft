@@ -994,7 +994,54 @@ def test_profile_read_update_and_user_isolation(api):
     assert api.client.get("/api/v1/profiles/me", headers=other_headers).status_code == 404
 
 
+AVATAR = "/api/v1/profiles/me/avatar"
 TEACHER_PROFILE = "/api/v1/profiles/me/teacher"
+
+
+@pytest.mark.parametrize("role", ["student", "admin"])
+def test_account_avatar_is_private_and_can_be_replaced_and_removed(api, role):
+    _, tokens, owner = api.account(role)
+    _, _, other = api.account("student")
+    assert api.client.get(AVATAR, headers=owner).status_code == 404
+
+    photo = BytesIO()
+    Image.new("RGBA", (800, 600), "blue").save(photo, format="PNG")
+    files = {"photo": ("avatar.png", photo.getvalue(), "image/png")}
+    assert api.client.put(AVATAR, files=files).status_code == 401
+    avatar_url = api.client.put(AVATAR, headers=owner, files=files).json()["avatar_url"]
+    assert avatar_url.startswith(AVATAR + "?v=")
+    assert api.client.get("/api/v1/profiles/me", headers=owner).json()["avatar_url"] == avatar_url
+    assert api.client.get(avatar_url).status_code == 401
+    assert api.client.get(avatar_url, headers=other).status_code == 404
+
+    response = api.client.get(avatar_url, headers=owner)
+    assert response.headers["content-type"] == "image/jpeg"
+    assert response.headers["cache-control"] == "private, no-store"
+    with Image.open(BytesIO(response.content)) as stored:
+        assert stored.size == (512, 384)
+
+    invalid = api.client.put(AVATAR, headers=owner, files={"photo": ("bad.png", b"bad", "image/png")})
+    assert invalid.status_code == 400
+    assert api.client.get("/api/v1/profiles/me", headers=owner).json()["avatar_url"] == avatar_url
+    assert api.client.put(AVATAR, headers=owner, files=files).json()["avatar_url"] != avatar_url
+    api.client.cookies.set("aprovaai_access", tokens.access_token, path="/api")
+    assert api.client.delete(AVATAR).status_code == 403
+    assert api.client.delete(AVATAR, headers={"Origin": api.settings.frontend_origin}).json()["avatar_url"] is None
+    assert api.client.get(avatar_url, headers=owner).status_code == 404
+
+
+def test_promoting_student_does_not_publish_private_avatar(api):
+    student, _, owner = api.account("student")
+    _, _, admin = api.account("admin")
+    photo = BytesIO()
+    Image.new("RGB", (32, 32), "blue").save(photo, format="PNG")
+    uploaded = api.client.put(AVATAR, headers=owner, files={"photo": ("avatar.png", photo.getvalue(), "image/png")})
+    assert uploaded.status_code == 200
+    promoted = api.client.patch(f"/api/v1/admin/users/{student.id}/role", headers=admin, json={"role": "teacher"})
+    assert promoted.status_code == 200
+    public = f"/api/v1/teachers/{student.id}"
+    assert api.client.get(public).json()["photo_url"] is None
+    assert api.client.get(public + "/photo").status_code == 404
 
 
 def test_teacher_profile_saves_and_clears_fields_without_changing_other_profiles(api):
@@ -1077,7 +1124,10 @@ def test_public_teacher_discloses_only_presentation_and_only_while_active(api):
         "/api/v1/profiles/me", headers=owner, json={"preferences": {"description": "Private preference"}},
     ).status_code == 200
     saved = api.client.patch(
-        TEACHER_PROFILE, headers=owner, data={"details": '{"bio":"Ensino Física.","expertise":"Física"}'},
+        TEACHER_PROFILE, headers=owner, data={"details": json.dumps({
+            "bio": "Ensino Física.", "expertise": "Física",
+            "education": "Licenciatura", "experience": "Dez anos de docência.",
+        })},
         files={"photo": ("photo.png", photo.getvalue(), "image/png")},
     )
     assert saved.status_code == 200, saved.text
@@ -1087,8 +1137,8 @@ def test_public_teacher_discloses_only_presentation_and_only_while_active(api):
     profile = public.json()
     photo_url = profile["photo_url"]
     assert profile == {
-        "display_name": "Test User", "bio": "Ensino Física.", "education": "",
-        "experience": "", "expertise": "Física", "photo_url": photo_url,
+        "display_name": "Test User", "bio": "Ensino Física.", "education": "Licenciatura",
+        "experience": "Dez anos de docência.", "expertise": "Física", "photo_url": photo_url,
     }
     assert photo_url.startswith(f"{path}/photo?v=")
     assert api.client.get(photo_url).headers["content-type"] == "image/jpeg"

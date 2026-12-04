@@ -13,6 +13,8 @@ import { getCurrentUserFromApi, isApiConfigured, request } from "@/lib/apiClient
 import styles from "./page.module.css";
 
 const storageKey = "aprovaai-profile-demo";
+const avatarEndpoint = "/api/v1/profiles/me/avatar";
+const photoTypes = ["image/jpeg", "image/png", "image/webp"];
 
 export type ProfileRole = "student" | "teacher" | "admin";
 
@@ -20,6 +22,7 @@ export function ProfilePage({ role = "student", publicProfile }: { role?: Profil
   const [form, setForm] = useState<Profile>(isApiConfigured ? {nickname:"",email:"",description:""} : initialProfile);
   const [savedName, setSavedName] = useState(isApiConfigured ? "Carregando perfil" : initialProfile.nickname);
   const [avatar, setAvatar] = useState<string | null>(null);
+  const [savingAvatar, setSavingAvatar] = useState(false);
   const [notice, setNotice] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const [preferences, setPreferences] = useState<ApiProfile["preferences"]>({});
@@ -90,9 +93,33 @@ export function ProfilePage({ role = "student", publicProfile }: { role?: Profil
     }
   };
 
+  async function saveAvatar(file?: File) {
+    setSavingAvatar(true);
+    try {
+      const body = file ? new FormData() : undefined;
+      if (file && body) body.set("photo", file);
+      const saved = await request<ApiProfile>(avatarEndpoint, { method: file ? "PUT" : "DELETE", body });
+      setProfile(saved);
+      setNotice(file ? "Foto do perfil atualizada." : "Foto do perfil removida.");
+    } catch (error) {
+      setNotice(`Não foi possível atualizar a foto: ${(error as Error).message}`);
+    } finally {
+      setSavingAvatar(false);
+    }
+  }
+
   const chooseAvatar = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
     if (!file) return;
+    if (isApiConfigured) {
+      if (!photoTypes.includes(file.type) || !file.size || file.size > 2 * 1024 * 1024) {
+        setNotice("Escolha uma foto JPEG, PNG ou WebP de até 2 MB.");
+        return;
+      }
+      void saveAvatar(file);
+      return;
+    }
     if (!file.type.startsWith("image/")) { setNotice("Escolha um arquivo de imagem."); return; }
     if (file.size > 5 * 1024 * 1024) { setNotice("A imagem deve ter até 5 MB."); return; }
     setAvatar(URL.createObjectURL(file));
@@ -110,10 +137,10 @@ export function ProfilePage({ role = "student", publicProfile }: { role?: Profil
 
       {publicProfile}
 
-      <div className={styles.topGrid}>
-        <section className={`${styles.card} ${styles.avatarCard}`} aria-labelledby="avatar-title">
+      <div className={role === "teacher" ? undefined : styles.topGrid}>
+        {role !== "teacher" && <section className={`${styles.card} ${styles.avatarCard}`} aria-labelledby="avatar-title">
           <div className={styles.avatarVisual}>
-            <button type="button" className={styles.avatarButton} disabled={isApiConfigured} onClick={() => fileInput.current?.click()} aria-label="Alterar avatar">
+            <button type="button" className={styles.avatarButton} disabled={savingAvatar} onClick={() => fileInput.current?.click()} aria-label="Alterar avatar">
               {isApiConfigured
                 ? <Avatar size="large" name={profile?.display_name ?? (form.email ? savedName : "")} image={photo} />
                 : <Avatar size="large" image={avatar} />}
@@ -122,11 +149,18 @@ export function ProfilePage({ role = "student", publicProfile }: { role?: Profil
           <div className={styles.avatarInfo}>
             <span className={styles.eyebrow}>Foto do perfil</span>
             <h2 id="avatar-title">{savedName}</h2>
-            <p>{role === "admin" ? "Administrador" : role === "teacher" ? "Professor" : "Estudante"}</p>
-            {isApiConfigured ? <span className={styles.avatarNote}>{role === "teacher" ? "Altere a foto no perfil público." : "Alteração de foto ainda não disponível."}</span> : <button type="button" className={styles.secondaryButton} onClick={() => fileInput.current?.click()}>Alterar foto</button>}
+            <p>{role === "admin" ? "Administrador" : "Estudante"}</p>
+            <div className={styles.avatarActions}>
+              <button type="button" className={styles.secondaryButton} disabled={savingAvatar} onClick={() => fileInput.current?.click()}>
+                {savingAvatar ? "Salvando..." : "Alterar foto"}
+              </button>
+              {isApiConfigured && photo && (
+                <button type="button" className={styles.secondaryButton} disabled={savingAvatar} onClick={() => void saveAvatar()}>Remover foto</button>
+              )}
+            </div>
           </div>
-          <input ref={fileInput} type="file" accept="image/*" className={styles.visuallyHidden} onChange={chooseAvatar} aria-label="Selecionar imagem do avatar" />
-        </section>
+          <input ref={fileInput} type="file" accept={isApiConfigured ? photoTypes.join(",") : "image/*"} className={styles.visuallyHidden} onChange={chooseAvatar} aria-label="Selecionar imagem do avatar" />
+        </section>}
 
         <section className={`${styles.card} ${styles.personalCard}`} aria-labelledby="personal-title">
           <div className={styles.sectionHeading}>

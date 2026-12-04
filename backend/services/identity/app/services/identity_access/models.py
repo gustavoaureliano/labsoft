@@ -123,6 +123,7 @@ class Profile(Base):
     avatar_url: Mapped[str | None] = mapped_column(
         String(1024)
     )
+    avatar_photo: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
     teacher_bio: Mapped[str | None] = mapped_column(Text)
     teacher_education: Mapped[str | None] = mapped_column(Text)
     teacher_experience: Mapped[str | None] = mapped_column(Text)
