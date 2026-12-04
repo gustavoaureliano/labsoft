@@ -98,7 +98,7 @@ export function ProfilePage() {
             </div>
           </div>
           <form onSubmit={save} className={styles.form}>
-            <label htmlFor="nickname">Apelido</label>
+            <label htmlFor="nickname">Nome</label>
             <input id="nickname" name="nickname" value={form.nickname} onChange={update("nickname")} required maxLength={60} />
 
             <label htmlFor="email">Email</label>
