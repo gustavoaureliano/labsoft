@@ -3,15 +3,15 @@
 .heading h1 { color: var(--primary); font-size: 30px; margin: 8px 0; }
 .heading p { color: var(--muted); font-size: 14px; margin: 0; }
 .eyebrow { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
-.period, .status { background: var(--primary-light); border-radius: 4px; color: var(--primary); font-size: 12px; padding: 8px 10px; white-space: nowrap; }
+.period, .status { background: var(--primary-light); border-radius: var(--radius-control); color: var(--primary); font-size: 12px; padding: 8px 10px; white-space: nowrap; }
 
 .metrics { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.metrics article, .card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.metrics article, .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
 .metrics article { min-height: 148px; padding: 22px 24px; }
 .metrics span { color: var(--muted); font-size: 13px; }
 .metrics strong { color: var(--primary); display: block; font-size: 28px; margin-top: 14px; }
 .metrics p { color: var(--muted); font-size: 12px; margin: 13px 0 0; }
-.metrics b { color: #37775a; }
+.metrics b { color: var(--success); }
 
 .card { padding: 26px 28px; }
 .cardHeader { align-items: flex-start; display: flex; gap: 18px; justify-content: space-between; }
@@ -33,7 +33,7 @@
 .engagement small.source { margin-top: 4px; }
 .filters { display: flex; flex-wrap: wrap; gap: 12px 18px; margin-top: 18px; }
 .filters label { color: var(--muted); display: grid; font-size: 12px; font-weight: 700; gap: 6px; }
-.filters select { background: #fff; border: 1px solid var(--border); border-radius: 6px; color: var(--text); font: inherit; font-size: 13px; min-height: 40px; padding: 8px 10px; }
+.filters select { background: #fff; border: 1px solid var(--border); border-radius: var(--radius-card); color: var(--text); font: inherit; font-size: 13px; min-height: 40px; padding: 8px 10px; }
 .filters select:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 .tableWrap { overflow-x: auto; }

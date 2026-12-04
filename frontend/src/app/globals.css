@@ -6,6 +6,15 @@
   --border: #dce5e8;
   --background: #f6f8f9;
   --surface: #ffffff;
+  --primary-hover: #064b63;
+  --success: #20664d;
+  --warning: #80510b;
+  --danger: #9e3434;
+  --radius-control: 8px;
+  --radius-card: 14px;
+  --space-section: clamp(40px, 7vw, 84px);
+  --title-size: clamp(1.75rem, 3vw, 2.5rem);
+  --motion-enter: 450ms;
   --action-shadow: 0 4px 12px rgb(7 90 118 / 18%);
   --card-hover-border: #b8d3dc;
   --card-hover-shadow: 0 6px 18px rgb(7 90 118 / 10%);
@@ -21,6 +30,11 @@ body {
   background: var(--background);
   color: var(--text);
   margin: 0;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-heading), var(--font-rubik), system-ui, sans-serif;
+  text-wrap: balance;
 }
 
 button,
@@ -47,5 +61,6 @@ a, button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --hover-duration: 0ms; --menu-hover-duration: 0ms; --sidebar-toggle-duration: 0ms; }
+  html { scroll-behavior: auto; }
+  :root { --motion-enter: 0ms; --hover-duration: 0ms; --menu-hover-duration: 0ms; --sidebar-toggle-duration: 0ms; }
 }

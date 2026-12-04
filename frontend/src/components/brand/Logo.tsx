@@ -8,10 +8,10 @@ export function Logo({ href = "/" }: { href?: string }) {
       <Image
         alt="AprovaAí"
         className={styles.image}
-        height={70}
+        height={48}
         priority
         src="/aprova-ai-logo.svg"
-        width={280}
+        width={156}
       />
     </Link>
   );

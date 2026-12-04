@@ -78,7 +78,7 @@
   padding: 30px;
 }
 
-.featuredContent h2 {
+.featuredContent h3 {
   color: var(--text);
   font-size: 24px;
   margin: 8px 0;
@@ -120,8 +120,8 @@
 .progressCopy span { color: var(--muted); }
 .progressCopy strong { color: var(--primary); }
 
-.continueAction { color: var(--primary); font-size: 13px; font-weight: 700; margin-top: 22px; }
-.featuredCourse:hover .continueAction { color: #064b63; text-decoration: underline; text-underline-offset: 3px; }
+.continueAction { align-self: flex-start; background: var(--primary); border-radius: var(--radius-control); color: var(--surface); font-size: .875rem; font-weight: 700; margin-top: 22px; padding: 12px 16px; }
+.featuredCourse:hover .continueAction { background: var(--primary-hover); box-shadow: var(--action-shadow); }
 
 .lessonRail { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; display: flex; flex-direction: column; padding: 22px; }
 .lessonRail h3 { font-size: 20px; margin: 6px 0 16px; }

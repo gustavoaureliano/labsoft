@@ -111,3 +111,77 @@
   .accountLinks { gap: 10px; }
   .accountLinks .primaryLink { padding-inline: 10px; }
 }
+
+.mobileMenu { display: none; }
+.countdown:empty { display: none; }
+.countdown { background: var(--primary-light); color: var(--primary); padding: 10px var(--landing-gutter); text-align: center; }
+.countdown p { margin: 0; font-weight: 600; }
+.hero { min-height: 530px; }
+.hero h1 { text-wrap: balance; }
+.preview { position: relative; }
+.previewCaption { position: relative; }
+.previewCaption [role="progressbar"] > span { transform-origin: left; }
+
+.subjects, .features {
+  margin: 0 auto;
+  max-width: 1200px;
+  padding-inline: var(--landing-gutter);
+  scroll-margin-top: 110px;
+}
+
+.subjects { color: var(--primary); margin-bottom: var(--space-section); }
+.subjectViewport { overflow: hidden; }
+.subjectTrack { display: flex; width: max-content; }
+.subjectTrack ul { display: flex; gap: 12px; list-style: none; margin: 10px 0 0; padding: 0 12px 0 0; }
+.subjectTrack li { background: var(--primary-light); border-radius: 999px; font-weight: 600; padding: 10px 20px; }
+.subjects label { font-size: .875rem; cursor: pointer; }
+.subjects input:checked ~ .subjectViewport { overflow-x: auto; }
+.subjects input:checked ~ .subjectViewport .subjectTrack { animation-play-state: paused; }
+
+.features { padding-bottom: var(--space-section); }
+.features h2 { font-size: var(--title-size); margin: 0 0 16px; }
+.featureGrid { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.featureGrid article { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: clamp(16px, 3vw, 28px); }
+.featureGrid article h3 { margin: 0; }
+.featureGrid article p { color: var(--muted); line-height: 1.55; }
+.featureGrid a { color: var(--primary); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.featureGrid .planHighlight { background: var(--primary-light); border-color: var(--primary); }
+.teacherList { display: flex; flex-wrap: wrap; gap: 12px; list-style: none; padding: 0; }
+.teacherList li { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control); padding: 12px 16px; }
+
+@keyframes show-preview {
+  from { opacity: .65; transform: translateY(10px); }
+}
+@keyframes show-progress {
+  from { transform: scaleX(0); }
+}
+@keyframes scroll-subjects {
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .preview { animation: show-preview var(--motion-enter) ease-out both; }
+  .previewCaption [role="progressbar"] > span { animation: show-progress 650ms 180ms ease-out both; }
+  .subjectTrack { animation: scroll-subjects 24s linear infinite; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subjects > input, .subjects > label, .subjectTrack ul[aria-hidden] { display: none; }
+  .subjectViewport { overflow-x: auto; }
+}
+
+@media (max-width: 800px) {
+  .hero { min-height: 0; }
+  .sectionLinks { display: none; }
+  .mobileMenu { display: block; order: 1; }
+  .mobileMenu summary { display: grid; place-items: center; color: var(--primary); cursor: pointer; list-style: none; min-height: 44px; min-width: 44px; font-size: 1.25rem; }
+  .mobileMenu summary::-webkit-details-marker { display: none; }
+  .mobileMenu nav { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control); box-shadow: var(--card-hover-shadow); display: grid; inset: 100% var(--landing-gutter) auto auto; min-width: 180px; position: absolute; }
+  .mobileMenu nav a { color: var(--primary); font-weight: 600; padding: 12px; }
+  .mobileMenu nav a:hover { background: var(--primary-light); }
+  .accountLinks { margin-left: auto; }
+  .accountLinks > a:not(.primaryLink) { display: none; }
+}
+
+@media (max-width: 600px) {
+  .featureGrid { grid-template-columns: 1fr; }
+}

@@ -46,7 +46,7 @@ export function WorkspaceShell({
   const navigationLabel = role === "student" ? "Navegação principal" : role === "teacher" ? "Navegação do professor" : "Navegação administrativa";
 
   return (
-    <div className={`${styles.shell} ${header.type === "search" ? styles.searchHeader : ""} ${collapsed ? styles.collapsed : ""} ${animate ? styles.canAnimate : ""} ${videoPage ? styles.videoPage : ""}`}>
+    <div className={`${styles.shell} ${role === "student" ? styles.student : ""} ${header.type === "search" ? styles.searchHeader : ""} ${collapsed ? styles.collapsed : ""} ${animate ? styles.canAnimate : ""} ${videoPage ? styles.videoPage : ""}`}>
       <header className={styles.topbar}>
         <div className={styles.brandGroup}>
           <button className={styles.toggle} type="button" onClick={toggle} aria-controls={navigationId} aria-expanded={!collapsed} aria-label={collapsed ? "Expandir menu" : "Recolher menu"} title={collapsed ? "Expandir menu" : "Recolher menu"}>

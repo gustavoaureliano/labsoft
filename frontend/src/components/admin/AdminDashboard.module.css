@@ -4,21 +4,21 @@
 .heading h1 { color: var(--primary); font-size: 30px; margin: 8px 0; }
 .heading p { color: var(--muted); font-size: 14px; margin: 0; }
 .eyebrow { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
-.demoBadge { background: var(--primary-light); border-radius: 4px; color: var(--primary); font-size: 12px; padding: 8px 10px; white-space: nowrap; }
+.demoBadge { background: var(--primary-light); border-radius: var(--radius-control); color: var(--primary); font-size: 12px; padding: 8px 10px; white-space: nowrap; }
 
 .metrics { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.metricCard, .chartCard, .healthCard { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.metricCard, .chartCard, .healthCard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
 .metricCard { min-height: 154px; padding: 22px 24px; }
 .metricCard h2 { color: var(--muted); font-size: 13px; font-weight: 400; margin: 0 0 14px; }
 .metricCard > strong { color: var(--primary); display: block; font-size: 28px; line-height: 1.1; }
 .metricCard p { color: var(--muted); font-size: 12px; margin: 14px 0 0; }
-.metricCard p span { color: #37775a; font-weight: 700; }
+.metricCard p span { color: var(--success); font-weight: 700; }
 
 .chartCard { padding: 26px 28px 30px; }
 .chartHeader { align-items: flex-start; display: flex; gap: 20px; justify-content: space-between; }
 .chartHeader h2, .healthCard h2 { font-size: 20px; margin: 6px 0; }
 .chartHeader p, .healthCard p { color: var(--muted); font-size: 12px; margin: 0; }
-.periodControls { background: var(--background); border: 1px solid var(--border); border-radius: 4px; display: flex; flex: 0 0 auto; padding: 3px; }
+.periodControls { background: var(--background); border: 1px solid var(--border); border-radius: var(--radius-control); display: flex; flex: 0 0 auto; padding: 3px; }
 .periodControls button { background: transparent; border: 0; border-radius: 3px; color: var(--muted); cursor: pointer; font-size: 13px; min-height: 40px; padding: 8px 12px; }
 .periodControls button:hover { background: var(--primary-light); color: var(--primary); }
 .periodControls button[aria-pressed="true"] { background: var(--primary); box-shadow: 0 2px 6px rgb(7 90 118 / 16%); color: #fff; font-weight: 700; }

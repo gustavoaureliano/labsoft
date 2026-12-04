@@ -81,3 +81,61 @@
 .navItem { position: relative; }
 .navBadge { background: #b04a4a; border-radius: 999px; color: #fff; font-size: 11px; font-weight: 700; line-height: 1; margin-left: auto; min-width: 20px; padding: 4px 6px; text-align: center; }
 .collapsed .navBadge { margin: 0; min-width: 0; padding: 3px 5px; position: absolute; right: 4px; top: 4px; font-size: 9px; }
+
+.topbar { background: var(--surface); border-bottom: 1px solid var(--border); }
+.navItem { border-radius: var(--radius-control); }
+.sidebar { padding-top: 14px; }
+.sidebar .footer p { color: var(--muted); }
+
+.student .toggle, .student .sidebar .footer { display: none; }
+.student .sidebar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  border-right: 0;
+  height: auto;
+  overflow: visible;
+  padding: 6px 18px;
+  position: sticky;
+  top: 70px;
+  width: auto;
+  z-index: 20;
+}
+
+.student .navigation {
+  display: flex;
+  justify-content: safe center;
+  max-width: 100%;
+  overflow-x: auto;
+  width: 100%;
+}
+
+.student .navItem {
+  box-shadow: none;
+  flex: 0 0 auto;
+  gap: 8px;
+  padding-inline: 12px;
+}
+
+.student .navLabel { display: inline; }
+.student .content { margin-left: 0; }
+
+@media (max-width: 600px) {
+  .student .sidebar {
+    inset: auto 0 0;
+    padding: 5px 8px max(5px, env(safe-area-inset-bottom));
+    position: fixed;
+  }
+
+  .student .navItem {
+    flex-direction: column;
+    font-size: .8125rem;
+    gap: 4px;
+    justify-content: center;
+    min-height: 52px;
+    padding: 6px 10px;
+  }
+
+  .student .navItem svg { display: block; }
+  .student .content { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+  .sidebar { align-items: center; padding-block: 8px; }
+}
