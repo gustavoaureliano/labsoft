@@ -10,6 +10,7 @@ import { useDemoStorage } from "@/lib/useDemoStorage";
 import { useApi, type Course } from "@/lib/api/learning";
 import { isApiConfigured } from "@/lib/apiClient";
 import { enrollFreeCourse } from "@/lib/api/commerce";
+import { TeacherProfileLink } from "@/components/teacher/TeacherProfileLink";
 import styles from "./Commerce.module.css";
 
 export function CourseDetails({ course }: { course: CatalogCourse }) {
@@ -100,7 +101,7 @@ export function CourseDetails({ course }: { course: CatalogCourse }) {
         </section>
         <div className={styles.page}>
           <section className={styles.section}><h2>Para quem é</h2><p>{course.audience}</p></section>
-          <section className={styles.section}><h2>Professor</h2><p><strong>{course.teacher}</strong></p><p>Conteúdo organizado para uma preparação objetiva e progressiva.</p></section>
+          <section className={styles.section}><h2>Professor</h2><p><TeacherProfileLink teacherId={course.teacherId} name={course.teacher} /></p></section>
         </div>
       </div>
     </div>

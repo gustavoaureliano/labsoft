@@ -1,0 +1,9 @@
+.link {
+  color: var(--primary);
+  position: relative;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  z-index: 2;
+}
+
+.link:hover { text-decoration-thickness: 2px; }

@@ -31,6 +31,7 @@ const nextConfig: NextConfig = {
         source: `/api/${path}/:path*`, destination: `${engagement}/api/${path}/:path*`,
       })),
       { source: "/api/access", destination: `${services.access}/api/access` },
+      { source: "/api/teacher/payout-policy", destination: `${services.payment}/api/teacher/payout-policy` },
       { source: "/api/checkout/:path*", destination: `${services.checkout}/api/checkout/:path*` },
       { source: "/api/subscriptions/:path*", destination: `${services.subscription}/api/subscriptions/:path*` },
       ...(process.env.NEXT_PUBLIC_AUTH_ENABLED === "true" ? [] : [

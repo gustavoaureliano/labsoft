@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { findDemoCourse } from "@/data/demoCourses";
 import { apiFetch, type ApiTeacherAnalytics } from "@/lib/engagementApi";
-import { isApiConfigured } from "@/lib/apiClient";
+import { isApiConfigured, request } from "@/lib/apiClient";
 import { TeacherShell } from "./TeacherShell";
 import styles from "./TeacherMonetization.module.css";
 
@@ -35,6 +35,67 @@ function formatNumber(value: number | null | undefined, digits = 0) {
 
 function formatPercent(value: number | null | undefined) {
   return value === null || value === undefined ? "—" : `${formatNumber(value, 1)}%`;
+}
+
+type PayoutPolicy = {
+  teacher_share: string;
+  history: { period: string; teacher_share: string }[];
+};
+
+const payoutPercent = new Intl.NumberFormat("pt-BR", {
+  style: "percent", maximumFractionDigits: 4,
+});
+
+function TeacherPayoutReport() {
+  const [policy, setPolicy] = useState<PayoutPolicy | null>(null);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    if (!isApiConfigured) return;
+    const controller = new AbortController();
+    request<PayoutPolicy>("/api/teacher/payout-policy", { signal: controller.signal })
+      .then((result) => { if (!controller.signal.aborted) setPolicy(result); })
+      .catch(() => { if (!controller.signal.aborted) setError(true); });
+    return () => controller.abort();
+  }, []);
+
+  const rate = isApiConfigured ? policy?.teacher_share : "0.70";
+
+  return (
+    <section className={styles.card} aria-labelledby="payout-title">
+      <div className={styles.cardHeader}>
+        <h2 id="payout-title">Regra de repasse</h2>
+      </div>
+      {rate !== undefined && (
+        <dl className={styles.payoutRate}>
+          <div>
+            <dt>{isApiConfigured ? "Percentual atual do fundo docente" : "Percentual padrão na demonstração"}</dt>
+            <dd>{payoutPercent.format(Number(rate))}</dd>
+          </div>
+        </dl>
+      )}
+      <p>O fundo usa como base a receita dos pagamentos liquidados no mês. A distribuição entre professores é proporcional ao tempo assistido dos seus cursos.</p>
+      {isApiConfigured && !policy && (
+        error
+          ? <p role="alert">Não foi possível carregar a regra e o histórico de repasses.</p>
+          : <p role="status">Carregando a regra e o histórico de repasses…</p>
+      )}
+      {policy && (
+        <div className={styles.payoutHistory}>
+          <h3>Taxas aplicadas por mês</h3>
+          {policy.history.length > 0 ? (
+            <table>
+              <thead><tr><th scope="col">Mês de referência</th><th scope="col">Percentual aplicado</th></tr></thead>
+              <tbody>{policy.history.map(({ period, teacher_share }) => {
+                const [year, month] = period.split("-");
+                return <tr key={period}><th scope="row">{month}/{year}</th><td>{payoutPercent.format(Number(teacher_share))}</td></tr>;
+              })}</tbody>
+            </table>
+          ) : <p>Nenhum fechamento com percentual registrado.</p>}
+        </div>
+      )}
+    </section>
+  );
 }
 
 function TeacherEngagementReport() {
@@ -140,7 +201,8 @@ function TeacherEngagementReport() {
 export function TeacherMonetization() {
   if (isApiConfigured) return <TeacherShell><div className={styles.page}>
     <header className={styles.heading}><div><h1>Monetização e desempenho</h1>
-      <p>Relatórios financeiros e repasses docentes ainda não estão disponíveis.</p></div></header>
+      <p>Consulte a regra de repasse e acompanhe o desempenho dos seus cursos.</p></div></header>
+    <TeacherPayoutReport />
     <TeacherEngagementReport />
   </div></TeacherShell>;
 
@@ -155,6 +217,8 @@ export function TeacherMonetization() {
           </div>
           <span className={styles.period}>Dados financeiros demonstrativos</span>
         </header>
+
+        <TeacherPayoutReport />
 
         <section className={styles.metrics} aria-label="Resumo financeiro">
           <article><span>Receita mensal</span><strong>R$ 9.240</strong><p><b>+10,8%</b> sobre o mês anterior</p></article>

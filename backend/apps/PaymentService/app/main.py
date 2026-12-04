@@ -5,6 +5,7 @@ import logging
 import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
+from decimal import Decimal, InvalidOperation
 from typing import Literal
 from uuid import UUID
 import secrets
@@ -12,7 +13,7 @@ import secrets
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Response, Request
 from pydantic import BaseModel
-from sqlalchemy import UniqueConstraint, func, select
+from sqlalchemy import BigInteger, CheckConstraint, Numeric, String, UniqueConstraint, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
@@ -28,7 +29,7 @@ CONTENT_URL = os.getenv("CONTENT_URL", "http://localhost:8006")  # mock of media
 SELF_URL = os.getenv("PAYMENT_SELF_URL", "http://localhost:8004")  # where the PSP sends webhooks
 RECONCILE_INTERVAL_S = float(os.getenv("RECONCILE_INTERVAL_S", "2"))
 RECONCILE_MIN_AGE_S = float(os.getenv("RECONCILE_MIN_AGE_S", "5"))  # give the webhook a chance first
-TEACHER_SHARE = float(os.getenv("TEACHER_SHARE", "0.7"))  # share of paid revenue paid out to teachers
+RATE_PRECISION = Decimal("0.000001")
 
 METHODS = {"pix", "credito", "boleto"}
 
@@ -71,6 +72,44 @@ class Payout(Base):
 
     def view(self) -> dict:
         return {c: getattr(self, c) for c in ("id", "period", "item_id", "teacher_id", "seconds", "amount", "status")}
+
+
+class PayoutClosure(Base):
+    __tablename__ = "payout_closure"
+    __table_args__ = (
+        CheckConstraint("teacher_share BETWEEN 0 AND 1", name="ck_payout_closure_teacher_share"),
+    )
+    period: Mapped[str] = mapped_column(String(7), primary_key=True)
+    teacher_share: Mapped[Decimal] = mapped_column(Numeric(7, 6))
+    revenue: Mapped[int] = mapped_column(BigInteger)  # cents
+    teacher_pool: Mapped[int] = mapped_column(BigInteger)  # cents
+    closed_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class PayoutPeriodRate(BaseModel):
+    period: str
+    teacher_share: Decimal
+
+
+class TeacherPayoutPolicy(BaseModel):
+    teacher_share: Decimal
+    history: list[PayoutPeriodRate]
+
+
+class PayoutClosureOut(PayoutPeriodRate):
+    revenue: int
+    teacher_pool: int
+    closed_at: datetime
+
+
+def configured_teacher_share() -> Decimal:
+    try:
+        share = Decimal(os.getenv("TEACHER_SHARE", "0.7"))
+        if share.is_finite() and 0 <= share <= 1 and share == share.quantize(RATE_PRECISION):
+            return share
+    except InvalidOperation:
+        pass
+    raise RuntimeError("TEACHER_SHARE deve estar entre 0 e 1, com até seis casas decimais.")
 
 
 # ---- PSP + notification plumbing ------------------------------------------------
@@ -156,6 +195,7 @@ async def lifespan(_: FastAPI):
     init_db()
     if len(os.getenv("INTERNAL_SERVICE_TOKEN", "")) < 16:
         raise RuntimeError("Configure INTERNAL_SERVICE_TOKEN for the payment service")
+    configured_teacher_share()
     task = asyncio.create_task(reconcile_loop())
     yield
     task.cancel()
@@ -277,6 +317,106 @@ def reconcile_now(min_age: float = 0, db: Session = Depends(get_session)) -> dic
 
 # ---- teacher payouts ---------------------------------------------------------------
 
+def require_teacher(request: Request) -> None:
+    authorization = request.headers.get("Authorization")
+    if authorization is not None:
+        parts = authorization.split()
+        if len(parts) != 2 or parts[0].lower() != "bearer":
+            raise HTTPException(401, "Bearer inválido")
+        access = parts[1]
+    else:
+        access = request.cookies.get("aprovaai_access")
+        if not access:
+            raise HTTPException(401, "Autenticação obrigatória")
+
+    identity_url = os.getenv("IDENTITY_URL", "").rstrip("/")
+    if not identity_url:
+        raise HTTPException(503, "Serviço de identidade indisponível")
+    try:
+        with httpx.Client(timeout=4, trust_env=False, follow_redirects=False) as client:
+            response = client.get(
+                f"{identity_url}/api/v1/auth/me", headers={"Authorization": f"Bearer {access}"}
+            )
+        if response.status_code in {401, 403}:
+            raise HTTPException(response.status_code, "Sessão não autorizada")
+        response.raise_for_status()
+        role = response.json()["role"]
+    except (httpx.HTTPError, KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(503, "Serviço de identidade indisponível") from exc
+    if role != "teacher":
+        raise HTTPException(403, "Ação exclusiva do professor")
+
+
+@app.get("/api/teacher/payout-policy", response_model=TeacherPayoutPolicy)
+def teacher_payout_policy(
+    _: None = Depends(require_teacher),
+    db: Session = Depends(get_session),
+) -> TeacherPayoutPolicy:
+    rows = db.execute(select(PayoutClosure.period, PayoutClosure.teacher_share)
+                      .order_by(PayoutClosure.period.desc()))
+    return TeacherPayoutPolicy(
+        teacher_share=configured_teacher_share(),
+        history=[PayoutPeriodRate(period=period, teacher_share=share) for period, share in rows],
+    )
+
+
+def payout_period_bounds(period: str) -> tuple[datetime, datetime]:
+    try:
+        start = datetime.strptime(period, "%Y-%m")
+        if period != f"{start.year:04d}-{start.month:02d}":
+            raise ValueError
+        end = (start.replace(day=28) + timedelta(days=4)).replace(day=1)
+    except (ValueError, OverflowError) as exc:
+        raise HTTPException(400, "O período deve ter o formato AAAA-MM") from exc
+    return start, end
+
+
+def close_payout_period(db: Session, period: str) -> PayoutClosure:
+    start, end = payout_period_bounds(period)
+    existing = db.get(PayoutClosure, period)
+    if existing is not None:
+        return existing
+    if utcnow() < end:
+        raise HTTPException(409, "O mês ainda está em andamento")
+    if db.scalar(select(Payout.id).where(Payout.period == period).limit(1)) is not None:
+        concurrent = db.get(PayoutClosure, period)
+        if concurrent is not None:
+            return concurrent
+        # Legacy payouts do not establish which rate or revenue was used.
+        raise HTTPException(409, "O período tem repasses legados sem taxa registrada")
+
+    revenue = db.scalar(select(func.coalesce(func.sum(Payment.amount), 0)).where(
+        Payment.status == "paid", Payment.settled_at >= start, Payment.settled_at < end
+    ))
+    share = configured_teacher_share()
+    closure = PayoutClosure(period=period, teacher_share=share, revenue=revenue,
+                            teacher_pool=int(revenue * share))
+    db.add(closure)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        winner = db.get(PayoutClosure, period)
+        if winner is None:
+            raise
+        return winner
+    return closure
+
+
+@app.post("/api/internal/payout-closures/{period}", response_model=PayoutClosureOut)
+def record_payout_closure(
+    period: str,
+    service_token: str | None = Header(default=None, alias="X-Service-Token"),
+    db: Session = Depends(get_session),
+) -> PayoutClosureOut:
+    require_service_token(service_token)
+    closure = close_payout_period(db, period)
+    return PayoutClosureOut(
+        period=closure.period, teacher_share=closure.teacher_share,
+        revenue=closure.revenue, teacher_pool=closure.teacher_pool, closed_at=closure.closed_at,
+    )
+
+
 def _settle_payouts(db: Session, payouts: list[Payout]) -> None:
     for payout in payouts:
         if payout.status == "paid":
@@ -294,25 +434,22 @@ def run_payouts(period: str, db: Session = Depends(get_session)) -> dict:
     """Pay teachers for a period (YYYY-MM): TEACHER_SHARE of the revenue paid in that period,
     split across items by watch time (Metering); each item's share goes to its owner.
     Idempotent: a period is computed once, re-running only finishes unsettled transfers."""
-    try:
-        start = datetime.strptime(period, "%Y-%m")
-    except ValueError:
-        raise HTTPException(400, "period must be YYYY-MM")
-    end = (start.replace(day=28) + timedelta(days=4)).replace(day=1)
-
+    start, end = payout_period_bounds(period)
+    closure = db.get(PayoutClosure, period)
     payouts = list(db.scalars(select(Payout).where(Payout.period == period)))
-    revenue = db.scalar(select(func.coalesce(func.sum(Payment.amount), 0)).where(
-        Payment.status == "paid", Payment.settled_at >= start, Payment.settled_at < end))
     if not payouts:
-        try:
-            usage = httpx.get(f"{METERING_URL}/api/usage/summary", timeout=5,
-                              params={"from": start.isoformat(), "to": end.isoformat()}).json()["items"]
-            owners = httpx.get(f"{CONTENT_URL}/api/items/owners", timeout=5).json()
-        except (httpx.HTTPError, ValueError, KeyError) as e:
-            raise HTTPException(502, f"upstream service error: {e}")
-        watched = [(u["item_id"], u["seconds"], owners[str(u["item_id"])]) for u in usage if str(u["item_id"]) in owners]
-        total, pool = sum(s for _, s, _ in watched), int(revenue * TEACHER_SHARE)
-        if pool > 0 and total > 0:
+        closure = closure or close_payout_period(db, period)
+        pool = closure.teacher_pool
+        if pool > 0:
+            try:
+                usage = httpx.get(f"{METERING_URL}/api/usage/summary", timeout=5,
+                                  params={"from": start.isoformat(), "to": end.isoformat()}).json()["items"]
+                owners = httpx.get(f"{CONTENT_URL}/api/items/owners", timeout=5).json()
+                watched = [(u["item_id"], u["seconds"], owners[str(u["item_id"])])
+                           for u in usage if str(u["item_id"]) in owners and u["seconds"] > 0]
+            except (httpx.HTTPError, ValueError, KeyError) as e:
+                raise HTTPException(502, f"upstream service error: {e}")
+            total = sum(seconds for _, seconds, _ in watched)
             for item_id, seconds, teacher_id in watched:
                 db.add(Payout(period=period, item_id=item_id, teacher_id=teacher_id, seconds=seconds,
                               amount=pool * seconds // total, status="due"))
@@ -325,7 +462,9 @@ def run_payouts(period: str, db: Session = Depends(get_session)) -> dict:
         _settle_payouts(db, payouts)
     except httpx.HTTPError as e:
         raise HTTPException(502, f"PSP transfer failed, re-run to retry: {e}")
-    return {"period": period, "revenue": revenue, "teacher_pool": int(revenue * TEACHER_SHARE),
+    return {"period": period, "revenue": closure.revenue if closure is not None else None,
+            "teacher_pool": closure.teacher_pool if closure is not None else None,
+            "teacher_share": closure.teacher_share if closure is not None else None,
             "payouts": [p.view() for p in payouts]}
 
 

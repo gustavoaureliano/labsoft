@@ -1,6 +1,6 @@
 'use client';
 
-import { startTransition, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { startTransition, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Avatar } from "./Avatar";
@@ -16,7 +16,7 @@ type ApiProfile = {display_name: string; preferences: Record<string, string | nu
 
 export type ProfileRole = "student" | "teacher" | "admin";
 
-export function ProfilePage({ role = "student" }: { role?: ProfileRole }) {
+export function ProfilePage({ role = "student", publicProfile }: { role?: ProfileRole; publicProfile?: ReactNode }) {
   const [form, setForm] = useState<Profile>(isApiConfigured ? {nickname:"",email:"",description:""} : initialProfile);
   const [savedName, setSavedName] = useState(isApiConfigured ? "Carregando perfil" : initialProfile.nickname);
   const [avatar, setAvatar] = useState<string | null>(null);
@@ -106,6 +106,8 @@ export function ProfilePage({ role = "student" }: { role?: ProfileRole }) {
           <p>{role === "student" ? "Gerencie seus dados pessoais e sua assinatura." : role === "teacher" ? "Gerencie seus dados pessoais e a segurança da sua conta de professor." : "Gerencie seus dados pessoais e a segurança da sua conta de administrador."}</p>
         </div>
       </header>
+
+      {publicProfile}
 
       <div className={styles.topGrid}>
         <section className={`${styles.card} ${styles.avatarCard}`} aria-labelledby="avatar-title">
