@@ -14,6 +14,14 @@ const services = {
   metering: process.env.METERING_URL ?? "http://127.0.0.1:18109",
 };
 
+function apiRoutes(base: string, path: string) {
+  const source = `/api/${path}`;
+  return [
+    { source, destination: `${base}${source}` },
+    { source: `${source}/:path*`, destination: `${base}${source}/:path*` },
+  ];
+}
+
 const nextConfig: NextConfig = {
   allowedDevOrigins: devOrigin ? [devOrigin] : [],
   async rewrites() {
@@ -24,16 +32,12 @@ const nextConfig: NextConfig = {
     return [
       { source: "/api/v1/:path*", destination: `${identity}/api/v1/:path*` },
       { source: "/api/media/:id/download", destination: `${catalog}/api/media/:id/download` },
-      ...["courses", "teacher/courses", "admin/courses", "landing", "search", "recommendations"].map(path => ({
-        source: `/api/${path}/:path*`, destination: `${catalog}/api/${path}/:path*`,
-      })),
-      ...["library", "interactions", "questions", "notifications", "moderation", "analytics"].map(path => ({
-        source: `/api/${path}/:path*`, destination: `${engagement}/api/${path}/:path*`,
-      })),
+      ...["courses", "teacher/courses", "admin/courses", "landing", "search", "recommendations"].flatMap(path => apiRoutes(catalog, path)),
+      ...["library", "interactions", "questions", "notifications", "moderation", "analytics"].flatMap(path => apiRoutes(engagement, path)),
       { source: "/api/access", destination: `${services.access}/api/access` },
       { source: "/api/teacher/payout-policy", destination: `${services.payment}/api/teacher/payout-policy` },
-      { source: "/api/checkout/:path*", destination: `${services.checkout}/api/checkout/:path*` },
-      { source: "/api/subscriptions/:path*", destination: `${services.subscription}/api/subscriptions/:path*` },
+      ...apiRoutes(services.checkout, "checkout"),
+      ...apiRoutes(services.subscription, "subscriptions"),
       ...(process.env.NEXT_PUBLIC_AUTH_ENABLED === "true" ? [] : [
         { source: "/api/payments/:path*", destination: `${services.payment}/api/payments/:path*` },
         { source: "/api/heartbeat", destination: `${services.metering}/api/heartbeat` },
