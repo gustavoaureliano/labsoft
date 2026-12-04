@@ -11,11 +11,12 @@ from decimal import Decimal
 from pathlib import Path
 from urllib.request import urlopen
 
+from showcase import CANDIDATE_NAME, SEED_PASSWORD, TEACHERS
+
 ROOT = Path(__file__).resolve().parents[1]
 ORIGINAL_ENV = ROOT.parent / "labsoft/backend/.env"
 RUN = Path("/tmp/opencode/aprovaai-local")
 ORIGIN = "http://localhost:3000"
-SEED_PASSWORD = "Teste-local-123456"
 SERVICES = {
     "identity": ("backend/services/identity", 18101),
     "learning": ("backend/services/learning", 18102),
@@ -340,13 +341,6 @@ def seed_course_purchase(request, student, course_id):
 
 
 def seed():
-    import httpx
-    from io import BytesIO
-    from PIL import Image
-    from reportlab.pdfgen import canvas
-    from showcase import COURSES, TEACHERS, lessons_for
-    from showcase_materials import material_pdf, materials_for
-
     local_url()
     # Refuse payment simulation unless the configured PSP is the local mock.
     if (service_env("payment").get("PSP_URL", "").rstrip("/") != "http://127.0.0.1:18110"
@@ -363,16 +357,32 @@ def seed():
         raise RuntimeError("Suba todos os serviços locais com scripts/local.sh up antes do seed")
     RUN.mkdir(parents=True, exist_ok=True)
 
-    candidate_name = "Mariana Costa"
     identity = ROOT / SERVICES["identity"][0]
     tokens = json.loads(subprocess.check_output(
         [str(identity / ".venv/bin/python"), "-m", "app.seed_local", "--tokens"], cwd=identity,
         env={**service_env("identity"), "APROVAAI_LOCAL_SEED_PASSWORD": SEED_PASSWORD,
              "APROVAAI_LOCAL_TEACHERS": json.dumps(TEACHERS),
-             "APROVAAI_LOCAL_STUDENTS": json.dumps({"candidato": candidate_name})}, text=True))
+             "APROVAAI_LOCAL_STUDENTS": json.dumps({"candidato": CANDIDATE_NAME})}, text=True))
     print("Contas locais criadas/preservadas pela identidade.")
 
-    video = RUN / "aula-local.mp4"
+    urls = {name: f"http://127.0.0.1:{port}" for name, (_, port) in SERVICES.items()}
+    seed_content(urls, tokens, ORIGIN, RUN)
+    print("Contas locais: admin.local@exemplo.com, professor.local@exemplo.com,")
+    print("aluno.local@exemplo.com, aluno-plano.local@exemplo.com e candidato.local@exemplo.com")
+    print(f"Senha compartilhada de teste: {SEED_PASSWORD}")
+
+
+def seed_content(urls, tokens, origin, run_dir):
+    """Populate the same scenario with the authenticated APIs of either environment."""
+    import httpx
+    from io import BytesIO
+    from PIL import Image
+    from reportlab.pdfgen import canvas
+    from showcase import COURSES, lessons_for
+    from showcase_materials import material_pdf, materials_for
+
+    run_dir.mkdir(parents=True, exist_ok=True)
+    video = run_dir / "aula-local.mp4"
     if not video.exists():
         subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi",
                         "-i", "testsrc=size=320x180:rate=24", "-t", "8", "-c:v", "libx264",
@@ -380,8 +390,7 @@ def seed():
 
     with httpx.Client(timeout=30, trust_env=False) as client:
         def request(service, method, path, headers=None, *, missing_ok=False, **kwargs):
-            port = SERVICES[service][1]
-            result = client.request(method, f"http://127.0.0.1:{port}{path}", headers=headers, **kwargs)
+            result = client.request(method, urls[service] + path, headers=headers, **kwargs)
             if missing_ok and result.status_code == 404:
                 return None
             if result.is_error:
@@ -391,13 +400,13 @@ def seed():
                 return None
             return result.json()
 
-        student = {"Authorization": f"Bearer {tokens['aluno']}", "Origin": ORIGIN}
-        plan_student = {"Authorization": f"Bearer {tokens['aluno-plano']}", "Origin": ORIGIN}
+        student = {"Authorization": f"Bearer {tokens['aluno']}", "Origin": origin}
+        plan_student = {"Authorization": f"Bearer {tokens['aluno-plano']}", "Origin": origin}
         purchased_courses = {"fisica-enem-mecanica", "fisica-quantica"}
         activity_courses = {}
         listings = {}
         for key, title, owner, cover, subject, area, exams, summary, price, published, audience in COURSES:
-            teacher = {"Authorization": f"Bearer {tokens[owner]}", "Origin": ORIGIN}
+            teacher = {"Authorization": f"Bearer {tokens[owner]}", "Origin": origin}
             if owner not in listings:
                 listing = request("catalog", "GET", "/api/teacher/courses/summary?size=100", teacher)
                 items = listing["items"]
@@ -517,25 +526,22 @@ def seed():
                 "reason": "O exemplo do exercício não corresponde à descrição da aula.",
             })
 
-        candidate = {"Authorization": f"Bearer {tokens['candidato']}", "Origin": ORIGIN}
+        candidate = {"Authorization": f"Bearer {tokens['candidato']}", "Origin": origin}
         if request("identity", "GET", "/api/v1/teacher-applications/me", candidate, missing_ok=True) is None:
             output = BytesIO()
             pdf = canvas.Canvas(output)
             pdf.drawString(64, 760, "DOCUMENTO FICTÍCIO - TESTE LOCAL")
-            pdf.drawString(64, 730, candidate_name)
+            pdf.drawString(64, 730, CANDIDATE_NAME)
             pdf.save()
             document = request("identity", "POST", "/api/v1/media/documents", candidate,
                                files={"file": ("documento-teste.pdf", output.getvalue(), "application/pdf")})
             request("identity", "POST", "/api/v1/teacher-applications", candidate, json={
-                "legal_name": candidate_name,
+                "legal_name": CANDIDATE_NAME,
                 "professional_summary": "Perfil fictício de docente para validar o fluxo de cadastro e avaliação.",
                 "expertise": "Ensino médio e preparação para vestibulares",
                 "document_ids": [document["id"]],
             })
         print("Cenário preparado: materiais complementares, certificado de Física Quântica, uma denúncia e uma candidatura.")
-    print("Contas locais: admin.local@exemplo.com, professor.local@exemplo.com,")
-    print("aluno.local@exemplo.com, aluno-plano.local@exemplo.com e candidato.local@exemplo.com")
-    print(f"Senha compartilhada de teste: {SEED_PASSWORD}")
     print("Pagamentos individuais e assinaturas demonstrativas: somente PSP simulado, sem cobrança real.")
 
 
