@@ -1,12 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formatPrice } from "@/data/catalog";
+import { useAdminFetch } from "@/lib/adminApi";
 import { apiFetch, type ApiAdminDashboard } from "@/lib/engagementApi";
 import { isApiConfigured } from "@/lib/apiClient";
 import { AdminShell } from "./AdminShell";
 import styles from "./AdminDashboard.module.css";
 
 type AccessPeriod = "monthly" | "annual";
+type AdminSales = {
+  revenue_cents: number;
+  course_purchases: number;
+  new_subscriptions: number;
+};
 
 const numberFormatter = new Intl.NumberFormat("pt-BR");
 
@@ -14,6 +21,7 @@ export function AdminDashboard() {
   const [period, setPeriod] = useState<AccessPeriod>("monthly");
   const [apiData, setApiData] = useState<ApiAdminDashboard | null>(null);
   const [loadError, setLoadError] = useState("");
+  const sales = useAdminFetch<AdminSales>(isApiConfigured ? `/api/admin/sales?period=${period}` : null);
 
   useEffect(() => {
     let active = true;
@@ -37,31 +45,24 @@ export function AdminDashboard() {
   const maximum = Math.max(...accesses.map((item) => item.count), 1);
 
   const metrics = [
-    ...(!isApiConfigured ? [{
-      label: "Faturamento mensal",
-      value: "R$ 84.500",
-      trend: "+12,4%",
-      note: "em relação ao mês anterior",
-    }] : []),
     {
       label: "Professores cadastrados",
       value: apiData ? numberFormatter.format(apiData.total_teachers) : "—",
-      trend: isApiConfigured ? "" : "+4",
-      note: isApiConfigured ? "" : "novos professores neste mês",
     },
     {
       label: "Alunos cadastrados",
       value: apiData ? numberFormatter.format(apiData.total_students) : "—",
-      trend: isApiConfigured ? "" : "+8,7%",
-      note: isApiConfigured ? "" : "crescimento no período",
     },
     ...(isApiConfigured ? [{
       label: "Cursos publicados",
       value: apiData ? numberFormatter.format(apiData.total_courses) : "—",
-      trend: "",
-      note: "disponíveis no catálogo",
     }] : []),
   ];
+  const salesMetrics = sales.data ? [
+    { label: "Receita confirmada", value: formatPrice(sales.data.revenue_cents / 100), note: "Inclui renovações confirmadas." },
+    { label: "Compras avulsas", value: numberFormatter.format(sales.data.course_purchases), note: "Compras de cursos confirmadas." },
+    { label: "Novas assinaturas", value: numberFormatter.format(sales.data.new_subscriptions), note: "Primeiros pagamentos confirmados." },
+  ] : [];
 
   return (
     <AdminShell activePage="overview" topbarTitle="Performance do negócio">
@@ -80,7 +81,6 @@ export function AdminDashboard() {
             <article className={styles.metricCard} key={metric.label}>
               <h2>{metric.label}</h2>
               <strong>{metric.value}</strong>
-              <p><span>{metric.trend}</span> {metric.note}</p>
             </article>
           ))}
         </section>
@@ -129,17 +129,22 @@ export function AdminDashboard() {
           </div>
         </section>
 
-        {!isApiConfigured && <section className={styles.healthCard} aria-labelledby="health-title">
-          <div>
-            <span className={styles.eyebrow}>Saúde do negócio</span>
-            <h2 id="health-title">Crescimento sustentável</h2>
-            <p>Os acessos e o faturamento seguem em evolução positiva neste período.</p>
-          </div>
-          <dl className={styles.healthStats}>
-            <div><dt>Conversão</dt><dd>6,8%</dd></div>
-            <div><dt>Receita por aluno</dt><dd>R$ 34,07</dd></div>
-            <div><dt>Retenção mensal</dt><dd>91,2%</dd></div>
-          </dl>
+        {isApiConfigured && <section className={styles.salesSection} aria-labelledby="sales-title">
+          <header>
+            <h2 id="sales-title">Vendas</h2>
+            <p>Pagamentos simulados confirmados {period === "monthly" ? "nas últimas quatro semanas" : "nos últimos doze meses"}.</p>
+          </header>
+          {sales.loading ? <p role="status">Carregando vendas…</p>
+            : sales.error ? <p role="status">Os indicadores de vendas estão indisponíveis.</p>
+              : <div className={styles.metrics}>
+                {salesMetrics.map(metric => (
+                  <article className={styles.metricCard} key={metric.label}>
+                    <h3>{metric.label}</h3>
+                    <strong>{metric.value}</strong>
+                    <p>{metric.note}</p>
+                  </article>
+                ))}
+              </div>}
         </section>}
       </div>
     </AdminShell>
