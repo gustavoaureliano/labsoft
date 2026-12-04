@@ -1,6 +1,5 @@
 .dashboard { display: grid; gap: 36px; }
 .welcomeRow p { color: var(--muted); margin: 0; }
-.welcomeDate { font-size: 12px; text-transform: uppercase; font-family: var(--font-mono); letter-spacing: 0.03em; }
 .welcomeRow h1 { color: var(--ink); font-size: clamp(30px, 3vw, 42px); margin: 8px 0; }
 .welcomeRow > div > p:last-child { font-size: 15px; }
 
@@ -68,7 +67,7 @@
 }
 .featuredVisual::after { background: linear-gradient(rgb(10 10 10 / 8%), rgb(10 10 10 / 58%)); content: ""; inset: 0; position: absolute; }
 .featuredVisual img { object-fit: cover; }
-.featuredVisual span, .featuredVisual small { background: rgb(255 255 255 / 88%); border-radius: var(--r-sm); font-size: 12px; font-weight: 600; letter-spacing: .5px; padding: 5px 8px; position: relative; text-transform: uppercase; z-index: 1; font-family: var(--font-mono); letter-spacing: 0.03em; }
+.featuredVisual span, .featuredVisual small { background: rgb(255 255 255 / 88%); border-radius: var(--r-sm); font-size: 12px; font-weight: 600; letter-spacing: .5px; padding: 5px 8px; position: relative; text-transform: uppercase; z-index: 1; font-family: var(--font-text); letter-spacing: 0.03em; }
 .featuredVisual strong { color: #fff; font-size: 76px; line-height: 1; position: relative; text-shadow: 0 2px 12px rgb(0 0 0 / 45%); z-index: 1; }
 
 .featuredContent {

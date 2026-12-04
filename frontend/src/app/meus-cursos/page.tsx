@@ -88,7 +88,6 @@ export default function MeusCursos() {
     <AppShell activePage="courses">
       <div className={styles.page}>
         <header className={styles.heading}>
-          <span className={styles.eyebrow}>Sua jornada de aprendizado</span>
           <h1>Meus cursos</h1>
           <p>Acompanhe seu progresso e continue de onde parou.</p>
         </header>

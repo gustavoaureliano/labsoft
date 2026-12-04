@@ -4,7 +4,7 @@
 .metric dt { color: var(--muted); font-size: 12px; }
 .metric dd { color: var(--ink); font-size: 28px; font-weight: 500; letter-spacing: -0.03em; margin: 6px 0 0; }
 .last { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 14px; margin: 0; }
-.last span { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; font-family: var(--font-mono); letter-spacing: 0.03em; }
+.last span { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; font-family: var(--font-text); letter-spacing: 0.03em; }
 .last small { color: var(--muted); font-size: 12px; }
 .courses h3 { font-size: 15px; margin: 0 0 10px; }
 .courses ul { display: grid; gap: 12px; list-style: none; margin: 0; padding: 0; }

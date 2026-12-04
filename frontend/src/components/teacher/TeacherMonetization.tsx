@@ -149,7 +149,6 @@ export function TeacherMonetization() {
       <div className={styles.page}>
         <header className={styles.heading}>
           <div>
-            <span className={styles.eyebrow}>Relatórios do professor</span>
             <h1>Monetização e desempenho</h1>
             <p>Acompanhe receitas, pagamentos e o engajamento dos seus alunos.</p>
           </div>

@@ -23,7 +23,7 @@
 .notice { background: var(--accent-soft); border-radius: var(--r-sm); color: var(--accent); font-size: 13px; margin: 0; padding: 10px 12px; }
 .demoNote { border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.4; margin: 0; padding-top: 14px; }
 
-/* the picture: a green ground with grain, the Meus cursos window and a finished-lesson note */
+/* the picture: a green ground with grain, a real screenshot of Meus cursos and one course card from it */
 .art {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
@@ -32,30 +32,12 @@
     linear-gradient(160deg, #a9cbb2 0%, #5f9a70 55%, #2f6f45 100%);
   border-radius: var(--r-lg); display: grid; min-height: calc(100vh - 48px); overflow: hidden; padding: 64px 0 64px 64px; place-items: center end; position: relative;
 }
-.window { background: var(--surface); border-radius: var(--r-md) 0 0 var(--r-md); box-shadow: 0 30px 60px rgb(10 30 18 / 25%); max-width: 560px; width: 100%; }
+.window { background: var(--surface); border-radius: var(--r-md) 0 0 var(--r-md); box-shadow: 0 30px 60px rgb(10 30 18 / 25%); max-width: 560px; overflow: hidden; width: 100%; }
 .windowBar { align-items: center; border-bottom: 1px solid var(--line); color: var(--muted); display: flex; font-size: 12px; gap: 6px; padding: 12px 16px; }
 .windowBar i { background: var(--line-strong); border-radius: 50%; height: 9px; width: 9px; }
 .windowBar span { margin-left: 8px; }
-.windowBody { display: grid; padding: 18px 24px 10px; }
-.courseHead { align-items: center; display: flex; justify-content: space-between; }
-.courseHead strong { color: var(--ink); font-size: 16px; font-weight: 500; }
-.chip { background: var(--accent); border-radius: var(--r-sm); color: #fff; font-size: 12px; font-weight: 600; padding: 6px 10px; }
-.progress { align-items: center; color: var(--muted); display: grid; font-size: 13px; gap: 12px; grid-template-columns: auto 1fr auto; margin: 10px 0 8px; }
-.progress b { background: var(--surface-2); border-radius: var(--r-pill); height: 6px; overflow: hidden; }
-.progress b i { background: var(--accent); display: block; height: 100%; }
-.progress span:last-child { color: var(--ink); font-family: var(--font-mono); }
-.row { align-items: center; border-top: 1px solid var(--line); display: grid; gap: 14px; grid-template-columns: 24px 1fr auto; padding: 11px 0; }
-.row code { color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
-.row span { display: grid; gap: 2px; min-width: 0; }
-.row b { color: var(--ink-2); font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row small { color: var(--muted); font-size: 12px; }
-.row em { background: var(--surface-2); border-radius: var(--r-pill); color: var(--muted); font-size: 12px; font-style: normal; padding: 4px 10px; }
-.row em[data-state="Concluída"] { background: var(--accent-soft); color: var(--accent); }
-.row em[data-state="Assistindo"] { background: var(--warning-soft); color: var(--warning); }
-.note { background: var(--surface); border-radius: var(--r-md); bottom: 56px; box-shadow: 0 18px 40px rgb(10 30 18 / 22%); display: grid; gap: 8px; left: 40px; padding: 16px 18px; position: absolute; width: min(300px, 60%); }
-.note strong { color: var(--ink); font-size: 15px; font-weight: 500; }
-.note span { color: var(--muted); font-size: 13px; }
-.note span:first-of-type { color: var(--accent); }
+.note { border-radius: var(--r-md); bottom: 56px; box-shadow: 0 18px 40px rgb(10 30 18 / 22%); left: 40px; overflow: hidden; position: absolute; width: min(220px, 40%); }
+.note img, .shot { display: block; height: auto; width: 100%; }
 
 @media (prefers-reduced-motion: no-preference) {
   .window { animation: rise 700ms cubic-bezier(.2, .7, .2, 1) both; }

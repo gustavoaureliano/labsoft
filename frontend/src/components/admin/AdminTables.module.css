@@ -2,7 +2,7 @@
 .heading { align-items: flex-end; display: flex; gap: 16px; justify-content: space-between; }
 .heading h1 { color: var(--ink); font-size: clamp(30px, 3vw, 42px); margin: 8px 0; }
 .heading p { color: var(--muted); font-size: 14px; margin: 0; }
-.eyebrow { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; font-family: var(--font-mono); letter-spacing: 0.03em; }
+.eyebrow { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; font-family: var(--font-text); letter-spacing: 0.03em; }
 .badge { background: var(--primary-light); border-radius: var(--r-sm); color: var(--primary); font-size: 12px; padding: 8px 10px; white-space: nowrap; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -20,7 +20,7 @@
 
 .tableWrap { overflow-x: auto; }
 .table { border-collapse: collapse; font-size: 13px; width: 100%; }
-.table th { border-bottom: 1px solid var(--border); color: var(--muted); font-size: 11px; font-weight: 600; padding: 8px 10px; text-align: left; text-transform: uppercase; white-space: nowrap; font-family: var(--font-mono); letter-spacing: 0.03em; }
+.table th { border-bottom: 1px solid var(--border); color: var(--muted); font-size: 11px; font-weight: 600; padding: 8px 10px; text-align: left; text-transform: uppercase; white-space: nowrap; font-family: var(--font-text); letter-spacing: 0.03em; }
 .table td { border-bottom: 1px solid var(--border); padding: 10px; vertical-align: middle; }
 .table tr:last-child td { border-bottom: 0; }
 .table tbody tr:hover { background: var(--accent-soft); }
@@ -53,7 +53,7 @@
 .detail { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); display: grid; gap: 16px; padding: 20px; position: sticky; top: 16px; }
 .detailHeader { align-items: flex-start; display: flex; gap: 12px; justify-content: space-between; }
 .detail h2 { font-size: 18px; margin: 0; }
-.detail h3 { font-size: 13px; margin: 0 0 8px; text-transform: uppercase; color: var(--muted); letter-spacing: .4px; font-family: var(--font-mono); letter-spacing: 0.03em; }
+.detail h3 { font-size: 13px; margin: 0 0 8px; text-transform: uppercase; color: var(--muted); letter-spacing: .4px; font-family: var(--font-text); font-weight: 600; letter-spacing: 0.03em; }
 .closeButton { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 20px; line-height: 1; padding: 2px 6px; }
 .facts { display: grid; font-size: 13px; gap: 6px 12px; grid-template-columns: auto 1fr; margin: 0; }
 .facts dt { color: var(--muted); font-weight: 600; }

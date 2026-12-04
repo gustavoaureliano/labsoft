@@ -23,7 +23,7 @@ export function HomeDashboard() {
   const index = course?.lessons.findIndex(item => item.id === lesson?.id) ?? -1;
   const featuredCourses = catalog?.featured_courses.slice(0, 3).map(course => toCatalogCourse(course));
   return <div className={styles.dashboard}>
-    <section className={styles.welcomeRow}><p className={styles.welcomeDate}>Sua área de estudos</p><h1>Pronto para avançar hoje?</h1><p>Continue sua aula, descubra novos cursos e organize sua revisão.</p></section>
+    <section className={styles.welcomeRow}><h1>Pronto para avançar hoje?</h1><p>Continue sua aula, descubra novos cursos e organize sua revisão.</p></section>
     <section className={styles.continueSection} aria-labelledby="continue-title">
       <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>Continue de onde parou</span><h2 id="continue-title">Sua próxima aula está esperando</h2></div><Link href="/meus-cursos">Ver meus cursos</Link></div>
       {course && lesson ? <div className={styles.learningGrid}>

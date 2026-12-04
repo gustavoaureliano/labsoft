@@ -11,7 +11,7 @@
 .cardLink:focus-visible::after, .cardOverlay:focus-visible, .cardButton:focus-visible { border-radius: var(--r-md); outline: 3px solid var(--primary); outline-offset: -3px; }
 .cardOverlay, .cardButton { background: transparent; border: 0; cursor: pointer; inset: 0; position: absolute; }
 .cardButton:disabled { cursor: progress; }
-.status { color: var(--primary); font-size: 12px; font-weight: 600; text-transform: uppercase; font-family: var(--font-mono); letter-spacing: 0.03em; }
+.status { color: var(--primary); font-size: 12px; font-weight: 600; text-transform: uppercase; font-family: var(--font-text); letter-spacing: 0.03em; }
 .card h3 { color: var(--text); font-size: 20px; margin: 10px 0; }
 .card p, .demoNote { color: var(--muted); font-size: 14px; line-height: 1.5; }
 .cardAction { color: var(--primary); display: inline-block; font-size: 14px; font-weight: 600; margin-top: auto; }
@@ -22,7 +22,7 @@
 .backLink { color: var(--primary); font-size: 14px; font-weight: 600; justify-self: start; text-decoration: underline; text-underline-offset: 3px; }
 .certificate, .verification { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: 48px 40px; }
 .certificate { text-align: center; }
-.eyebrow { color: var(--primary); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-family: var(--font-mono); letter-spacing: 0.03em; }
+.eyebrow { color: var(--primary); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-family: var(--font-text); letter-spacing: 0.03em; }
 .certificate h1, .verification h1 { color: var(--ink); font-size: clamp(30px, 3vw, 42px); margin: 20px 0; }
 .certificate h2 { color: var(--text); font-size: 25px; margin: 12px 0 32px; overflow-wrap: anywhere; }
 .certificate p, .verification p { color: var(--muted); font-size: 15px; line-height: 1.6; }

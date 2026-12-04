@@ -27,7 +27,6 @@ export function TeacherApplicationsPage() {
       <div className={styles.dashboard}>
         <header className={styles.heading}>
           <div>
-            <span className={styles.eyebrow}>Gestão de pessoas</span>
             <h1>Professores</h1>
             <p>Confira formação, experiência e documentos antes de liberar a publicação de cursos.</p>
           </div>

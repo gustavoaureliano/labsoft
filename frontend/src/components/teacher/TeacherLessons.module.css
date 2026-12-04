@@ -3,7 +3,7 @@
 .heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .heading h1 { color: var(--ink); font-size: clamp(30px, 3vw, 42px); margin: 6px 0 10px; }
 .heading p, .muted { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0; }
-.eyebrow { color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; font-family: var(--font-mono); letter-spacing: 0.03em; }
+.eyebrow { color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; font-family: var(--font-text); letter-spacing: 0.03em; }
 .primary, .secondary, .fileButton { align-items: center; display: inline-flex; justify-content: center; border-radius: var(--r-sm); cursor: pointer; min-height: 42px; padding: 10px 15px; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; transition: background var(--hover-duration) ease, border-color var(--hover-duration) ease, box-shadow var(--hover-duration) ease; }
 .primary { background: var(--primary); border: 1px solid var(--primary); color: white; }
 .primary:hover { background: var(--accent-hover); box-shadow: var(--action-shadow); }

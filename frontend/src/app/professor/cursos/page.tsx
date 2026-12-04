@@ -23,7 +23,7 @@ export default function GestaoCursos() {
 
   return (
     <TeacherShell activePage="courses">
-      <SimpleScreen eyebrow="Área do professor" title="Gestão de cursos" description="Acompanhe seus cursos publicados e rascunhos.">
+      <SimpleScreen title="Gestão de cursos" description="Acompanhe seus cursos publicados e rascunhos.">
         {backend.error && <p role="alert">Cursos indisponíveis: {backend.error}</p>}
         {!isApiConfigured && <>
         <div className={styles.summary} aria-label="Resumo demonstrativo dos cursos">

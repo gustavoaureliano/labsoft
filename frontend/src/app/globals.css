@@ -1,4 +1,4 @@
-/* AprovaAí design tokens: the landing page's palette (mint-pink-accounts), type (Host Grotesk + JetBrains Mono)
+/* AprovaAí design tokens: the landing page's palette (mint-pink-accounts), type (Host Grotesk; labels in uppercase of the same face)
    and round radius, shared by every logged-in area. Older names (--primary, --text…) stay as aliases.
    The landing page (html[data-type]) keeps the kit’s own tokens, so these stay off it. */
 :root:not([data-type]) {
@@ -32,7 +32,6 @@
 
   /* type */
   --font-text: var(--font-host), "Host Grotesk", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
-  --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
   --tracking-display: -0.035em;
 
   /* radius, shadow, motion */
@@ -92,8 +91,8 @@ a, button {
 
 ::selection { background: var(--accent-soft-2); }
 
-/* the small mono label above a page title ("Área do aluno", "Formas de acesso") */
-:where(.eyebrow) { color: var(--muted); font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.02em; text-transform: uppercase; }
+/* the small uppercase label over a section title ("Continue de onde parou") */
+:where(.eyebrow) { color: var(--muted); font-family: var(--font-text); font-weight: 600; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
 
 @media (prefers-reduced-motion: reduce) {
   :root { --hover-duration: 0ms; --menu-hover-duration: 0ms; --sidebar-toggle-duration: 0ms; }

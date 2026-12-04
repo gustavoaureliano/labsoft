@@ -15,8 +15,6 @@ export type NavigationItem = {
   label: string;
   selected: boolean;
   badge?: number;
-  /** The sidebar group the item sits in (teacher and admin). */
-  group?: string;
   /** Shown in the phone's bottom tab bar (student); the rest go to the account menu. */
   tab?: boolean;
 };
@@ -24,9 +22,9 @@ export type NavigationItem = {
 type Header = { type: "search" } | { type: "title"; title: string };
 
 /*
-  Two navigation models, one look (the landing page's identity):
-  - student: a top bar (logo, search, account) with the sections as tabs under it, and a bottom tab bar on a phone;
-  - teacher and admin: a work-area sidebar, labels always visible, items grouped by section.
+  One navigation for every role, in the landing page's identity: a top bar (logo, the student's search or the
+  area's name, account) with the sections as tabs under it. On a phone the student's main tabs move to a bottom
+  bar; teacher and admin keep their tabs under the top bar.
 */
 export function WorkspaceShell({
   children,
@@ -61,68 +59,40 @@ export function WorkspaceShell({
     </div>
   );
 
-  if (role === "student") {
-    return (
-      <div className={`${styles.shell} ${styles.top} ${videoPage ? styles.videoPage : ""}`}>
-        <header className={styles.topbar}>
-          <div className={styles.topRow}>
-            <Logo href={homeHref} />
-            {header.type === "search" ? (
-              <form action="/pesquisa" className={styles.search} role="search">
-                <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-                <input aria-label="Buscar cursos e materiais" name="q" placeholder="Buscar cursos, aulas e materiais" type="search" />
-                <button type="submit">Buscar</button>
-              </form>
-            ) : <span className={styles.title}>{header.title}</span>}
-            {account}
-          </div>
-          <nav className={styles.tabs} id={navigationId} aria-label={navigationLabel}>
-            {navigation.map((item) => (
-              <Link className={`${styles.tab} ${item.selected ? styles.tabActive : ""}`} href={item.href} aria-current={item.selected ? "page" : undefined} aria-label={itemLabel(item)} key={item.href}>
-                {item.label}{badge(item)}
-              </Link>
-            ))}
-          </nav>
-        </header>
-        <div className={styles.content}><main>{container}</main></div>
+  // teacher and admin have no bottom bar: on a phone their tabs stay under the top bar and scroll sideways
+  const keepTabs = role !== "student";
+  return (
+    <div className={`${styles.shell} ${styles.top} ${keepTabs ? styles.keepTabs : ""} ${videoPage ? styles.videoPage : ""}`}>
+      <header className={styles.topbar}>
+        <div className={styles.topRow}>
+          <Logo href={homeHref} />
+          {header.type === "search" ? (
+            <form action="/pesquisa" className={styles.search} role="search">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <input aria-label="Buscar cursos e materiais" name="q" placeholder="Buscar cursos, aulas e materiais" type="search" />
+              <button type="submit">Buscar</button>
+            </form>
+          ) : <span className={styles.title}>{footer}</span>}
+          {account}
+        </div>
+        <nav className={styles.tabs} id={navigationId} aria-label={navigationLabel}>
+          {navigation.map((item) => (
+            <Link className={`${styles.tab} ${item.selected ? styles.tabActive : ""}`} href={item.href} aria-current={item.selected ? "page" : undefined} aria-label={itemLabel(item)} key={item.href}>
+              {item.label}{badge(item)}
+            </Link>
+          ))}
+        </nav>
+      </header>
+      <div className={styles.content}><main>{container}</main></div>
+      {!keepTabs && (
         <nav className={styles.bottomBar} aria-label={`${navigationLabel} no celular`}>
           {navigation.filter((item) => item.tab).map((item) => (
-            <Link className={`${styles.bottomItem} ${item.selected ? styles.bottomItemActive : ""}`} href={item.href} aria-current={item.selected ? "page" : undefined} aria-label={itemLabel(item)} key={item.href}>
+            <Link className={`${styles.bottomItem} ${item.selected ? styles.bottomItemActive : ""}`}href={item.href} aria-current={item.selected ? "page" : undefined} aria-label={itemLabel(item)} key={item.href}>
               <NavIcon name={item.icon} /><span>{item.label}</span>
             </Link>
           ))}
         </nav>
-      </div>
-    );
-  }
-
-  const groups = [...new Set(navigation.map((item) => item.group ?? ""))];
-  return (
-    <div className={`${styles.shell} ${styles.side} ${videoPage ? styles.videoPage : ""}`}>
-      <aside className={styles.sidebar}>
-        <div className={styles.sidebarBrand}><Logo href={homeHref} /></div>
-        <nav className={styles.navigation} id={navigationId} aria-label={navigationLabel}>
-          {groups.map((group) => (
-            <div className={styles.navGroup} key={group || "main"}>
-              {group && <p className={styles.navGroupLabel}>{group}</p>}
-              {navigation.filter((item) => (item.group ?? "") === group).map((item) => (
-                <Link className={`${styles.navItem} ${item.selected ? styles.navItemActive : ""}`} href={item.href} aria-current={item.selected ? "page" : undefined} aria-label={itemLabel(item)} key={item.href}>
-                  <NavIcon name={item.icon} /><span className={styles.navLabel}>{item.label}</span>{badge(item)}
-                </Link>
-              ))}
-            </div>
-          ))}
-        </nav>
-        <div className={styles.footer}><p>{footer}</p></div>
-      </aside>
-      <div className={styles.content}>
-        <header className={styles.topbar}>
-          <div className={styles.mobileBrand}><Logo href={homeHref} /></div>
-          <span className={styles.title}>{header.type === "title" ? header.title : ""}</span>
-          {account}
-        </header>
-        <main>{container}</main>
-      </div>
+      )}
     </div>
   );
 }

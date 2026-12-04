@@ -113,7 +113,6 @@ export function CertificateVerification({code}: {code: string}) {
   }
   if (!data) return <p role="status">Consultando certificado...</p>;
   return <section className={styles.verification}>
-    <span className={styles.eyebrow}>AprovaAí · Verificação de certificado</span>
     <h1>Registro de emissão encontrado</h1>
     <p>Este código corresponde a um certificado de conclusão emitido localmente.</p>
     <dl className={styles.metadata}>

@@ -166,3 +166,35 @@ html[data-type] :where(a, button) { transition: none; }
 @media (max-width: 639px) { .aa-faq-visual { min-height: 560px; } }
 .nav__logo .aa-accent { color: var(--accent); }
 @media (max-width: 359px) { .nav__logo .aa-mark { width: 20px; height: 20px; } }
+
+/* the hero title wraps the same way before and after the entrance (the entrance splits it into words, and
+   a balanced wrap of the words differs from the balanced wrap of the plain text, so a word jumped a line) */
+.hero h1 { text-wrap: wrap; }
+
+
+/* real screenshots of the student area in place of drawn windows */
+/* the hero window runs past the frame's right and bottom edges, the home page filling it from the top */
+.hero__art > .ly-piece--main.aa-win { bottom: calc(-1 * var(--ly-cut)); display: flex; flex-direction: column; }
+.aa-win__shot { display: block; flex: 1 1 0; min-height: 0; width: 100%; object-fit: cover; object-position: left top; }
+.aa-card--shot { padding: 0; overflow: hidden; }
+.aa-card--shot img { display: block; width: 100%; height: auto; }
+.hero__art > .ly-piece--note.aa-card--shot { left: calc(var(--s-8) + var(--s-4)); width: 230px; }
+@media (max-width: 1023px) { .hero__art > .ly-piece--note.aa-card--shot { left: calc(var(--s-6) + var(--s-4)); } }
+.aa-browser { display: flex; flex-direction: column; margin-top: var(--s-7); overflow: hidden; background: #fff; border-radius: var(--r-lg);
+              box-shadow: 0 0 0 1px rgb(0 0 0 / .07), 0 24px 60px -28px rgb(0 0 0 / .35); }
+.aa-browser > .aa-win__bar { flex: none; border-bottom: 0; background: #f1f1f1; }
+.aa-browser__img { display: block; flex: 1 1 0; min-height: 0; width: 100%; object-fit: cover; object-position: left top; }
+.aa-panel-shot { position: absolute; left: var(--s-6); top: var(--s-6); right: 0; bottom: 0; width: calc(100% - var(--s-6)); max-width: none; height: calc(100% - var(--s-6)); object-fit: cover; object-position: left top;
+                 border-radius: 12px 0 0 0; box-shadow: 0 0 0 1px rgb(0 0 0 / .06), 0 18px 40px -20px rgb(0 0 0 / .35); }
+
+.aa-shot { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 0 0 1px rgb(0 0 0 / .06), 0 18px 40px -20px rgb(0 0 0 / .35); }
+.aa-shot--form { width: min(100%, 300px); }
+@media (max-width: 639px) {
+  .aa-panel-shot { left: var(--s-4); top: var(--s-4); width: calc(100% - var(--s-4)); height: calc(100% - var(--s-4)); }
+
+}
+/* phone: the lesson screenshot shows whole at its own shape, so its title and list are never cut at the side */
+@media (max-width: 767px) {
+  main > section#aulas > .wrap > .aa-browser.fill { flex: none; height: auto; min-height: 0; }
+  #aulas .aa-browser__img { flex: none; height: auto; object-fit: contain; }
+}

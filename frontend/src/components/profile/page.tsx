@@ -101,7 +101,6 @@ export function ProfilePage({ role = "student" }: { role?: ProfileRole }) {
     <div className={styles.profile}>
       <header className={styles.pageHeading}>
         <div>
-          <span className={styles.eyebrow}>Sua conta</span>
           <h1>Seu perfil</h1>
           <p>{role === "student" ? "Gerencie seus dados pessoais e sua assinatura." : role === "teacher" ? "Gerencie seus dados pessoais e a segurança da sua conta de professor." : "Gerencie seus dados pessoais e a segurança da sua conta de administrador."}</p>
         </div>

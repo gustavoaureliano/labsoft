@@ -69,7 +69,6 @@ export function ProfilePage() {
     <div className={styles.profile}>
       <header className={styles.pageHeading}>
         <div>
-          <span className={styles.eyebrow}>Sua conta</span>
           <h1>Seu perfil</h1>
           <p>Gerencie seus dados pessoais e sua assinatura.</p>
         </div>

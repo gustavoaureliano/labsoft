@@ -65,7 +65,6 @@ export function CoursesPage() {
       <div className={styles.page}>
         <header className={styles.heading}>
           <div>
-            <span className={styles.eyebrow}>Conteúdo</span>
             <h1>Cursos</h1>
             <p>Todos os cursos da plataforma, inclusive rascunhos e os que foram ocultados pela moderação.</p>
           </div>

@@ -3,7 +3,7 @@
 .compose h2 { font-size: 22px; margin: 0 0 7px; }
 .heading h1 { font-size: clamp(30px, 3vw, 42px); margin: 8px 0; }
 .heading p { color: var(--muted); font-size: 14px; margin: 0; }
-.eyebrow { color: var(--muted); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.03em; text-transform: uppercase; }
+.eyebrow { color: var(--muted); font-family: var(--font-text); font-weight: 600; font-size: 11px; letter-spacing: 0.03em; text-transform: uppercase; }
 .composeDescription { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 0 0 14px; }
 .compose form { display: grid; gap: 12px; }
 .selects { display: grid; gap: 10px; grid-template-columns: minmax(170px, 240px) minmax(180px, 260px); }

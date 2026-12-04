@@ -5,7 +5,8 @@
         mark arc (the provisional logo, option 2 in /brand/logos.html), palette mint-pink-accounts, type host,
         radius round, ground sage
   effect: grain-gradient in the hero frame (the page's one effect); card ground: none dealt, panels take the lit ground
-  moments: marquee-row (the subjects, last row of #cursos) and word-highlight (the statement in #estudo)
+  visuals: real screenshots of the student area (public/images/landing), captured from the running app
+  moment: marquee-row (the subjects, last row of #cursos)
 */
 /* The landing loads the kit as plain files and leaves to other routes by full page loads (the kit's CSS must not follow
    the visitor into the app), so these Next rules do not fit this one file. backgrounds.js must run before the first paint. */
@@ -26,23 +27,6 @@ const fallbackCourses: Course[] = [
 ].map((course) => ({ subject: "", group: "", lessonCount: 0, duration: "", rating: 0, summary: "", audience: "", access: "free", syllabus: [], ...course })) as Course[];
 
 const subjects = ["Física", "Química", "Biologia", "Matemática", "Estatística", "História", "Redação", "ENEM", "FUVEST", "UNICAMP"];
-
-const mechanics = [
-  ["Grandezas e vetores", "Cinemática", "done"],
-  ["Movimento uniforme", "Cinemática", "done"],
-  ["Movimento uniformemente variado", "Cinemática", "done"],
-  ["Queda livre", "Cinemática", "done"],
-  ["Lançamentos vertical e oblíquo", "Cinemática", "done"],
-  ["Movimento e aceleração", "Cinemática", "done"],
-  ["Introdução às forças", "Dinâmica", "done"],
-  ["Leis de Newton e suas aplicações", "Dinâmica", "work"],
-  ["Exercícios de dinâmica", "Dinâmica", "open"],
-  ["Trabalho e energia", "Energia", "open"],
-  ["Impulso e quantidade de movimento", "Energia", "open"],
-  ["Revisão de mecânica", "Revisão", "open"],
-] as const;
-
-const statusWord = { done: "Concluída", work: "Assistindo", open: "Nova" } as const;
 
 function price(value: number) {
   return value > 0 ? value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Grátis";
@@ -106,7 +90,7 @@ export async function Landing() {
       <header className="nav">
         <div className="wrap nav__bar">
           <a className="skip-link" href="#top">Pular para o conteúdo</a>
-          <a className="nav__logo" href="#top"><Mark />Aprova<span className="aa-accent">Aí</span></a>
+          <a className="nav__logo" href="#top"><Mark /><span>Aprova<span className="aa-accent">Aí</span></span></a>
           <nav className="nav__links" aria-label="Principal">
             <div className="nav__item"><a className="nav__link" href="#aulas">Aulas</a></div>
             <div className="nav__item">
@@ -149,34 +133,13 @@ export async function Landing() {
               </div>
               <p className="hero__proof">Comece por um curso gratuito, sem cartão de crédito.</p>
             </div>
-            <div className="hero__art span-6 start-7" data-fx="grain-gradient" data-fx-seed="7" role="img" aria-label="A área Meus cursos da AprovaAí com o curso de Mecânica em 67% e a aula Leis de Newton concluída">
-              <div className="ly-piece ly-piece--main aa-win" aria-hidden="true">
-                <div className="aa-win__bar"><span className="aa-win__dots"><i /><i /><i /></span><span>AprovaAí · Meus cursos</span></div>
-                <div className="aa-win__body">
-                  <div className="aa-side">
-                    <span><i />Início</span><span className="is-on"><i />Meus cursos</span><span><i />Explorar</span><span><i />Histórico</span><span><i />Playlists</span>
-                    <span className="aa-side__label">Matérias</span><span><i />Física</span><span><i />Redação</span>
-                  </div>
-                  <div className="aa-main">
-                    <div className="aa-main__head"><strong className="aa-title">Física para o ENEM: Mecânica</strong><span className="aa-btn">Continuar</span></div>
-                    <div className="aa-progress"><span>8 de 12 aulas</span><div className="aa-bar" style={vars({ "--v": "67%" })}><i /></div><b>67%</b></div>
-                    <div className="aa-rows">
-                      {mechanics.slice(3, 12).map(([title, section, state], index) => (
-                        <div className="aa-row" key={title}>
-                          <span className="aa-num">{String(index + 4).padStart(2, "0")}</span>
-                          <div><b>{title}</b><small>{section}</small></div>
-                          <span className={`aa-chip aa-chip--${state}`}>{statusWord[state]}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+            <div className="hero__art span-6 start-7" data-fx="grain-gradient" data-fx-seed="7">
+              <div className="ly-piece ly-piece--main aa-win">
+                <div className="aa-win__bar" aria-hidden="true"><span className="aa-win__dots"><i /><i /><i /></span><span>AprovaAí · Início</span></div>
+                <img className="aa-win__shot" src="/images/landing/inicio.webp" alt="A página inicial da área do aluno: a próxima aula esperando, com o progresso do curso, e os cursos em destaque" />
               </div>
-              <div className="ly-piece ly-piece--note aa-card" aria-hidden="true" data-ly-steps="700">
-                <div className="aa-card__row"><strong className="aa-title">Leis de Newton</strong><span className="aa-chip aa-chip--done" data-step data-step-at="4">Concluída</span></div>
-                <div className="aa-note" data-step><i>✓</i><span>Assistida até o fim</span></div>
-                <div className="aa-note" data-step><i>✓</i><span>Curso de Mecânica em <b>67%</b></span></div>
-                <div className="aa-note" data-step><i>→</i><span>Próxima: <b>Exercícios de dinâmica</b></span></div>
+              <div className="ly-piece ly-piece--note aa-card aa-card--shot">
+                <img src="/images/landing/curso-card.webp" alt="O cartão de um curso em Meus cursos: História do Brasil em perspectiva, em andamento, com 15% de progresso" />
               </div>
             </div>
           </div></div>
@@ -188,64 +151,9 @@ export async function Landing() {
               <h2 className="span-5" id="aulas-h">Cada aula com o curso inteiro ao lado</h2>
               <p className="span-6 start-7 aa-intro">Escolha a aula na lista e assista no player. Na próxima visita ela volta do ponto em que você parou, com favoritos, playlist e dúvida logo abaixo do vídeo. <a className="link" href="#cursos">Ver os cursos</a></p>
             </div>
-            <div className="ui app fill" role="img" aria-label="A aula Leis de Newton e suas aplicações aberta no player, ao lado da lista das 12 aulas do curso de Mecânica">
-              <div className="app__pane app__pane--list">
-                <div className="ui ui-panel ui-win" data-ui="window" data-open="Nova" data-work="Assistindo" data-done="Concluída">
-                  <div className="ui-win__bar">
-                    <span className="ui-dots" aria-hidden="true"><i /><i /><i /></span>
-                    <span className="ui-win__crumb">Mecânica <i>/</i> <b>Aulas</b></span>
-                    <span className="ui-spacer" />
-                    <span className="ui-win__search" aria-hidden="true"><svg className="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg><span className="ui-win__ph">Buscar aula</span></span>
-                  </div>
-                  <div className="ui-win__body">
-                    <nav className="ui-win__side" aria-hidden="true">
-                      <span className="ui-win__nav is-on">Aulas<em>12</em></span>
-                      <span className="ui-win__nav">Concluídas<em>7</em></span>
-                      <span className="ui-win__nav">Favoritas<em>2</em></span>
-                      <span className="ui-win__nav">Materiais<em>4</em></span>
-                      <span className="ui-win__label">Seções</span>
-                      <span className="ui-win__nav"><span className="ui-win__hash">#</span>Cinemática</span>
-                      <span className="ui-win__nav"><span className="ui-win__hash">#</span>Dinâmica</span>
-                      <span className="ui-win__nav"><span className="ui-win__hash">#</span>Energia</span>
-                    </nav>
-                    <div className="ui-win__main">
-                      <div className="ui-win__cols" aria-hidden="true"><span>Aula</span><span>Seção</span><span>Situação</span><span>Nº</span></div>
-                      <ul className="ui-win__rows">
-                        {mechanics.map(([title, section, state], index) => (
-                          <li className="ui-win__row" data-row key={title}>
-                            <span className="ui-avatar" data-tone={(index % 5) + 1}>{String(index + 1).padStart(2, "0")}</span>
-                            <span className="ui-win__who">{title}</span>
-                            <span className="ui-win__sub">{section}</span>
-                            <span className={`ui-win__st${state === "done" ? " is-done" : ""}`} data-st>{statusWord[state]}</span>
-                            <span className="ui-win__age">{index + 1}/12</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="app__pane app__pane--open">
-                <div className="ui ui-panel aa-player">
-                  <div className="aa-player__head"><span className="aa-player__crumb">Dinâmica · Aula 8 de 12</span><span className="aa-chip aa-chip--work">Assistindo</span></div>
-                  <div className="aa-player__video">
-                    <img src="/images/courses/fisica-mecanica.webp" alt="" />
-                    <span className="aa-player__play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M5 3.5v9l7.5-4.5z" /></svg></span>
-                    <div className="aa-player__track"><i style={vars({ "--v": "62%" })} /></div>
-                  </div>
-                  <div className="aa-player__body">
-                    <strong className="aa-title aa-title--lg">Leis de Newton e suas aplicações</strong>
-                    <p>Entenda as três leis de Newton e veja como elas ajudam a explicar situações do dia a dia.</p>
-                    <div className="aa-actions"><span>★ Favoritar</span><span>+ Adicionar à playlist</span><span>? Perguntar ao professor</span></div>
-                    <div className="aa-files">
-                      <span className="aa-files__label">Materiais da aula</span>
-                      <span className="aa-file"><i>PDF</i>Lista de exercícios: Leis de Newton</span>
-                      <span className="aa-file"><i>PDF</i>Resumo: força resultante e atrito</span>
-                    </div>
-                    <div className="aa-next"><span>Próxima aula</span><b>Exercícios de dinâmica</b></div>
-                  </div>
-                </div>
-              </div>
+            <div className="aa-browser fill" role="img" aria-label="A página da aula Movimento uniformemente variado: o player à esquerda e, à direita, a lista Aulas do curso com o progresso de 17%">
+              <div className="aa-win__bar" aria-hidden="true"><span className="aa-win__dots"><i /><i /><i /></span><span>AprovaAí · Aula</span></div>
+              <img className="aa-browser__img" src="/images/landing/aula.webp" alt="" loading="lazy" />
             </div>
           </div>
         </section>
@@ -281,37 +189,14 @@ export async function Landing() {
                   <h3>Leva sua dúvida ao professor</h3>
                   <p>Escreva a pergunta na própria aula. A resposta chega nos seus avisos e fica salva no curso.</p>
                   <div className="panel">
-                    <div className="stage stage--fade-b"><div className="at-rise fit" style={vars({ "--fit-max": "400px", "--ax": "max(24px, 50% - 200px)", "--ay": "48px", "--ay-sm": "16px" })} data-ui-loop>
-                      <div className="ui ui-panel ui-chat" data-ui="chat">
-                        <div className="ui-head"><span className="ui-agent" aria-hidden="true" /><div className="ui-title">Profa. Marina Lopes</div><span className="ui-chat__online">Redação</span><span className="ui-spacer" /></div>
-                        <div className="ui-chat__body">
-                          <div className="ui-chat__day">Aula 4 · Desenvolvimento</div>
-                          <div className="ui-msg ui-msg--me" data-chat-q><span className="ui-msg__text">Posso usar um dado do IBGE como repertório no segundo parágrafo?</span></div>
-                          <div className="ui-msg ui-msg--bot" data-chat-a>
-                            <span className="ui-agent ui-msg__av" aria-hidden="true" />
-                            <span className="ui-msg__col">
-                              <span className="ui-chat__typing" aria-hidden="true"><i /><i /><i /></span>
-                              <span className="ui-chat__answer">Pode, desde que você <b>ligue o dado à sua tese</b> logo na frase seguinte.</span>
-                            </span>
-                          </div>
-                        </div>
-                        <div className="ui-chat__input"><span className="ui-chat__ph">Escreva sua dúvida</span><span className="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span></div>
-                      </div>
-                    </div></div>
+                    <img className="aa-panel-shot" src="/images/landing/duvidas.webp" alt="A página Dúvidas: o formulário para enviar a dúvida ao professor e a lista das dúvidas recentes" loading="lazy" />
                   </div>
                 </article>
                 <article className="card card--row card--open span-6">
                   <h3>Mostra o que você já estudou</h3>
                   <p>O histórico soma as aulas concluídas e o tempo assistido, e mostra quanto falta em cada curso.</p>
                   <div className="panel">
-                    <div className="stage stage--fade-b"><div className="at-rise fit" style={vars({ "--fit-max": "380px", "--ax": "max(24px, 50% - 190px)", "--ay": "48px", "--ay-sm": "16px" })}>
-                      <div className="aa-card aa-card--wide">
-                        <div className="aa-stats"><div><span>Aulas concluídas</span><b>23</b></div><div><span>Tempo assistido</span><b>6 h 40 min</b></div></div>
-                        {[["Física para o ENEM: Mecânica", "67%"], ["Estatística Essencial", "40%"], ["História do Brasil em perspectiva", "15%"]].map(([title, value]) => (
-                          <div className="aa-course-line" key={title}><span>{title}</span><b>{value}</b><div className="aa-bar" style={vars({ "--v": value })}><i /></div></div>
-                        ))}
-                      </div>
-                    </div></div>
+                    <img className="aa-panel-shot" src="/images/landing/historico.webp" alt="A aba Histórico da biblioteca de estudo: aulas abertas, concluídas, em andamento, tempo assistido e o progresso por curso" loading="lazy" />
                   </div>
                 </article>
               </div>
@@ -321,38 +206,17 @@ export async function Landing() {
                 <h3>Junta aulas em playlists de revisão</h3>
                 <p>Crie a playlist sem sair da aula e misture matérias, do jeito que você vai revisar antes da prova.</p>
                 <div className="panel">
-                  <div className="stage stage--fade-b"><div className="at-rise fit" style={vars({ "--fit-max": "380px", "--ax": "max(24px, 50% - 190px)", "--ay": "48px", "--ay-sm": "16px" })}>
-                    <div className="aa-card aa-card--wide">
-                      <div className="aa-card__row"><strong className="aa-title">Revisão para o ENEM</strong><span className="aa-chip">6 aulas</span></div>
-                      {[["Leis de Newton", "Física"], ["Média e mediana", "Matemática"], ["Tese e repertório", "Redação"], ["Mitose e meiose", "Biologia"], ["Funções oxigenadas", "Química"]].map(([title, subject]) => (
-                        <div className="aa-list" key={title}><b>{title}</b><span>{subject}</span></div>
-                      ))}
-                    </div>
-                  </div></div>
+                  <img className="aa-panel-shot" src="/images/landing/playlists.webp" alt="A aba Playlists da biblioteca de estudo, com as playlists do aluno e quantas aulas cada uma tem" loading="lazy" />
                 </div>
               </article>
               <article className="card card--row card--open span-6">
                 <h3>Emite certificado com código</h3>
                 <p>Ao concluir um curso, o certificado sai com um código que qualquer pessoa confere no site.</p>
                 <div className="panel">
-                  <div className="stage stage--fade-b"><div className="at-rise fit" style={vars({ "--fit-max": "380px", "--ax": "max(24px, 50% - 190px)", "--ay": "48px", "--ay-sm": "16px" })}>
-                    <div className="aa-card aa-card--wide aa-cert">
-                      <span className="aa-cert__label">Certificado de conclusão</span>
-                      <strong className="aa-title aa-title--cert">Estatística Essencial</strong>
-                      <div className="aa-cert__code"><span>Código de verificação</span><b>AA-7F3K-29QD</b></div>
-                      <span className="aa-chip aa-chip--done">Certificado válido</span>
-                    </div>
-                  </div></div>
+                  <img className="aa-panel-shot" src="/images/landing/certificados.webp" alt="Os cursos prontos para emitir o certificado, na página Certificados" loading="lazy" />
                 </div>
               </article>
             </div>
-          </div>
-        </section>
-
-        <section className="section statement" id="estudo" data-moment="word-highlight" aria-label="Como estudar na AprovaAí">
-          <div className="wrap">
-            <p className="t-label">Como estudar aqui</p>
-            <p className="mo-wh__text">Abra a aula de hoje, assista até o fim e mande a dúvida na hora. Amanhã a AprovaAí abre no ponto em que você parou, com a <strong>próxima aula</strong> esperando na lista.</p>
           </div>
         </section>
 
@@ -377,15 +241,8 @@ export async function Landing() {
                 <a className="btn btn--secondary" href="/planos">Comparar planos</a>
                 <ul className="checks"><li>Todos os cursos publicados</li><li>Cursos novos já incluídos</li><li>Cancelamento pela área do aluno</li></ul>
               </article>
-              <div className="frame frame--lit span-4 start-9 aa-plan-visual" role="img" aria-label="A página Assinatura da área do aluno, com a assinatura completa ativa e o botão para cancelar">
-                <div className="aa-card aa-card--wide aa-sub" aria-hidden="true">
-                  <span className="aa-cert__label">Área do aluno · Assinatura</span>
-                  <div className="aa-card__row"><strong className="aa-title">Assinatura completa</strong><span className="aa-chip aa-chip--done">Ativa</span></div>
-                  <div className="aa-list"><b>Valor</b><span>{subscription}</span></div>
-                  <div className="aa-list"><b>Cursos liberados</b><span>Todos os publicados</span></div>
-                  <div className="aa-list"><b>Cursos novos</b><span>Incluídos</span></div>
-                  <span className="aa-cancel">Cancelar assinatura</span>
-                </div>
+              <div className="frame frame--lit span-4 start-9 aa-plan-visual" role="img" aria-label="A página Plano e assinatura da área do aluno, com a assinatura completa ativa e o botão Cancelar plano">
+                <img className="aa-shot" src="/images/landing/assinatura.webp" alt="" loading="lazy" />
               </div>
             </div>
           </div>
@@ -397,15 +254,8 @@ export async function Landing() {
               <div className="span-5">
                 <h2 id="duvidas-h">Perguntas frequentes</h2>
                 <p className="muted aa-faq-lead">O que estudantes e famílias perguntam antes de criar a conta.</p>
-                <div className="frame frame--lit aa-faq-visual" role="img" aria-label="O formulário de cadastro da AprovaAí, com nome, e-mail e senha, sem campo de cartão">
-                  <div className="aa-card aa-card--wide aa-sub" aria-hidden="true">
-                    <span className="aa-cert__label">Cadastro</span>
-                    <strong className="aa-title">Crie sua conta</strong>
-                    <span className="aa-field"><small>Nome</small>Ana Souza</span>
-                    <span className="aa-field"><small>E-mail</small>ana@email.com</span>
-                    <span className="aa-field"><small>Senha</small>••••••••••</span>
-                    <span className="aa-btn aa-btn--wide">Criar conta</span>
-                  </div>
+                <div className="frame frame--lit aa-faq-visual" role="img" aria-label="O formulário de cadastro da AprovaAí, só com nome, e-mail e senha, sem campo de cartão">
+                  <img className="aa-shot aa-shot--form" src="/images/landing/cadastro.webp" alt="" width={496} height={695} loading="lazy" />
                 </div>
               </div>
               <div className="faq span-6 start-7">
@@ -433,7 +283,7 @@ export async function Landing() {
           <div className="closing__links">
             <div className="grid">
               <div className="span-4 stack-4">
-                <a className="nav__logo" href="#top"><Mark />Aprova<span className="aa-accent">Aí</span></a>
+                <a className="nav__logo" href="#top"><Mark /><span>Aprova<span className="aa-accent">Aí</span></span></a>
                 <p className="footer__lede">Cursos online para o ENEM e os vestibulares.</p>
               </div>
               <div className="span-2 footer__col"><h3>Plataforma</h3><ul><li><a href="#aulas">Aulas</a></li><li><a href="#recursos">Recursos</a></li></ul></div>

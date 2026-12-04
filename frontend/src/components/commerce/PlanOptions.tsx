@@ -8,7 +8,7 @@ export function PlanOptions({ course }: { course: CatalogCourse }) {
   return (
     <div className={styles.page}>
       <Link className={styles.back} href={`/cursos/${course.id}`}>← Voltar para o curso</Link>
-      <header className={styles.heading}><span className={styles.eyebrow}>Formas de acesso</span><h1>Escolha como quer estudar</h1><p>Você pode adquirir somente este curso ou acessar todo o catálogo.</p></header>
+      <header className={styles.heading}><h1>Escolha como quer estudar</h1><p>Você pode adquirir somente este curso ou acessar todo o catálogo.</p></header>
       <div className={styles.plans}>
         <article className={styles.plan}>
           <span className={styles.eyebrow}>Compra individual</span>

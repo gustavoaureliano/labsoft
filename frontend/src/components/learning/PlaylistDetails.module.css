@@ -2,7 +2,7 @@
 .back { color: var(--primary); font-size: 13px; font-weight: 600; justify-self: start; }
 .back:hover { text-decoration: underline; text-underline-offset: 3px; }
 .heading, .content, .empty { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: 28px; }
-.heading span { color: var(--primary); font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; font-family: var(--font-mono); letter-spacing: 0.03em; }
+.heading span { color: var(--primary); font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; font-family: var(--font-text); letter-spacing: 0.03em; }
 .heading h1, .empty h1 { color: var(--ink); font-size: clamp(30px, 3vw, 42px); margin: 8px 0; }
 .heading p, .empty p, .status { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 0; }
 .content { display: grid; gap: 16px; }
