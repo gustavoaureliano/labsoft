@@ -280,6 +280,32 @@ def seed_learning_activity(request, student, course_id, lesson_id, fraction):
                     json={"target_type": target_type, "stars": stars})
 
 
+def seed_certificate(request, student, course_id):
+    certificates = request("learning", "GET", "/api/learning/certificates", student)
+    if any(certificate["course_id"] == course_id for certificate in certificates):
+        return
+
+    course = request("learning", "GET", f"/api/learning/courses/{course_id}", student)
+    lessons = course["lessons"]
+    incomplete = [lesson for lesson in lessons if not lesson["completed"]]
+    if not lessons or any(not lesson["playable"] or not lesson["duration_seconds"] for lesson in incomplete):
+        raise RuntimeError(f"Seed: {course['title']} tem aulas sem vídeo disponível para emitir certificado")
+
+    history = request("engagement", "GET", "/api/library/history", student)
+    viewed_ids = {item["lesson_id"] for item in history}
+    for lesson in lessons:
+        lesson_id = lesson["id"]
+        if not lesson["completed"]:
+            request("learning", "PATCH", f"/api/learning/lessons/{lesson_id}/progress", student, json={
+                "media_id": lesson["media_id"],
+                "position_seconds": lesson["duration_seconds"],
+            })
+        if lesson_id not in viewed_ids:
+            request("engagement", "POST", f"/api/library/history/{lesson_id}", student)
+
+    request("learning", "POST", f"/api/learning/courses/{course_id}/certificate", student)
+
+
 def seed_question(request, student, course_id, lesson_id, prompt):
     questions = request("engagement", "GET", "/api/questions/me", student)
     for question in questions:
@@ -319,6 +345,7 @@ def seed():
     from PIL import Image
     from reportlab.pdfgen import canvas
     from showcase import COURSES, TEACHERS, lessons_for
+    from showcase_materials import material_pdf, materials_for
 
     local_url()
     # Refuse payment simulation unless the configured PSP is the local mock.
@@ -426,20 +453,17 @@ def seed():
                     request("learning", "PATCH", f"/api/learning/lessons/{lesson['id']}/thumbnail", teacher,
                             json={"media_id": thumbnail["id"]})
 
-            if key == "fisica-quantica":
+            materials = list(materials_for(key))
+            if materials:
                 preview = request("catalog", "GET", f"/api/courses/{course_id}/preview", teacher)
-                for material_title in ("Dualidade onda-partícula", "Lista de exercícios: modelos atômicos"):
-                    if any(item["title"] == material_title for item in preview["materials"]):
+                existing_titles = {item["title"] for item in preview["materials"]}
+                for material_title, access_level, sections in materials:
+                    if material_title in existing_titles:
                         continue
-                    output = BytesIO()
-                    pdf = canvas.Canvas(output)
-                    pdf.drawString(64, 760, material_title)
-                    pdf.drawString(64, 730, title[:85])
-                    pdf.drawString(64, 700, "Material fictício para testes locais, sem valor acadêmico.")
-                    pdf.save()
+                    content = material_pdf(title, material_title, sections)
                     request("catalog", "POST", f"/api/courses/{course_id}/materials/upload", teacher,
-                            data={"title": material_title, "kind": "PDF", "access_level": "enrolled"},
-                            files={"file": ("material.pdf", output.getvalue(), "application/pdf")})
+                            data={"title": material_title, "kind": "PDF", "access_level": access_level},
+                            files={"file": (f"{material_title}.pdf", content, "application/pdf")})
 
             if published and course["status"] != "published":
                 request("catalog", "POST", f"/api/courses/{course_id}/publication", teacher,
@@ -465,6 +489,7 @@ def seed():
         quantum, quantum_lessons, teacher = activity_courses["fisica-quantica"]
         for course_id in (mechanics, quantum):
             seed_course_purchase(request, student, course_id)
+        seed_certificate(request, student, quantum)
         mechanics_lesson = mechanics_lessons[0]
         quantum_lesson = quantum_lessons[0]
         seed_learning_activity(request, student, mechanics, mechanics_lesson, fraction=0.5)
@@ -507,7 +532,7 @@ def seed():
                 "expertise": "Ensino médio e preparação para vestibulares",
                 "document_ids": [document["id"]],
             })
-        print("Cenário preparado: atividade em Mecânica e Física Quântica, uma denúncia e uma candidatura.")
+        print("Cenário preparado: materiais complementares, certificado de Física Quântica, uma denúncia e uma candidatura.")
     print("Contas locais: admin.local@exemplo.com, professor.local@exemplo.com,")
     print("aluno.local@exemplo.com, aluno-plano.local@exemplo.com e candidato.local@exemplo.com")
     print(f"Senha compartilhada de teste: {SEED_PASSWORD}")
