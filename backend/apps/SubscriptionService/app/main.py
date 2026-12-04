@@ -1,20 +1,20 @@
 import os
 import secrets
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from uuid import UUID
 from typing import Literal
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
-from pydantic import BaseModel, ConfigDict
-from sqlalchemy import select
+from pydantic import AwareDatetime, BaseModel, ConfigDict
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from .db import Base, get_session, init_db, utcnow
-from .auth import remote, student
+from .auth import Identity, credential, remote, student
 
 PAYMENT_URL = os.getenv("PAYMENT_URL", "http://localhost:8004")
 BILLING_PERIOD_DAYS = int(os.getenv("BILLING_PERIOD_DAYS", "30"))
@@ -29,6 +29,7 @@ class Subscription(Base):
     method: Mapped[str] = mapped_column(default="pix")  # payment method used for renewals
     status: Mapped[str] = mapped_column(default="active")  # active | past_due | cancelled
     next_billing_at: Mapped[datetime | None]
+    enrolled_at: Mapped[datetime | None]
     attempt: Mapped[int] = mapped_column(default=0)  # failed renewals in the current cycle
 
     def view(self) -> dict:
@@ -81,9 +82,46 @@ class CourseLookup(BaseModel):
     price: Decimal | None
 
 
+class CourseOwner(BaseModel):
+    id: UUID
+    teacher_id: UUID
+
+
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/subscriptions/courses/{course_id}/enrollment-counts")
+def enrollment_counts(course_id: UUID, since: AwareDatetime, request: Request,
+                      db: Session = Depends(get_session)) -> dict:
+    access = credential(request)
+    try:
+        user = Identity.model_validate(remote("IDENTITY_URL", "/api/v1/auth/me", access))
+        if user.role != "teacher":
+            raise HTTPException(403, "Consulta exclusiva do professor")
+        course = CourseOwner.model_validate(remote("CATALOG_URL", f"/api/courses/{course_id}/summary", access))
+    except ValueError as exc:
+        raise HTTPException(503, "Resposta de integração inválida") from exc
+    if course.id != course_id:
+        raise HTTPException(503, "Curso divergente")
+    if course.teacher_id != user.id:
+        raise HTTPException(403, "Consulta exclusiva do professor responsável")
+    cutoff = since.astimezone(timezone.utc).replace(tzinfo=None)
+    now = utcnow()
+    active, new, first_recorded = db.execute(select(
+        func.count().filter(Subscription.status == "active"),
+        func.count().filter(Subscription.enrolled_at >= cutoff, Subscription.enrolled_at <= now),
+        func.min(Subscription.enrolled_at),
+    ).select_from(Subscription).where(
+        Subscription.item_id == course_id,
+        Subscription.plan == "one_time",
+    )).one()
+    return {
+        "active": active,
+        "new": new,
+        "first_recorded_at": first_recorded.replace(tzinfo=timezone.utc) if first_recorded else None,
+    }
 
 
 @app.post("/api/subscriptions", status_code=201)
@@ -101,7 +139,7 @@ def create_free_subscription(body: SubscriptionIn, request: Request, response: R
     key = (user_id, body.course_id)
     sub = db.get(Subscription, key)
     if sub is None:
-        db.add(Subscription(user_id=user_id, item_id=body.course_id))
+        db.add(Subscription(user_id=user_id, item_id=body.course_id, enrolled_at=utcnow()))
         try:
             db.commit()
         except IntegrityError:
@@ -155,7 +193,9 @@ def payment_event(ev: PaymentEvent,
     if ev.status == "paid":
         if ev.kind == "initial" or sub is None:
             if sub is None:
-                sub = CompletePlan(user_id=ev.user_id) if ev.plan == "monthly" else Subscription(user_id=ev.user_id, item_id=ev.course_id)
+                sub = CompletePlan(user_id=ev.user_id) if ev.plan == "monthly" else Subscription(
+                    user_id=ev.user_id, item_id=ev.course_id, enrolled_at=now,
+                )
                 db.add(sub)
             sub.plan, sub.price, sub.method = ev.plan, ev.amount, ev.method
             sub.status, sub.attempt = "active", 0

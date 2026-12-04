@@ -21,6 +21,7 @@ def integrated(test_context, monkeypatch):
              "audit": {}, "audit_down": False, "moderation_status": "visible"}
     for key, url in {"IDENTITY_URL": "http://identity", "CATALOG_URL": "http://catalog",
                      "LEARNING_URL": "http://learning", "ACCESS_URL": "http://access",
+                     "SUBSCRIPTION_URL": "http://subscription",
                      "FRONTEND_ORIGIN": "http://testserver"}.items():
         monkeypatch.setenv(key, url)
     monkeypatch.setenv('INTERNAL_SERVICE_TOKEN','shared-internal-test-secret')
@@ -57,6 +58,8 @@ def integrated(test_context, monkeypatch):
                                               "title": "Física", "teacher_name": "Professora", "status": "published",
                                               "moderation_status":state['moderation_status']})
         if req.url.host == "learning":
+            if req.url.path == f"/api/learning/courses/{course}/completion-counts" and "completion_counts" in state:
+                return httpx.Response(200, json=state["completion_counts"])
             if req.method == 'PUT':
                 assert req.headers['x-service-token']==os.environ['INTERNAL_SERVICE_TOKEN']
                 state['moderation_status']={'keep':'visible','hide':'hidden','delete':'deleted'}[json.loads(req.content)['decision']]
@@ -67,6 +70,8 @@ def integrated(test_context, monkeypatch):
             if req.url.path.endswith("/summary"):
                 return httpx.Response(200 if actor in (2,3) or state["allowed"][user_id] else 403,
                                       json={"id": lesson, "course_id": course, "title": "Aula real", "position": 1})
+        if req.url.host == "subscription" and req.url.path == f"/api/subscriptions/courses/{course}/enrollment-counts":
+            return httpx.Response(200, json={"active": 1, "new": 1, "first_recorded_at": "2026-12-01T00:00:00Z"})
         if req.url.host == "access":
             return httpx.Response(200, json={"user_id": user_id, "course_id": course,
                                               "allowed": state["allowed"][user_id]})

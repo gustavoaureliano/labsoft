@@ -1,11 +1,12 @@
 """Remote references for real users, courses, lessons, and access."""
 import os
 from datetime import datetime, timezone
+from urllib.parse import urlencode
 from uuid import UUID
 
 import httpx
 from fastapi import HTTPException, Request
-from pydantic import BaseModel, StrictBool, ValidationError
+from pydantic import AwareDatetime, BaseModel, NonNegativeFloat, NonNegativeInt, StrictBool, ValidationError
 
 from app.integrations import AuditEntry, Course, LessonRef, User
 
@@ -82,6 +83,18 @@ class Decision(BaseModel):
     user_id: UUID
     course_id: UUID
     allowed: StrictBool
+
+
+class EnrollmentCounts(BaseModel):
+    active: NonNegativeInt
+    new: NonNegativeInt
+    first_recorded_at: AwareDatetime | None
+
+
+class CompletionCounts(BaseModel):
+    started: NonNegativeInt
+    completed: NonNegativeInt
+    completed_minutes_per_student: NonNegativeFloat
 
 
 def credential(request: Request):
@@ -234,11 +247,30 @@ class RemoteIntegrations:
                                  int(item.duration_seconds or 0)) for item in data.items),
                       key=lambda lesson: lesson.position)
 
-    def course_engagement_snapshot(self, course_id, period):
-        # Enrollment and completion belong to access/learning, which expose no
-        # aggregate contract yet: report them as unavailable instead of failing.
-        return {"enrollments": None, "active_students": None,
-                "completion_rate": None, "avg_watch_minutes": None}
+    def course_engagement_snapshot(self, course_id, since):
+        snapshot = {}
+        query = urlencode({"since": since.isoformat()})
+        try:
+            enrollments = self.read("SUBSCRIPTION_URL",
+                f"/api/subscriptions/courses/{course_id}/enrollment-counts?{query}", EnrollmentCounts)
+            snapshot.update(enrollments=enrollments.active, new_enrollments=enrollments.new,
+                            first_enrollment_recorded_at=enrollments.first_recorded_at)
+        except HTTPException as exc:
+            if exc.status_code != 503:
+                raise
+
+        try:
+            progress = self.read("LEARNING_URL",
+                f"/api/learning/courses/{course_id}/completion-counts?{query}", CompletionCounts)
+            if progress.completed <= progress.started:
+                snapshot["started_students"] = progress.started
+                snapshot["completed_minutes_per_student"] = progress.completed_minutes_per_student
+                if progress.started:
+                    snapshot["completion_rate"] = 100 * progress.completed / progress.started
+        except HTTPException as exc:
+            if exc.status_code != 503:
+                raise
+        return snapshot
 
     def platform_snapshot(self, period):
         """Admin dashboard counts: users and logins from identity, published courses from the catalog."""

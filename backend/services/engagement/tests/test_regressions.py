@@ -58,15 +58,24 @@ def test_teacher_analytics_works_with_real_login(integrated):  # noqa: F811
     assert client.post(f"/api/library/history/{lesson}", headers=headers()).status_code == 200
     assert client.put(f"/api/interactions/ratings/{lesson}", headers=headers(),
                       json={"target_type": "lesson", "stars": 4}).status_code == 200
+    state["completion_counts"] = {"started": 2, "completed": 1, "completed_minutes_per_student": 13.5}
     result = client.get("/api/analytics/teacher?period=30d", headers=headers(2, "GET"))
     assert result.status_code == 200, result.text
     data = result.json()
-    assert data["enrollments"]["value"] is None and "não integrado" in data["enrollments"]["source"]
-    assert data["completion_rate"]["value"] is None
+    assert data["enrollments"]["value"] == 1
+    assert data["new_enrollments"]["value"] == 1
+    assert data["first_enrollment_recorded_at"] == "2026-12-01T00:00:00Z"
+    assert data["completion_rate"]["value"] == 50
     assert data["active_students"]["value"] == 1
     assert data["average_rating"]["value"] == 4.0
     assert data["question_response_rate"]["value"] is None
     assert [item["course_id"] for item in data["courses"]] == [course]
+    assert data["courses"][0]["completed_minutes_per_student"] == 13.5
+
+    del state["completion_counts"]
+    data = client.get("/api/analytics/teacher?period=90d", headers=headers(2, "GET")).json()
+    assert data["enrollments"]["value"] == 1
+    assert data["completion_rate"]["value"] is None
 
 
 # --- F24 / F25 (demo adapter) ---

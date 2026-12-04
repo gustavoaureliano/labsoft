@@ -33,7 +33,8 @@ def test_plan_is_separate_from_individual_purchase_and_cancellation(paid):
     assert client.get(f'/api/subscriptions/me/{api.course_id}').json()['active'] is True
     assert client.delete(f'/api/subscriptions/me/{api.course_id}').status_code==409
     with Session(api.engine) as db:
-        assert db.get(Subscription,(api.users['student-a'],api.course_id)).status=='active'
+        purchase = db.get(Subscription, (api.users['student-a'], api.course_id))
+        assert purchase.status == 'active' and purchase.enrolled_at is not None
         assert db.get(CompletePlan,api.users['student-a']).status=='cancelled'
 
 

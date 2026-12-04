@@ -126,6 +126,8 @@ export type ApiTeacherAnalytics = {
   period: "30d" | "90d" | "365d";
   course_id: string | null;
   enrollments: ApiMetricIndicator;
+  new_enrollments?: ApiMetricIndicator;
+  first_enrollment_recorded_at?: string | null;
   active_students: ApiMetricIndicator;
   completion_rate: ApiMetricIndicator;
   average_rating: ApiMetricIndicator;
@@ -135,9 +137,11 @@ export type ApiTeacherAnalytics = {
     course_id: string;
     course_title: string;
     enrollments: number | null;
+    new_enrollments?: number | null;
+    first_enrollment_recorded_at?: string | null;
     active_students: number;
     completion_rate: number | null;
-    avg_watch_minutes: number | null;
+    completed_minutes_per_student?: number | null;
     average_rating: number;
     total_ratings: number;
     pending_questions: number;

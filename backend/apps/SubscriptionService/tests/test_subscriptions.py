@@ -16,6 +16,7 @@ def test_enrollment_uses_identity_and_is_idempotent(api):
     with Session(api.engine) as db:
         rows = list(db.scalars(select(Subscription)))
         assert len(rows) == 1 and rows[0].price == 0 and rows[0].user_id == api.users['student-a']
+        assert rows[0].enrolled_at is not None
     assert api.calls[-1].headers['authorization'] == 'Bearer student-a'
 
 
