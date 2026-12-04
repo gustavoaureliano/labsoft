@@ -156,7 +156,7 @@
   from { transform: scaleX(0); }
 }
 @keyframes scroll-subjects {
-  to { transform: translateX(-50%); }
+  to { transform: translateX(-33.333333%); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .preview { animation: show-preview var(--motion-enter) ease-out both; }

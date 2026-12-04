@@ -95,6 +95,7 @@ function LandingPage() {
             <div className={styles.subjectTrack}>
               <ul aria-label="Áreas de estudo">{subjects.map(subject => <li key={subject}>{subject}</li>)}</ul>
               <ul aria-hidden="true">{subjects.map(subject => <li key={subject}>{subject}</li>)}</ul>
+              <ul aria-hidden="true">{subjects.map(subject => <li key={subject}>{subject}</li>)}</ul>
             </div>
           </div>
         </div>
