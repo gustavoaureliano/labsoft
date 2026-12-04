@@ -48,6 +48,7 @@ class CatalogIntegrations:
     def __init__(self, request):
         self.request = request
         self.token = access_credential(request) if request and ("authorization" in request.headers or request.cookies.get("aprovaai_access")) else None
+        self.all_courses_owned = False
 
     def read(self, setting, path, *, missing=False):
         base = os.getenv(setting, "").rstrip("/")
@@ -137,7 +138,15 @@ class CatalogIntegrations:
     def access_status(self, student_id, course_id):
         return "active" if self.has_access(student_id, course_id) else "none"
 
-    def recommendations(self, student_id): return []
+    def recommendations(self, student_id):
+        if not self.token:
+            self.all_courses_owned = False
+            return []
+        data = self.read("CATALOG_URL", "/api/recommendations")
+        if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+            raise HTTPException(503, "Resposta de recomendações inválida")
+        self.all_courses_owned = bool(data.get("all_owned", False))
+        return [self.convert(item) for item in data["items"]]
     def notifications(self, user_id): return []
     def notify_certificate(self, user_id, certificate_id):
         raise HTTPException(503, "Notificações ainda não integradas")

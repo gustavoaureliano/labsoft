@@ -18,7 +18,7 @@ export type Course = {
   lessons: Lesson[]; sections: {title: string; lesson_ids: string[]}[];
   progress: number; completed: boolean; total_lessons: number; completed_lessons: number; continue_lesson: Lesson | null;
 };
-export type Dashboard = { courses: Course[]; current_course: Course | null; recommendations: Course[]; notifications: {title?: string; message?: string}[] };
+export type Dashboard = { courses: Course[]; current_course: Course | null; recommendations: Course[]; all_courses_owned?: boolean; notifications: {title?: string; message?: string}[] };
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   return request<T>(path, options);

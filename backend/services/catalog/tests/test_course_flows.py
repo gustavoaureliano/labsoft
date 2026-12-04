@@ -190,6 +190,31 @@ def test_recommendations_exclude_courses_already_accessed(client, db_session):
         "/api/recommendations", headers={"X-Student-Id": str(STUDENT_ID)}
     )
     assert response.status_code == 200
-    ids = {item["id"] for item in response.json()["items"]}
+    payload = response.json()
+    ids = {item["id"] for item in payload["items"]}
     assert first["id"] not in ids
     assert second["id"] in ids
+    assert payload["all_owned"] is False
+
+    db_session.add(
+        Enrollment(course_id=UUID(second["id"]), student_id=STUDENT_ID, status="active")
+    )
+    db_session.commit()
+
+    all_owned_response = client.get(
+        "/api/recommendations", headers={"X-Student-Id": str(STUDENT_ID)}
+    )
+    assert all_owned_response.status_code == 200
+    all_owned_payload = all_owned_response.json()
+    assert all_owned_payload["items"] == []
+    assert all_owned_payload["all_owned"] is True
+    assert all_owned_payload["strategy"] == "all_courses_owned"
+
+
+def test_recommendations_all_owned_is_false_without_published_courses(client):
+    response = client.get(
+        "/api/recommendations", headers={"X-Student-Id": str(STUDENT_ID)}
+    )
+    assert response.status_code == 200
+    assert response.json()["items"] == []
+    assert response.json()["all_owned"] is False

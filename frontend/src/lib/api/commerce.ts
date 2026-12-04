@@ -98,7 +98,7 @@ export function sendHeartbeat(itemId: number, stamp: number) {
 }
 
 // Same shape the old localStorage hook returned, now backed by the subscription service.
-export function useAccess() {
+export function useAccess(enabled = true) {
   const [access, setAccess] = useState<AccessDemo>({ courseIds: [], subscription: null });
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -134,7 +134,7 @@ export function useAccess() {
     setReady(true);
   }, []);
 
-  useEffect(() => { startTransition(() => { void refresh(); }); }, [refresh]);
+  useEffect(() => { if (enabled) startTransition(() => { void refresh(); }); }, [enabled, refresh]);
 
   const cancelCompletePlan = useCallback(async () => {
     await api(isApiConfigured ? "/api/subscriptions/me/complete-plan" : `/api/subscriptions/${DEMO_USER_ID}/${COMPLETE_PLAN_ITEM}`, { method: "DELETE" });

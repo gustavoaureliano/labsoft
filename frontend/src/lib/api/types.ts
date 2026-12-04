@@ -95,6 +95,7 @@ export type ApiSearch = {
 export type ApiRecommendation = {
   items: ApiCourseSummary[];
   strategy: string;
+  all_owned?: boolean;
 };
 
 export type ApiMaterialList = {

@@ -7,10 +7,10 @@ type StudentPage = "home" | "courses" | "doubts" | "explore" | "materials" | "ce
 const navigation: { label: string; href: string; page: StudentPage; icon: NavIconName }[] = [
   { label: "Início", href: "/", page: "home", icon: "home" },
   { label: "Meus cursos", href: "/meus-cursos", page: "courses", icon: "courses" },
-  { label: "Dúvidas", href: "/duvidas", page: "doubts", icon: "doubts" },
   { label: "Explorar", href: "/explorar-cursos", page: "explore", icon: "explore" },
   { label: "Materiais", href: "/materiais-complementares", page: "materials", icon: "materials" },
   { label: "Certificados", href: "/certificados", page: "certificates", icon: "certificates" },
+  { label: "Dúvidas", href: "/duvidas", page: "doubts", icon: "doubts" },
   { label: "Meu perfil", href: "/perfil", page: "profile", icon: "profile" },
 ];
 

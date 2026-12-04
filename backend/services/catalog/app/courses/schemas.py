@@ -207,6 +207,7 @@ class LandingResponse(BaseModel):
 class RecommendationResponse(BaseModel):
     items: list[CourseSummary]
     strategy: str
+    all_owned: bool = False
 
 
 class CoursePreviewResponse(BaseModel):

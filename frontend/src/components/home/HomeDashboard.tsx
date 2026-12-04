@@ -2,16 +2,20 @@
 
 import { CatalogCourseCard } from "@/components/catalog/CatalogCourseCard";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { catalogCourses } from "@/data/catalog";
 import { toCatalogCourse } from "@/lib/api/adapters";
+import { useAccess } from "@/lib/api/commerce";
 import { useApi, lessonLink, type Dashboard } from "@/lib/api/learning";
-import type { ApiLanding } from "@/lib/api/types";
+import type { ApiRecommendation } from "@/lib/api/types";
+import { isApiConfigured } from "@/lib/apiClient";
 import Image from "next/image";
 import Link from "next/link";
 import styles from "./HomeDashboard.module.css";
 
 export function HomeDashboard() {
   const {data, error} = useApi<Dashboard>("/api/learning/dashboard");
-  const { data: catalog, error: catalogError } = useApi<ApiLanding>("/api/landing");
+  const {data: apiRecommendations, error: recommendationsError} = useApi<ApiRecommendation>(isApiConfigured ? "/api/recommendations" : null);
+  const [demoAccess] = useAccess(!isApiConfigured);
   if (error) return <section role="alert">
     <h1>Não foi possível carregar sua Home</h1>
     <p>{error}</p>
@@ -21,7 +25,24 @@ export function HomeDashboard() {
   const course = data.current_course;
   const lesson = course?.continue_lesson;
   const index = course?.lessons.findIndex(item => item.id === lesson?.id) ?? -1;
-  const featuredCourses = catalog?.featured_courses.slice(0, 3).map(course => toCatalogCourse(course));
+  const ownedIds = new Set([...data.courses.map(item => item.id), ...(isApiConfigured ? [] : demoAccess.courseIds)]);
+  const demoCompletePlan = !isApiConfigured && demoAccess.subscription?.plan === "complete" && demoAccess.subscription.status === "active";
+  const recommendations = isApiConfigured
+    ? (apiRecommendations?.items ?? []).filter(item => !ownedIds.has(item.id)).map(item => toCatalogCourse(item))
+    : demoCompletePlan
+      ? []
+      : data.recommendations.filter(item => !ownedIds.has(item.id)).flatMap(item => catalogCourses.find(entry => entry.id === item.id) ?? []);
+  const loadingRecommendations = isApiConfigured && apiRecommendations === undefined && !recommendationsError;
+  const allOwned = isApiConfigured
+    ? Boolean(apiRecommendations?.all_owned) || (Boolean(apiRecommendations?.items.length) && !recommendations.length)
+    : demoCompletePlan || Boolean(data.all_courses_owned) || (data.recommendations.length > 0 && !recommendations.length);
+  const emptyRecommendations = loadingRecommendations
+    ? <p className={styles.emptyRecommendations} role="status">Carregando recomendações...</p>
+    : recommendationsError
+      ? <p className={styles.emptyRecommendations}>Não foi possível carregar as recomendações no momento.</p>
+      : allOwned
+        ? <p className={styles.emptyRecommendations}>Você já possui todos os cursos disponíveis na plataforma. <Link href="/meus-cursos">Ir para Meus cursos</Link></p>
+        : <p className={styles.emptyRecommendations}>Nenhuma recomendação disponível no momento.</p>;
   return <div className={styles.dashboard}>
     <section className={styles.welcomeRow}><p className={styles.welcomeDate}>Sua área de estudos</p><h1>Pronto para avançar hoje?</h1><p>Continue sua aula, descubra novos cursos e organize sua revisão.</p></section>
     <section className={styles.continueSection} aria-labelledby="continue-title">
@@ -34,17 +55,9 @@ export function HomeDashboard() {
         <aside className={styles.lessonRail} aria-label="Outras aulas do curso"><span className={styles.eyebrow}>Sua trilha</span><h3>No seu curso</h3>{[course.lessons[index - 1], course.lessons[index + 1]].filter(Boolean).map(item => <Link key={item.id} className={styles.railLesson} href={lessonLink(item.id)}><span>{item.completed ? "Concluída" : "No seu curso"}</span><strong>{item.title}</strong></Link>)}<Link className={styles.allLessonsLink} href={`/meus-cursos/${course.id}`}>Ver aulas do curso →</Link></aside>
       </div> : <p>Você ainda não tem uma aula disponível para continuar. <Link href="/meus-cursos">Ver cursos</Link></p>}
     </section>
-    <section id="meus-cursos" aria-labelledby="featured-title">
-      <div className={styles.sectionHeading}>
-        <div><span className={styles.eyebrow}>Descubra algo novo</span><h2 id="featured-title">Cursos em destaque</h2></div>
-        <Link href="/explorar-cursos">Explorar todos</Link>
-      </div>
-      {catalogError ? <p>Os destaques estão indisponíveis no momento.</p> :
-        !featuredCourses ? <p role="status">Carregando destaques...</p> :
-        featuredCourses.length === 0 ? <p>Nenhum curso em destaque no momento.</p> :
-        <div className={styles.courseGrid}>
-          {featuredCourses.map(course => <CatalogCourseCard key={course.id} course={course} />)}
-        </div>}
+    <section id="meus-cursos" className={styles.recommendedSection} aria-labelledby="recommended-title">
+      <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>Descubra algo novo</span><h2 id="recommended-title">Recomendados para você</h2></div><Link href="/explorar-cursos">Explorar todos</Link></div>
+      {recommendations.length > 0 ? <div className={styles.courseGrid}>{recommendations.map(item => <CatalogCourseCard key={item.id} course={item} />)}</div> : emptyRecommendations}
     </section>
     <section className={styles.studySection} aria-labelledby="study-title"><h2 id="study-title">Outras formas de estudar</h2><div className={styles.studyGrid}><Link className={styles.studyCard} href="/materiais-complementares"><strong>Revise com materiais</strong><span>Encontre resumos e exercícios.</span><small>Ver materiais →</small></Link><Link className={styles.studyCard} href="/duvidas"><strong>Tire uma dúvida</strong><span>Envie sua pergunta ao professor.</span><small>Ir para dúvidas →</small></Link></div></section>
     {data.notifications.length > 0 && <section><h2>Avisos</h2>{data.notifications.map((item, index) => <p key={index}>{item.title ?? item.message}</p>)}</section>}

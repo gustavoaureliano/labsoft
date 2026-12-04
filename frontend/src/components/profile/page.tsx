@@ -118,7 +118,7 @@ export function ProfilePage({ role = "student" }: { role?: ProfileRole }) {
             <span className={styles.eyebrow}>Foto do perfil</span>
             <h2 id="avatar-title">{savedName}</h2>
             <p>{role === "admin" ? "Administrador" : role === "teacher" ? "Professor" : "Estudante"}</p>
-            {isApiConfigured ? <p>Alteração de foto ainda não disponível.</p> : <button type="button" className={styles.secondaryButton} onClick={() => fileInput.current?.click()}>Alterar foto</button>}
+            {isApiConfigured ? <span className={styles.avatarNote}>Alteração de foto ainda não disponível.</span> : <button type="button" className={styles.secondaryButton} onClick={() => fileInput.current?.click()}>Alterar foto</button>}
           </div>
           <input ref={fileInput} type="file" accept="image/*" className={styles.visuallyHidden} onChange={chooseAvatar} aria-label="Selecionar imagem do avatar" />
         </section>
@@ -162,16 +162,31 @@ export function ProfilePage({ role = "student" }: { role?: ProfileRole }) {
 function StudentAccountSections() {
   const [access, , accessReady, accessError] = useAccess();
   const currentPlan = access.subscription;
-  return <>
-        {isApiConfigured ? <section className={`${styles.card} ${styles.planCard}`}>
-          <h2>Acessos da conta</h2>
-          {accessError ? <p role="alert">{accessError}</p> : !accessReady ? <p>Consultando acessos...</p>
-            : access.subscription?.plan === "complete" ? <p>Plano completo: {access.subscription.status === "active" ? "ativo" : "pagamento pendente"}.</p>
-            : <p>{access.courseIds.length} {access.courseIds.length === 1 ? "curso disponível" : "cursos disponíveis"}.</p>}
-          <Link className={styles.secondaryButton} href="/meus-cursos">Ver meus cursos</Link>
+  if (isApiConfigured) {
+    const isComplete = currentPlan?.plan === "complete";
+    const isActiveComplete = isComplete && currentPlan?.status === "active";
+    const badgeText = !accessReady ? "Consultando..." : accessError ? "Indisponível" : isActiveComplete ? "Plano completo ativo" : isComplete ? "Pagamento pendente" : access.courseIds.length > 0 ? `${access.courseIds.length} ${access.courseIds.length === 1 ? "curso disponível" : "cursos disponíveis"}` : "Sem plano ativo";
+    const badgeState = accessError ? "warning" : isActiveComplete ? "active" : isComplete ? "warning" : "neutral";
+    const summary = !accessReady ? "Consultando seus cursos e assinatura..." : isActiveComplete ? "Você tem acesso liberado a todos os cursos publicados na plataforma." : isComplete ? "Revise sua assinatura para manter o acesso ao plano completo." : access.courseIds.length > 0 ? "Acompanhe seus cursos liberados ou conheça o plano completo." : "Explore o catálogo gratuito ou escolha um plano para começar.";
+    return (
+      <section className={`${styles.card} ${styles.accessCard}`} aria-labelledby="access-title">
+        <div className={styles.accessInfo}>
+          <span className={styles.eyebrow}>Assinatura e cursos</span>
+          <div className={styles.accessTitleRow}>
+            <h2 id="access-title">Acessos da conta</h2>
+            <span className={styles.statusBadge} data-state={badgeState}>{badgeText}</span>
+          </div>
+          {accessError ? <p role="alert">{accessError}</p> : <p>{summary}</p>}
+        </div>
+        <div className={styles.accessActions}>
+          <Link className={styles.primaryButton} href="/meus-cursos">Ver meus cursos</Link>
           <Link className={styles.secondaryButton} href="/compras">Minhas compras</Link>
           <Link className={styles.secondaryButton} href="/professor/solicitacao">Candidatura para professor</Link>
-        </section> : <>
+        </div>
+      </section>
+    );
+  }
+  return <>
         <section className={`${styles.card} ${styles.paymentCard}`} aria-labelledby="payment-title">
           <div className={styles.sectionHeading}>
             <div>
@@ -198,7 +213,6 @@ function StudentAccountSections() {
           </ul>
           <Link className={styles.secondaryButton} href="/planos">Ver outros planos</Link>
         </section>
-        </>}
   </>;
 }
 

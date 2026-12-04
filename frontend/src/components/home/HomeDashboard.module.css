@@ -27,8 +27,6 @@
 }
 .sectionHeading a:hover { color: #064b63; text-decoration-thickness: 2px; }
 
-.sectionHeadingCompact { margin-bottom: 16px; }
-
 .eyebrow {
   color: var(--muted);
   font-size: 11px;
@@ -141,11 +139,11 @@
 .allLessonsLink { color: var(--primary); font-size: 13px; font-weight: 700; margin-top: auto; padding-top: 12px; text-decoration: underline; text-underline-offset: 3px; }
 .allLessonsLink:hover { color: #064b63; }
 
-.courseGrid {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
+.recommendedSection { display: grid; gap: 16px; }
+.courseGrid { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.emptyRecommendations { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0; padding: 20px; }
+.emptyRecommendations a { color: var(--primary); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.emptyRecommendations a:hover { color: #064b63; }
 
 .studySection { display: grid; gap: 16px; }
 .studyGrid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
