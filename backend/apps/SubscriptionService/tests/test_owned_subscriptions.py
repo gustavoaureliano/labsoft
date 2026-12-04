@@ -1,9 +1,41 @@
+from datetime import datetime, timedelta, timezone
+from uuid import uuid4
+
 import pytest
 from sqlalchemy import create_engine, inspect
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 from app import db as database
+from app import main
 from app.main import Subscription
+
+
+def test_enrollment_counts_distinguish_active_and_new_and_require_owner(api, monkeypatch):
+    path = f"/api/subscriptions/courses/{api.course_id}/enrollment-counts"
+    cutoff = datetime(2026, 12, 1)
+    monkeypatch.setattr(main, "utcnow", lambda: cutoff + timedelta(days=1))
+    params = {"since": cutoff.replace(tzinfo=timezone.utc).isoformat()}
+    assert api.client.get(path, params=params).status_code == 403
+
+    teacher = {"Authorization": "Bearer teacher"}
+    api.state["teacher_id"] = str(api.users["student-b"])
+    assert api.client.get(path, params=params, headers=teacher).status_code == 403
+    api.state["teacher_id"] = str(api.users["teacher"])
+    assert api.client.get(path, params=params, headers=teacher).json() == {
+        "active": 0, "new": 0, "first_recorded_at": None,
+    }
+
+    before = cutoff - timedelta(seconds=1)
+    with Session(api.engine) as db:
+        db.add_all([
+            Subscription(user_id=api.users["student-a"], item_id=api.course_id, status="active"),
+            Subscription(user_id=api.users["student-b"], item_id=api.course_id, status="cancelled", enrolled_at=cutoff),
+            Subscription(user_id=uuid4(), item_id=api.course_id, status="active", enrolled_at=before),
+        ])
+        db.commit()
+    result = api.client.get(path, params=params, headers=teacher).json()
+    assert (result["active"], result["new"]) == (2, 1)
+    assert datetime.fromisoformat(result["first_recorded_at"]) == before.replace(tzinfo=timezone.utc)
 
 
 def test_owned_listing_and_cancellation(api):

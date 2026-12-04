@@ -17,7 +17,7 @@ from app.library_interaction.models import ContentRating, LessonHistory
 from app.permissions import require_course_access, require_teacher
 
 PERIOD_DAYS = {"30d": 30, "90d": 90, "365d": 365}
-NOT_INTEGRATED = " — não integrado: indicador indisponível"
+UNAVAILABLE = " — indicador indisponível"
 
 
 def recalcular_media_avaliacoes(
@@ -112,6 +112,8 @@ def obter_indicadores_professor(
 
     course_items: list[CourseAnalyticsItem] = []
     enrollment_values: list[int | None] = []
+    new_enrollment_values: list[int | None] = []
+    enrollment_dates: list[datetime] = []
     weighted_completion: list[tuple[float, int]] = []
     completion_available = True
     active_from_owner = True
@@ -123,7 +125,7 @@ def obter_indicadores_professor(
     total_answered_q = 0
 
     for course in teacher_courses:
-        snapshot = integrations.course_engagement_snapshot(course.id, period)
+        snapshot = integrations.course_engagement_snapshot(course.id, since)
         lesson_ids = [lesson.id for lesson in integrations.course_lessons(course.id)]
         avg_rating, rating_count = _course_ratings_summary(
             session, course.id, lesson_ids, since
@@ -133,10 +135,13 @@ def obter_indicadores_professor(
 
         enrollments = snapshot.get("enrollments")
         enrollments = int(enrollments) if enrollments is not None else None
+        new_enrollments = snapshot.get("new_enrollments")
+        first_enrollment = snapshot.get("first_enrollment_recorded_at")
+        if first_enrollment is not None:
+            enrollment_dates.append(first_enrollment)
         completion_rate = snapshot.get("completion_rate")
         completion_rate = float(completion_rate) if completion_rate is not None else None
-        watch = snapshot.get("avg_watch_minutes")
-        watch = int(watch) if watch is not None else None
+        started_students = snapshot.get("started_students")
 
         owner_active = snapshot.get("active_students")
         if owner_active is not None:
@@ -149,10 +154,11 @@ def obter_indicadores_professor(
             active_students = len(students)
 
         enrollment_values.append(enrollments)
-        if completion_rate is None or enrollments is None:
+        new_enrollment_values.append(new_enrollments)
+        if started_students is None or (started_students > 0 and completion_rate is None):
             completion_available = False
-        elif enrollments > 0:
-            weighted_completion.append((completion_rate, enrollments))
+        elif started_students > 0 and completion_rate is not None:
+            weighted_completion.append((completion_rate, started_students))
         weighted_rating_sum += avg_rating * rating_count
         total_ratings_count += rating_count
         total_pending_q += pending_q
@@ -163,9 +169,11 @@ def obter_indicadores_professor(
                 course_id=course.id,
                 course_title=course.title,
                 enrollments=enrollments,
+                new_enrollments=new_enrollments,
+                first_enrollment_recorded_at=first_enrollment,
                 active_students=active_students,
-                completion_rate=completion_rate,
-                avg_watch_minutes=watch,
+                completion_rate=round(completion_rate, 2) if completion_rate is not None else None,
+                completed_minutes_per_student=snapshot.get("completed_minutes_per_student"),
                 average_rating=avg_rating,
                 total_ratings=rating_count,
                 pending_questions=pending_q,
@@ -177,12 +185,17 @@ def obter_indicadores_professor(
     total_enrollments = (
         sum(value or 0 for value in enrollment_values) if enrollments_available else None
     )
-    # Weighted by enrollments: an empty course must not pull the average down.
-    enrolled = sum(weight for _, weight in weighted_completion)
+    total_new_enrollments = (
+        sum(value or 0 for value in new_enrollment_values)
+        if all(value is not None for value in new_enrollment_values)
+        else None
+    )
+    # Each course contributes in proportion to the number of students who started it.
+    started = sum(weight for _, weight in weighted_completion)
     overall_completion = (
-        round(sum(rate * weight for rate, weight in weighted_completion) / enrolled, 2)
-        if completion_available and enrolled > 0
-        else (0.0 if completion_available else None)
+        round(sum(rate * weight for rate, weight in weighted_completion) / started, 2)
+        if completion_available and started > 0
+        else None
     )
     if teacher_courses and not active_from_owner:
         # Students are counted once even when active in several courses.
@@ -211,10 +224,15 @@ def obter_indicadores_professor(
         course_id=teacher_courses[0].id if course_id is not None else None,
         enrollments=MetricIndicator(
             value=total_enrollments,
-            source="EnrollmentAccessService (matrículas confirmadas)"
-            + ("" if total_enrollments is not None else NOT_INTEGRATED),
-            description="Total de alunos matriculados no período selecionado",
+            source="Serviço de Matrícula" + ("" if total_enrollments is not None else UNAVAILABLE),
+            description="Matrículas individuais ativas, incluindo gratuitas; não depende do período",
         ),
+        new_enrollments=MetricIndicator(
+            value=total_new_enrollments,
+            source="Serviço de Matrícula" + ("" if total_new_enrollments is not None else UNAVAILABLE),
+            description="Matrículas individuais criadas no período. Registros antigos sem data não entram na contagem.",
+        ),
+        first_enrollment_recorded_at=min(enrollment_dates, default=None),
         active_students=MetricIndicator(
             value=total_active,
             source=active_source,
@@ -222,9 +240,8 @@ def obter_indicadores_professor(
         ),
         completion_rate=MetricIndicator(
             value=overall_completion,
-            source="ProgressService (conclusão de aulas)"
-            + ("" if overall_completion is not None else NOT_INTEGRATED),
-            description="Percentual de conclusão ponderado pelas matrículas de cada curso",
+            source="Serviço de Aprendizagem" + ("" if completion_available else UNAVAILABLE),
+            description="Percentual de quem começou e concluiu todas as aulas; não depende do período",
         ),
         average_rating=MetricIndicator(
             value=overall_rating,

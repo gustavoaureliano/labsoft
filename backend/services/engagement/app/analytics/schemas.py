@@ -1,5 +1,6 @@
 """Request and response schemas for TeacherAnalyticsController and AdminDashboardController."""
 
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel
@@ -17,9 +18,11 @@ class CourseAnalyticsItem(BaseModel):
     course_id: str
     course_title: str
     enrollments: int | None
+    new_enrollments: int | None
+    first_enrollment_recorded_at: datetime | None
     active_students: int
     completion_rate: float | None
-    avg_watch_minutes: int | None
+    completed_minutes_per_student: float | None
     average_rating: float
     total_ratings: int
     pending_questions: int
@@ -31,6 +34,8 @@ class TeacherAnalyticsResponse(BaseModel):
     period: Literal["30d", "90d", "365d"]
     course_id: str | None
     enrollments: MetricIndicator
+    new_enrollments: MetricIndicator
+    first_enrollment_recorded_at: datetime | None
     active_students: MetricIndicator
     completion_rate: MetricIndicator
     average_rating: MetricIndicator

@@ -56,7 +56,7 @@ class Integrations(Protocol):
     def course_lessons(self, course_id: str) -> list[LessonRef]: ...
     def has_access(self, student_id: str, course_id: str) -> bool: ...
     def load_lesson_in_context(self, lesson_id: str, sequence: list[str]) -> dict[str, Any]: ...
-    def course_engagement_snapshot(self, course_id: str, period: str) -> dict[str, Any]: ...
+    def course_engagement_snapshot(self, course_id: str, since: datetime) -> dict[str, Any]: ...
     def platform_snapshot(self, period: str) -> dict[str, Any]: ...
     def record_audit(
         self, admin_id: str, item_id: str, item_type: str, decision: str, justification: str,
@@ -278,38 +278,34 @@ class DemoIntegrations:
             "sequence": sequence,
         }
 
-    def course_engagement_snapshot(self, course_id: str, period: str) -> dict[str, Any]:
+    def course_engagement_snapshot(self, course_id: str, since: datetime) -> dict[str, Any]:
         """Mock for enrollment & progress metrics consumed by TeacherAnalyticsService (F41)."""
-        multiplier = 1.0 if period == "30d" else (3.0 if period == "90d" else 12.0)
         base_by_course = {
             "fisica-enem-mecanica": {
-                "enrollments": int(600 * multiplier),
+                "enrollments": 600,
                 "active_students": 486,
                 "completion_rate": 78.4,
-                "avg_watch_minutes": 42,
             },
             "fisica-quantica": {
-                "enrollments": int(92 * multiplier),
+                "enrollments": 92,
                 "active_students": 74,
                 "completion_rate": 81.2,
-                "avg_watch_minutes": 38,
             },
             "biologia-celular": {
-                "enrollments": int(210 * multiplier),
+                "enrollments": 210,
                 "active_students": 165,
                 "completion_rate": 75.0,
-                "avg_watch_minutes": 40,
             },
         }
-        return base_by_course.get(
+        snapshot = base_by_course.get(
             course_id,
             {
                 "enrollments": 0,
                 "active_students": 0,
                 "completion_rate": 0.0,
-                "avg_watch_minutes": 0,
             },
         )
+        return {**snapshot, "started_students": snapshot["enrollments"]}
 
     def platform_snapshot(self, period: str) -> dict[str, Any]:
         """Mock for general counts and access history consumed by AdminDashboardService (F43)."""

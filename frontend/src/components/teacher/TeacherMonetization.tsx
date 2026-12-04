@@ -37,6 +37,19 @@ function formatPercent(value: number | null | undefined) {
   return value === null || value === undefined ? "—" : `${formatNumber(value, 1)}%`;
 }
 
+function formatNewEnrollments(value: number | null | undefined, firstRecordedAt: string | null | undefined) {
+  if (value == null) return "Indisponível";
+  return firstRecordedAt ? formatNumber(value) : "Sem histórico";
+}
+
+function formatCompletedMinutes(minutes: number | null | undefined) {
+  if (minutes == null) return "Indisponível";
+  if (minutes === 0) return "Sem conclusões no período";
+  return `${formatNumber(minutes, 1)} min`;
+}
+
+const enrollmentDate = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
+
 type PayoutPolicy = {
   teacher_share: string;
   history: { period: string; teacher_share: string }[];
@@ -127,13 +140,29 @@ function TeacherEngagementReport() {
   const analytics = current?.data ?? null;
   const totalRatings = analytics?.total_ratings.value ?? null;
   const indicators = [
-    { label: "Taxa de conclusão", value: formatPercent(analytics?.completion_rate.value), indicator: analytics?.completion_rate },
+    {
+      label: "Taxa de conclusão",
+      value: analytics?.completion_rate.value === null ? "Sem dados" : formatPercent(analytics?.completion_rate.value),
+      indicator: analytics?.completion_rate,
+    },
     { label: "Alunos ativos", value: formatNumber(analytics?.active_students.value), indicator: analytics?.active_students },
-    { label: "Matrículas", value: formatNumber(analytics?.enrollments.value), indicator: analytics?.enrollments },
+    {
+      label: "Matrículas individuais ativas",
+      value: analytics?.enrollments.value === null ? "Indisponível" : formatNumber(analytics?.enrollments.value),
+      indicator: analytics?.enrollments,
+    },
+    {
+      label: "Novas matrículas no período",
+      value: analytics ? formatNewEnrollments(analytics.new_enrollments?.value, analytics.first_enrollment_recorded_at) : "—",
+      note: analytics?.first_enrollment_recorded_at
+        ? `Primeira matrícula com data: ${enrollmentDate.format(new Date(analytics.first_enrollment_recorded_at))}`
+        : undefined,
+      indicator: analytics?.new_enrollments,
+    },
     {
       label: "Avaliação média",
-      value: analytics && totalRatings ? `${formatNumber(analytics.average_rating.value, 1)}/5` : "—",
-      note: totalRatings === null ? undefined : `com ${totalRatings} ${totalRatings === 1 ? "avaliação" : "avaliações"}`,
+      value: analytics ? totalRatings ? `${formatNumber(analytics.average_rating.value, 1)}/5` : "Sem avaliações" : "—",
+      note: totalRatings ? `com ${totalRatings} ${totalRatings === 1 ? "avaliação" : "avaliações"}` : undefined,
       indicator: analytics?.average_rating,
     },
     { label: "Dúvidas respondidas", value: formatPercent(analytics?.question_response_rate.value), indicator: analytics?.question_response_rate },
@@ -176,17 +205,19 @@ function TeacherEngagementReport() {
           <div className={styles.cardHeader}>
             <div><span className={styles.eyebrow}>Indicadores por curso</span><h2 id="course-engagement-title">Engajamento por curso</h2></div>
           </div>
+          <p>Para a duração média, somamos a duração das aulas concluídas no período e dividimos pelo número de alunos que concluíram pelo menos uma aula.</p>
           <div className={styles.tableWrap}>
             <table>
-              <thead><tr><th>Curso</th><th>Matrículas</th><th>Alunos ativos</th><th>Conclusão</th><th>Tempo médio</th><th>Avaliação</th><th>Dúvidas pendentes</th></tr></thead>
+              <thead><tr><th>Curso</th><th>Matrículas individuais ativas</th><th>Novas matrículas</th><th>Alunos ativos</th><th>Conclusão</th><th>Duração média concluída por aluno</th><th>Avaliação</th><th>Dúvidas pendentes</th></tr></thead>
               <tbody>{analytics.courses.map((course) => (
                 <tr key={course.course_id}>
                   <td><strong>{course.course_title}</strong></td>
-                  <td>{formatNumber(course.enrollments)}</td>
+                  <td>{course.enrollments === null ? "Indisponível" : formatNumber(course.enrollments)}</td>
+                  <td>{formatNewEnrollments(course.new_enrollments, course.first_enrollment_recorded_at)}</td>
                   <td>{formatNumber(course.active_students)}</td>
-                  <td>{formatPercent(course.completion_rate)}</td>
-                  <td>{course.avg_watch_minutes === null ? "—" : `${course.avg_watch_minutes} min`}</td>
-                  <td>{course.total_ratings ? `${formatNumber(course.average_rating, 1)}/5` : "—"}</td>
+                  <td>{course.completion_rate === null ? "Sem dados" : formatPercent(course.completion_rate)}</td>
+                  <td>{formatCompletedMinutes(course.completed_minutes_per_student)}</td>
+                  <td>{course.total_ratings ? `${formatNumber(course.average_rating, 1)}/5` : "Sem avaliações"}</td>
                   <td>{course.pending_questions}</td>
                 </tr>
               ))}</tbody>

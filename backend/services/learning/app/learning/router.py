@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from typing import Annotated
 from uuid import UUID
 from typing import Literal
@@ -5,13 +6,14 @@ import os
 import secrets
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
-from pydantic import BaseModel
+from pydantic import AwareDatetime, BaseModel
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.database import get_session
 from app.integrations import Integrations, User, get_current_user, get_integrations
-from app.permissions import require_course
-from app.learning.models import Lesson
+from app.permissions import require_course, require_teacher
+from app.learning.models import Lesson, LessonProgress
 from app.media import service as media_service
 from app.media.models import Media
 from app.learning import progress
@@ -74,6 +76,50 @@ def lesson_summaries(course_id: UUID, session: Annotated[Session, Depends(get_se
                       "position": lesson.position, "section_title": lesson.section_title,
                       "duration_seconds": media.duration_seconds if media else None})
     return {"course_id": course_id, "items": items}
+
+
+@router.get("/courses/{course_id}/completion-counts")
+def completion_counts(course_id: str, since: AwareDatetime, session: Annotated[Session, Depends(get_session)],
+                      user: Annotated[User, Depends(get_current_user)],
+                      integrations: Annotated[Integrations, Depends(get_integrations)]) -> dict:
+    require_teacher(user)
+    course = integrations.course(course_id)
+    if course is None:
+        raise HTTPException(404, "Curso não encontrado")
+    if course.owner_id != user.id:
+        raise HTTPException(403, "Consulta exclusiva do professor responsável")
+
+    visible = (Lesson.course_id == course_id, Lesson.moderation_status == "visible")
+    total_lessons = select(func.count()).select_from(Lesson).where(*visible).scalar_subquery()
+
+    progress_by_student = (
+        select(func.count(LessonProgress.completed_at).label("completed_lessons"))
+        .join(Lesson, Lesson.id == LessonProgress.lesson_id)
+        .where(*visible, LessonProgress.media_id == Lesson.media_id,
+               or_(LessonProgress.position_seconds > 0, LessonProgress.completed_at.is_not(None)))
+        .group_by(LessonProgress.student_id)
+        .subquery()
+    )
+    started, completed = session.execute(select(
+        func.count(),
+        func.count().filter(progress_by_student.c.completed_lessons == total_lessons),
+    ).select_from(progress_by_student)).one()
+
+    duration, students = session.execute(select(
+        func.sum(Media.duration_seconds),
+        func.count(LessonProgress.student_id.distinct()),
+    ).select_from(LessonProgress)
+        .join(Lesson, Lesson.id == LessonProgress.lesson_id)
+        .join(Media, Media.id == Lesson.media_id)
+        .where(*visible, LessonProgress.media_id == Lesson.media_id,
+               LessonProgress.completed_at >= since.astimezone(timezone.utc),
+               LessonProgress.completed_at <= datetime.now(timezone.utc), Media.duration_seconds > 0)
+    ).one()
+    return {
+        "started": started,
+        "completed": completed,
+        "completed_minutes_per_student": duration / students / 60 if students else 0,
+    }
 
 
 @router.get("/lessons/{lesson_id}/summary")
