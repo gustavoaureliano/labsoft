@@ -926,6 +926,33 @@ def test_admin_cannot_activate_unverified_account(api):
     assert api.client.patch(f"/api/v1/admin/users/{user_id}/status", headers=headers, json={"status": "active"}).status_code == 409
 
 
+@pytest.mark.parametrize("suspend_first", [False, True], ids=["legacy-pending", "suspended"])
+def test_admin_activates_unverified_account_when_email_flows_are_disabled(api, suspend_first):
+    _, _, headers = api.account("admin")
+    settings = replace(api.settings, email_flows_enabled=False)
+    app = FastAPI()
+    app.include_router(api.create_router(api.get_db, settings, CapturingEmailSender()))
+
+    with TestClient(app) as client:
+        registration_client = client if suspend_first else api.client
+        created = _register(registration_client)
+        assert created.status_code == 201
+        user_id = created.json()["id"]
+        status_path = f"/api/v1/admin/users/{user_id}/status"
+        if suspend_first:
+            assert client.patch(status_path, headers=headers, json={"status": "suspended"}).status_code == 200
+
+        login = {"email": created.json()["email"], "password": "correct horse battery 7"}
+        origin = {"Origin": settings.frontend_origin}
+        assert client.post("/api/v1/auth/login", headers=origin, json=login).status_code == 401
+        assert client.patch(status_path, headers=headers, json={"status": "active"}).status_code == 200
+        assert client.post("/api/v1/auth/login", headers=origin, json=login).status_code == 200
+
+    api.db.expire_all()
+    user = api.db.get(User, user_id)
+    assert user.status == "active" and user.is_active and user.verified_at is None
+
+
 @pytest.mark.parametrize("scope", ["ip", "identity"])
 def test_login_rate_limit_returns_429_and_retry_after(api, scope):
     # Variar o IP isola o limite por identidade; variar o e-mail isola o limite por IP.

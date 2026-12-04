@@ -35,8 +35,10 @@ export type AdminCoursePage = {
 };
 
 export const ROLE_LABELS: Record<Role, string> = { student: "Aluno", teacher: "Professor", admin: "Administrador" };
+export const emailFlowsEnabled = process.env.NEXT_PUBLIC_EMAIL_FLOWS_ENABLED === "true";
 export const STATUS_LABELS: Record<UserStatus, string> = {
-  pending_verification: "Aguardando e-mail", active: "Ativo", suspended: "Suspenso", disabled: "Desativado",
+  pending_verification: emailFlowsEnabled ? "Aguardando e-mail" : "Aguardando ativação",
+  active: "Ativo", suspended: "Suspenso", disabled: "Desativado",
 };
 export const PUBLICATION_LABELS: Record<AdminCourse["status"], string> = { draft: "Rascunho", published: "Publicado", archived: "Arquivado" };
 export const MODERATION_LABELS: Record<AdminCourse["moderation_status"], string> = { visible: "Visível", hidden: "Oculto", deleted: "Excluído" };

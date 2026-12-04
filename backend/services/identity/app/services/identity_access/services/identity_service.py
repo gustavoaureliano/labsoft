@@ -200,6 +200,8 @@ class IdentityService:
         db: Session,
         user_id: str,
         status: str,
+        *,
+        requires_email_verification: bool,
     ) -> User:
         if status not in {"active", "suspended", "disabled"}:
             raise ServiceError("invalid", "Status inválido.")
@@ -209,7 +211,7 @@ class IdentityService:
                 "not_found",
                 "Usuário não encontrado.",
             )
-        if status == "active" and user.verified_at is None:
+        if status == "active" and requires_email_verification and user.verified_at is None:
             raise ServiceError(
                 "conflict",
                 "A conta precisa confirmar o e-mail antes da ativação.",

@@ -633,6 +633,7 @@ def create_router(
                 db,
                 user_id,
                 body.status,
+                requires_email_verification=settings.email_flows_enabled,
             )
         _record_audit(
             db,
