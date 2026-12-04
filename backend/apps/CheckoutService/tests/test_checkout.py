@@ -218,6 +218,27 @@ def test_receipt_detail_does_not_check_unrelated_payments(api, monkeypatch):
     assert receipt.json()["amount_cents"] == 1250
 
 
+def test_monthly_receipt_remains_available_and_private_without_active_plan(api):
+    client, _, _, state, _ = api
+    response = client.post("/api/checkout", headers={"Idempotency-Key": "monthly-receipt"},
+                           json={"plan": "monthly", "method": "pix"})
+    assert response.status_code == 200
+    receipt_path = f"/api/checkout/receipts/{response.json()['checkout_id']}"
+
+    for status in ("expired", "cancelled"):
+        state["subscriptions"]["complete_plan"] = {"status": status, "price": 4990}
+        receipt, = client.get("/api/checkout/receipts").json()
+        assert receipt["plan"] == "monthly"
+        assert receipt["amount_cents"] == 4990
+        assert receipt["method"] == "pix"
+        assert "infrastructure_cents" not in receipt
+        assert client.get(receipt_path).json() == receipt
+
+    client.headers["Authorization"] = "Bearer bob"
+    assert client.get("/api/checkout/receipts").json() == []
+    assert client.get(receipt_path).status_code == 404
+
+
 def test_stale_quote_does_not_create_purchase(api):
     client, engine, course_id, state, _ = api
     quote = client.get("/api/checkout/quote", params={"course_id": course_id}).json()
@@ -238,11 +259,12 @@ def test_infrastructure_cannot_exceed_course_price(api):
 
 
 @pytest.mark.parametrize("status", ["pending", "failed"])
-def test_receipts_exclude_payments_that_are_not_confirmed(api, status):
+@pytest.mark.parametrize("plan", ["one_time", "monthly"])
+def test_receipts_exclude_payments_that_are_not_confirmed(api, status, plan):
     client, _, course_id, state, _ = api
     state["payment_status"] = status
     attempt = client.post("/api/checkout", headers={"Idempotency-Key": "not-confirmed"},
-                          json={"course_id": course_id})
+                          json={"plan": plan, "course_id": course_id if plan == "one_time" else None})
     assert attempt.status_code == 200
     assert client.get("/api/checkout/receipts").json() == []
     assert client.get(f"/api/checkout/receipts/{attempt.json()['checkout_id']}").status_code == 404

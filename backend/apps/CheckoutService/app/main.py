@@ -262,6 +262,7 @@ def start_checkout(
 def receipt_details(purchase: Checkout) -> dict:
     return {
         "checkout_id": purchase.id,
+        "plan": purchase.plan,
         "amount_cents": purchase.amount,
         "method": purchase.method,
         "created_at": purchase.created_at.replace(tzinfo=timezone.utc).isoformat(),
@@ -274,7 +275,7 @@ def receipts(request: Request, db: Session = Depends(get_session)) -> list[dict]
     user_id, _ = student(request)
     purchases = list(db.scalars(
         select(Checkout)
-        .where(Checkout.user_id == user_id, Checkout.plan == "one_time", Checkout.payment_id.is_not(None))
+        .where(Checkout.user_id == user_id, Checkout.payment_id.is_not(None))
         .order_by(Checkout.created_at.desc(), Checkout.id)
     ))
     return [receipt_details(purchase) for purchase in purchases if payment_status(purchase, db) == "paid"]
@@ -284,7 +285,7 @@ def receipts(request: Request, db: Session = Depends(get_session)) -> list[dict]
 def get_receipt(checkout_id: str, request: Request, db: Session = Depends(get_session)) -> dict:
     user_id, _ = student(request)
     purchase = db.get(Checkout, checkout_id)
-    if purchase is None or purchase.user_id != user_id or purchase.plan != "one_time":
+    if purchase is None or purchase.user_id != user_id:
         raise HTTPException(404, "Comprovante não encontrado.")
     if payment_status(purchase, db) != "paid":
         raise HTTPException(404, "Comprovante não encontrado.")

@@ -40,6 +40,7 @@ export type CheckoutQuote = { amount_cents: number; quote_version?: string } & P
 
 export type CheckoutReceipt = {
   checkout_id: string;
+  plan: "one_time" | "monthly";
   amount_cents: number;
   method: PaymentMethod;
   created_at: string;
