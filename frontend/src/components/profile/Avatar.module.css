@@ -2,6 +2,8 @@
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .small { width: 34px; height: 34px; }
 .large { width: 76px; height: 76px; }
+.initials { display: grid; place-items: center; width: 100%; height: 100%; background: var(--ink); color: #fff; font-size: 11px; font-weight: 600; }
+.large .initials { font-size: 24px; }
 
 /* O personagem vem da captura de referência fornecida pelo usuário. */
 .referenceArt {

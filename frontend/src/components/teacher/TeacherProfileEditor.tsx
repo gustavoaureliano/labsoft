@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { NavIcon } from "@/components/layout/NavIcon";
+import { useAccountProfile } from "@/components/profile/AccountProfile";
 import { demoTeacherProfile, demoTeacherProfileKey } from "@/data/teacherProfileDemo";
 import type { TeacherProfile } from "@/lib/api/types";
 import { isApiConfigured, request } from "@/lib/apiClient";
@@ -29,6 +30,7 @@ function readDemoPhoto(photo: File): Promise<string> {
 }
 
 export function TeacherProfileEditor() {
+  const { setTeacherPhoto } = useAccountProfile();
   const [profile, setProfile] = useState<TeacherProfile | null>(null);
   const [selectedPhoto, setSelectedPhoto] = useState<{ file: File; url: string } | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
@@ -86,7 +88,9 @@ export function TeacherProfileEditor() {
         body.set("details", JSON.stringify(details));
         if (selectedPhoto) body.set("photo", selectedPhoto.file);
         if (removePhoto) body.set("remove_photo", "true");
-        setProfile(await request<TeacherProfile>(profileEndpoint, { method: "PATCH", body }));
+        const saved = await request<TeacherProfile>(profileEndpoint, { method: "PATCH", body });
+        setProfile(saved);
+        setTeacherPhoto(saved.photo_url);
       } else {
         const photoUrl = selectedPhoto
           ? await readDemoPhoto(selectedPhoto.file)

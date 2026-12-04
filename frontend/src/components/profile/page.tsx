@@ -4,6 +4,7 @@ import { startTransition, useEffect, useRef, useState, type ChangeEvent, type Fo
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Avatar } from "./Avatar";
+import { useAccountProfile, type ApiProfile } from "./AccountProfile";
 import { Icon } from "./Icons";
 import { initialProfile, type Profile } from "../../data/profile";
 import { formatPrice } from "../../data/catalog";
@@ -12,7 +13,6 @@ import { getCurrentUserFromApi, isApiConfigured, request } from "@/lib/apiClient
 import styles from "./page.module.css";
 
 const storageKey = "aprovaai-profile-demo";
-type ApiProfile = {display_name: string; preferences: Record<string, string | number | boolean | null>; avatar_url: string | null};
 
 export type ProfileRole = "student" | "teacher" | "admin";
 
@@ -23,6 +23,7 @@ export function ProfilePage({ role = "student", publicProfile }: { role?: Profil
   const [notice, setNotice] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const [preferences, setPreferences] = useState<ApiProfile["preferences"]>({});
+  const { profile, photo, setProfile } = useAccountProfile();
 
   useEffect(() => {
     if (isApiConfigured) {
@@ -75,6 +76,7 @@ export function ProfilePage({ role = "student", publicProfile }: { role?: Profil
           body: JSON.stringify({display_name:form.nickname, preferences:{...preferences, description:form.description}})});
         setSavedName(saved.display_name);
         setPreferences(saved.preferences);
+        setProfile(saved);
         setNotice("Perfil salvo na plataforma.");
       } catch (error) { setNotice(`Não foi possível salvar o perfil: ${(error as Error).message}`); }
       return;
@@ -112,14 +114,16 @@ export function ProfilePage({ role = "student", publicProfile }: { role?: Profil
         <section className={`${styles.card} ${styles.avatarCard}`} aria-labelledby="avatar-title">
           <div className={styles.avatarVisual}>
             <button type="button" className={styles.avatarButton} disabled={isApiConfigured} onClick={() => fileInput.current?.click()} aria-label="Alterar avatar">
-              <Avatar size="large" image={avatar} />
+              {isApiConfigured
+                ? <Avatar size="large" name={profile?.display_name ?? (form.email ? savedName : "")} image={photo} />
+                : <Avatar size="large" image={avatar} />}
             </button>
           </div>
           <div className={styles.avatarInfo}>
             <span className={styles.eyebrow}>Foto do perfil</span>
             <h2 id="avatar-title">{savedName}</h2>
             <p>{role === "admin" ? "Administrador" : role === "teacher" ? "Professor" : "Estudante"}</p>
-            {isApiConfigured ? <span className={styles.avatarNote}>Alteração de foto ainda não disponível.</span> : <button type="button" className={styles.secondaryButton} onClick={() => fileInput.current?.click()}>Alterar foto</button>}
+            {isApiConfigured ? <span className={styles.avatarNote}>{role === "teacher" ? "Altere a foto no perfil público." : "Alteração de foto ainda não disponível."}</span> : <button type="button" className={styles.secondaryButton} onClick={() => fileInput.current?.click()}>Alterar foto</button>}
           </div>
           <input ref={fileInput} type="file" accept="image/*" className={styles.visuallyHidden} onChange={chooseAvatar} aria-label="Selecionar imagem do avatar" />
         </section>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/profile/Avatar";
+import { useAccountProfile } from "@/components/profile/AccountProfile";
 import { demoAccountKey, type DemoAccount, type DemoRole } from "@/data/demoAccount";
 import { initialProfile } from "@/data/profile";
 import { clearDemoRole } from "@/lib/demoSessionClient";
@@ -19,7 +20,9 @@ export function DemoSessionMenu({ role, extraLinks = [] }: { role: DemoRole; ext
   const router = useRouter();
   const [error, setError] = useState("");
   const [account] = useDemoStorage<DemoAccount | null>(demoAccountKey, null);
-  const name = account?.role === role ? account.name : fallbackNames[role];
+  const { profile, photo } = useAccountProfile();
+  const fallbackName = account?.role === role ? account.name : fallbackNames[role];
+  const name = isApiConfigured ? profile?.display_name ?? fallbackName : fallbackName;
 
   async function endSession(destination: string) {
     setError("");
@@ -36,8 +39,9 @@ export function DemoSessionMenu({ role, extraLinks = [] }: { role: DemoRole; ext
 
   return (
     <details className={styles.menu} aria-label={isApiConfigured ? "Conta" : "Conta de demonstração"}>
-      <summary className={styles.summary}>
-        {role === "student" ? <Avatar /> : <span className={styles.initials} aria-hidden="true">{role === "teacher" ? "PR" : "AD"}</span>}
+      <summary className={styles.summary} aria-label={`${name}, ${roleNames[role]}`}>
+        {isApiConfigured ? <Avatar name={name} image={photo} />
+          : role === "student" ? <Avatar /> : <span className={styles.initials} aria-hidden="true">{role === "teacher" ? "PR" : "AD"}</span>}
         <span className={styles.copy}><strong>{name}</strong><small>{roleNames[role]}</small></span>
         <span className={styles.chevron} aria-hidden="true">⌄</span>
       </summary>

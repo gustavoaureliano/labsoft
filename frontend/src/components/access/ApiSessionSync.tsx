@@ -9,7 +9,9 @@ import {
   roleHome,
   type DemoAccount,
 } from "@/data/demoAccount";
-import { ApiError, getCurrentUserFromApi, isApiConfigured, renewApiSession, subscribeSessionChanges } from "@/lib/apiClient";
+import { ApiError, getCurrentUserFromApi, isApiConfigured, renewApiSession, request, subscribeSessionChanges } from "@/lib/apiClient";
+import { AccountProfileContext, type ApiProfile } from "@/components/profile/AccountProfile";
+import type { TeacherProfile } from "@/lib/api/types";
 import { requiredRoles } from "@/lib/pageAccess";
 import { clearDemoRole, setDemoRole } from "@/lib/demoSessionClient";
 import { writeDemoStorage } from "@/lib/useDemoStorage";
@@ -27,6 +29,8 @@ export function ApiSessionSync({children}: {children: ReactNode}) {
   const [result, setResult] = useState<{path: string; valid: boolean; error?: string} | null>(null);
   const [retry, setRetry] = useState(0);
   const [renewalNotice, setRenewalNotice] = useState("");
+  const [profile, setProfile] = useState<ApiProfile | null>(null);
+  const [teacherPhoto, setTeacherPhoto] = useState<string | null>(null);
   const expected = requiredRoles(pathname);
 
   useEffect(() => {
@@ -50,6 +54,7 @@ export function ApiSessionSync({children}: {children: ReactNode}) {
     if (!isApiConfigured) return;
 
     let active = true;
+    const controller = new AbortController();
     getCurrentUserFromApi(Boolean(expected || previousRole))
       .then((user) => {
         if (!active) return;
@@ -66,10 +71,23 @@ export function ApiSessionSync({children}: {children: ReactNode}) {
         }
         setResult({path: pathname, valid: true});
         if (previousRole !== user.role) router.refresh();
+        const options = { signal: controller.signal };
+        void request<ApiProfile>("/api/v1/profiles/me", options).then(accountProfile => {
+          if (active) setProfile(accountProfile);
+        }).catch(() => { /* The account menu can fall back to initials. */ });
+        if (user.role === "teacher") {
+          void request<TeacherProfile>("/api/v1/profiles/me/teacher", options).then(teacherProfile => {
+            if (active) setTeacherPhoto(teacherProfile.photo_url);
+          }).catch(() => { /* The personal avatar is still available. */ });
+        } else {
+          setTeacherPhoto(null);
+        }
       })
       .catch((error: unknown) => {
         if (!active) return;
         if (error instanceof ApiError && error.status === 401) {
+          setProfile(null);
+          setTeacherPhoto(null);
           clearDemoRole();
           setResult({path: pathname, valid: false});
           if (expected) router.replace("/login");
@@ -83,6 +101,7 @@ export function ApiSessionSync({children}: {children: ReactNode}) {
 
     return () => {
       active = false;
+      controller.abort();
     };
   }, [router, pathname, expected, retry]);
 
@@ -93,9 +112,9 @@ export function ApiSessionSync({children}: {children: ReactNode}) {
 
   if (!isApiConfigured) return children;
   const current = result?.path === pathname ? result : null;
-  return <>
+  return <AccountProfileContext.Provider value={{ profile, photo: teacherPhoto ?? profile?.avatar_url ?? null, setProfile, setTeacherPhoto }}>
     {current?.error && <p role="alert">{current.error} <button type="button" onClick={() => setRetry(value => value + 1)}>Tentar validar novamente</button></p>}
     {renewalNotice && <p role="alert">{renewalNotice} <button type="button" onClick={() => void renew()}>Renovar sessão</button></p>}
     {expected && !current?.valid ? <p role="status">Validando sessão...</p> : children}
-  </>;
+  </AccountProfileContext.Provider>;
 }
