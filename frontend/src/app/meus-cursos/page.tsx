@@ -7,6 +7,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { CourseLessonList } from "@/components/learning/CourseLessonList";
 import { CourseLessonGroups, groupLessonsByCourse, type CourseLessonGroup } from "@/components/learning/CourseLessonGroups";
 import { HistorySummary } from "@/components/learning/HistorySummary";
+import { ShowMore } from "@/components/learning/ShowMore";
 import { TeacherProfileLink } from "@/components/teacher/TeacherProfileLink";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { demoTeacherId } from "@/data/teacherProfileDemo";
@@ -225,7 +226,11 @@ export default function MeusCursos() {
             {activeTab === "all" && (lessonGroups.length > 0
               ? <CourseLessonGroups groups={lessonGroups} getLessonHref={(lesson) => lessonLink(lesson.id)} />
               : <p>{filtering ? "Nenhuma aula corresponde aos filtros." : "Nenhuma aula disponível nos seus cursos."}</p>)}
-            {activeTab === "history" && (historyLessons.length > 0 ? <CourseLessonList lessons={historyLessons} getLessonHref={(lesson) => lessonLink(lesson.id, { origin: "history" })} /> : <p>{filtering && study.viewedLessons.length > 0 ? "Nenhuma aula do histórico corresponde aos filtros." : `Abra uma videoaula para começar seu histórico${isApiConfigured ? "" : " neste navegador"}.`}</p>)}
+            {activeTab === "history" && (historyLessons.length > 0
+              ? <ShowMore key={`${query}|${courseFilter}|${effectiveStatus}`} items={historyLessons} step={10} noun={["aula", "aulas"]}>
+                  {shown => <CourseLessonList lessons={shown} getLessonHref={(lesson) => lessonLink(lesson.id, { origin: "history" })} />}
+                </ShowMore>
+              :<p>{filtering && study.viewedLessons.length > 0 ? "Nenhuma aula do histórico corresponde aos filtros." : `Abra uma videoaula para começar seu histórico${isApiConfigured ? "" : " neste navegador"}.`}</p>)}
             {activeTab === "favorites" && (favoriteGroups.length > 0
               ? <CourseLessonGroups groups={favoriteGroups} getLessonHref={(lesson) => lessonLink(lesson.id, { origin: "favorites" })} />
               : <p>{filtering && study.favoriteLessons.length > 0 ? "Nenhum favorito corresponde aos filtros." : "Você ainda não salvou uma aula nos favoritos."}</p>)}

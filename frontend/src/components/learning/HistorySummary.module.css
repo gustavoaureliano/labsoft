@@ -6,7 +6,14 @@
 .last { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 14px; margin: 0; }
 .last span { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; font-family: var(--font-text); letter-spacing: 0.03em; }
 .last small { color: var(--muted); font-size: 12px; }
-.courses h3 { font-size: 15px; margin: 0 0 10px; }
+.courses summary { align-items: center; border-radius: var(--r-sm); cursor: pointer; display: flex; gap: 10px; list-style: none; margin: 0 0 10px; }
+.courses summary::-webkit-details-marker { display: none; }
+.courses summary::before { border-bottom: 2px solid var(--accent); border-right: 2px solid var(--accent); content: ""; height: 7px; margin: 0 2px; transform: rotate(-45deg); transition: transform var(--hover-duration) ease; width: 7px; }
+.courses[open] summary::before { transform: rotate(45deg); }
+.courses summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.courses summary h3 { font-size: 15px; margin: 0; }
+.courses summary span { color: var(--muted); font-size: 13px; }
+.courses:not([open]) summary { margin-bottom: 0; }
 .courses ul { display: grid; gap: 12px; list-style: none; margin: 0; padding: 0; }
 .courseLine { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; margin-bottom: 6px; }
 .courseLine span { color: var(--muted); white-space: nowrap; }

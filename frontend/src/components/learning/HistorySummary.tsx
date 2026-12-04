@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { ShowMore } from "./ShowMore";
 import { lessonLink, type Course, type Lesson } from "@/lib/api/learning";
 import styles from "./HistorySummary.module.css";
 
@@ -55,20 +58,27 @@ export function HistorySummary({ courses, viewedLessons }: { courses: Course[]; 
         </p>
       )}
       {startedCourses.length > 0 && (
-        <div className={styles.courses}>
-          <h3>Progresso por curso</h3>
-          <ul>
-            {startedCourses.map(course => (
-              <li key={course.id}>
-                <div className={styles.courseLine}>
-                  <Link href={`/meus-cursos/${course.id}`}>{course.title}</Link>
-                  <span>{course.completed_lessons}/{course.total_lessons} aulas · {course.progress}%</span>
-                </div>
-                <ProgressBar value={course.progress} />
-              </li>
-            ))}
-          </ul>
-        </div>
+        <details className={styles.courses} open>
+          <summary>
+            <h3>Progresso por curso</h3>
+            <span>{startedCourses.length} {startedCourses.length === 1 ? "curso" : "cursos"}</span>
+          </summary>
+          <ShowMore items={startedCourses} step={5} noun={["curso", "cursos"]}>
+            {shown => (
+              <ul>
+                {shown.map(course => (
+                  <li key={course.id}>
+                    <div className={styles.courseLine}>
+                      <Link href={`/meus-cursos/${course.id}`}>{course.title}</Link>
+                      <span>{course.completed_lessons}/{course.total_lessons} aulas · {course.progress}%</span>
+                    </div>
+                    <ProgressBar value={course.progress} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ShowMore>
+        </details>
       )}
     </section>
   );
