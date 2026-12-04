@@ -37,13 +37,13 @@ export function AdminShell({
       footer="Ambiente administrativo"
       homeHref="/admin"
       navigation={[
-        { href: "/admin", icon: "chart", label: "Visão geral", selected: activePage === "overview" },
-        { href: "/admin/moderacao", icon: "flag", label: "Denúncias", selected: activePage === "moderation", badge: stats.data?.pending },
-        { href: "/admin/professores", icon: "teacher", label: "Professores", selected: activePage === "teachers", badge: pendingApplications },
-        { href: "/admin/cursos", icon: "courses", label: "Cursos", selected: activePage === "courses" },
-        { href: "/admin/usuarios", icon: "users", label: "Usuários", selected: activePage === "users" },
-        { href: "/admin/auditoria", icon: "audit", label: "Auditoria", selected: activePage === "audit" },
-        { href: "/admin/perfil", icon: "profile", label: "Meu perfil", selected: activePage === "profile" },
+        { href: "/admin", icon: "chart", label: "Visão geral", group: "Painel", selected: activePage === "overview" },
+        { href: "/admin/moderacao", icon: "flag", label: "Denúncias", group: "Gestão", selected: activePage === "moderation", badge: stats.data?.pending },
+        { href: "/admin/professores", icon: "teacher", label: "Professores", group: "Gestão", selected: activePage === "teachers", badge: pendingApplications },
+        { href: "/admin/cursos", icon: "courses", label: "Cursos", group: "Gestão", selected: activePage === "courses" },
+        { href: "/admin/usuarios", icon: "users", label: "Usuários", group: "Gestão", selected: activePage === "users" },
+        { href: "/admin/auditoria", icon: "audit", label: "Auditoria", group: "Gestão", selected: activePage === "audit" },
+        { href: "/admin/perfil", icon: "profile", label: "Meu perfil", group: "Conta", selected: activePage === "profile" },
       ]}
       role="admin"
       header={{ type: "title", title: topbarTitle }}

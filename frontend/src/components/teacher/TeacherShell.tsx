@@ -7,10 +7,10 @@ export function TeacherShell({ children, activePage = "monetization" }: { childr
       footer="Área do professor"
       homeHref="/professor/cursos"
       navigation={[
-        { href: "/professor/cursos", icon: "courses", label: "Meus cursos", selected: activePage === "courses" },
-        { href: "/professor/duvidas", icon: "doubts", label: "Dúvidas", selected: activePage === "doubts" },
-        { href: "/professor/monetizacao", icon: "materials", label: "Monetização", selected: activePage === "monetization" },
-        { href: "/professor/perfil", icon: "profile", label: "Meu perfil", selected: activePage === "profile" },
+        { href: "/professor/cursos", icon: "courses", label: "Meus cursos", group: "Ensino", selected: activePage === "courses" },
+        { href: "/professor/duvidas", icon: "doubts", label: "Dúvidas", group: "Ensino", selected: activePage === "doubts" },
+        { href: "/professor/monetizacao", icon: "materials", label: "Monetização", group: "Ensino", selected: activePage === "monetization" },
+        { href: "/professor/perfil", icon: "profile", label: "Meu perfil", group: "Conta", selected: activePage === "profile" },
       ]}
       role="teacher"
       showNotifications

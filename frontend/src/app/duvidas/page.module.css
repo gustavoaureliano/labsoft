@@ -1,25 +1,28 @@
 .page { display: grid; gap: 24px; }
-.compose { background: var(--surface); border: 1px solid var(--border); border-radius: 7px; box-shadow: 0 2px 5px rgb(32 52 60 / 5%); padding: 18px; }
-.compose h1 { font-size: 20px; margin: 0 0 7px; }
+.compose { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: 0 2px 5px rgb(10 10 10 / 5%); padding: 24px; }
+.compose h2 { font-size: 22px; margin: 0 0 7px; }
+.heading h1 { font-size: clamp(30px, 3vw, 42px); margin: 8px 0; }
+.heading p { color: var(--muted); font-size: 14px; margin: 0; }
+.eyebrow { color: var(--muted); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.03em; text-transform: uppercase; }
 .composeDescription { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 0 0 14px; }
 .compose form { display: grid; gap: 12px; }
 .selects { display: grid; gap: 10px; grid-template-columns: minmax(170px, 240px) minmax(180px, 260px); }
 .selects label { min-width: 0; }
-.selects select { appearance: none; background-color: var(--surface); background-image: linear-gradient(45deg, transparent 50%, var(--primary) 50%), linear-gradient(135deg, var(--primary) 50%, transparent 50%); background-position: calc(100% - 14px) 17px, calc(100% - 10px) 17px; background-repeat: no-repeat; background-size: 4px 4px, 4px 4px; border: 1px solid var(--border); border-radius: 5px; color: var(--text); font-size: 13px; height: 42px; overflow: hidden; padding: 0 28px 0 10px; text-overflow: ellipsis; white-space: nowrap; width: 100%; }
+.selects select { appearance: none; background-color: var(--surface); background-image: linear-gradient(45deg, transparent 50%, var(--primary) 50%), linear-gradient(135deg, var(--primary) 50%, transparent 50%); background-position: calc(100% - 14px) 17px, calc(100% - 10px) 17px; background-repeat: no-repeat; background-size: 4px 4px, 4px 4px; border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text); font-size: 13px; height: 42px; overflow: hidden; padding: 0 28px 0 10px; text-overflow: ellipsis; white-space: nowrap; width: 100%; }
 .selects select:focus, .compose textarea:focus { border-color: var(--primary); outline: 2px solid var(--primary-light); }
-.compose textarea { border: 1px solid var(--border); border-radius: 5px; color: var(--text); font: inherit; font-size: 14px; line-height: 1.5; min-height: 96px; padding: 12px; resize: vertical; width: 100%; }
+.compose textarea { border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text); font: inherit; font-size: 14px; line-height: 1.5; min-height: 96px; padding: 12px; resize: vertical; width: 100%; }
 .compose textarea::placeholder { color: var(--muted); opacity: 1; }
 .composeFooter { align-items: center; display: flex; justify-content: space-between; }
 .composeFooter p { color: var(--text); font-size: 12px; margin: 0; }
-.primaryButton { background: var(--primary); border: 1px solid var(--primary); border-radius: 5px; color: var(--surface); cursor: pointer; font-size: 14px; font-weight: 700; min-height: 44px; padding: 0 18px; }
-.primaryButton:hover { background: #064b63; box-shadow: var(--action-shadow); }
+.primaryButton { background: var(--primary); border: 1px solid var(--primary); border-radius: var(--r-sm); color: var(--surface); cursor: pointer; font-size: 14px; font-weight: 600; min-height: 44px; padding: 0 18px; }
+.primaryButton:hover { background: var(--accent-hover); box-shadow: var(--action-shadow); }
 .notice { color: #2d6540; font-size: 11px; margin: -3px 0 0; min-height: 0; }
 .notice:empty { display: none; }
 .discussions { display: grid; gap: 12px; }
 .discussions h2 { font-size: 19px; margin: 0; }
 .discussionList { display: grid; gap: 12px; }
-.discussion { background: var(--surface); border: 1px solid var(--border); border-radius: 7px; box-shadow: 0 2px 5px rgb(32 52 60 / 5%); display: grid; gap: 10px; padding: 14px; }
-.discussion.highlighted { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary), 0 2px 5px rgb(32 52 60 / 5%); }
+.discussion { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: 0 2px 5px rgb(10 10 10 / 5%); display: grid; gap: 10px; padding: 14px; }
+.discussion.highlighted { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary), 0 2px 5px rgb(10 10 10 / 5%); }
 .discussionMeta { align-items: center; color: var(--text); display: flex; font-size: 12px; gap: 9px; min-width: 0; }
 .discussionMeta > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .discussionMeta time { margin-left: auto; white-space: nowrap; }
@@ -31,9 +34,9 @@
 .studentMark, .teacherMark { align-items: center; border-radius: 50%; display: flex; font-size: 10px; height: 20px; justify-content: center; width: 20px; }
 .studentMark { background: var(--primary-light); color: var(--primary); }
 .teacherMark { background: #172f4d; color: white; }
-.message strong, .answer strong { display: block; font-size: 12px; font-weight: 700; margin: 0 0 4px; }
+.message strong, .answer strong { display: block; font-size: 12px; font-weight: 600; margin: 0 0 4px; }
 .message p, .answer p { font-size: 13px; line-height: 1.5; margin: 0; }
-.answer { background: #f8fafb; border: 1px solid var(--border); border-radius: 5px; padding: 10px; }
+.answer { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 10px; }
 .visuallyHidden { clip: rect(0, 0, 0, 0); clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
 @media (max-width: 650px) {
   .compose { padding: 14px; }

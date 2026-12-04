@@ -165,3 +165,4 @@ html[data-type] :where(a, button) { transition: none; }
 :is(.aa-plan-visual, .aa-faq-visual) > * { place-self: center; }
 @media (max-width: 639px) { .aa-faq-visual { min-height: 560px; } }
 .nav__logo .aa-accent { color: var(--accent); }
+@media (max-width: 359px) { .nav__logo .aa-mark { width: 20px; height: 20px; } }

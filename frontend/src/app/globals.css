@@ -1,16 +1,52 @@
-:root {
-  --primary: #075a76;
-  --primary-light: #e8f3f6;
-  --text: #20343c;
-  --muted: #5b6b72;
-  --border: #dce5e8;
-  --background: #f6f8f9;
+/* AprovaAí design tokens: the landing page's palette (mint-pink-accounts), type (Host Grotesk + JetBrains Mono)
+   and round radius, shared by every logged-in area. Older names (--primary, --text…) stay as aliases.
+   The landing page (html[data-type]) keeps the kit’s own tokens, so these stay off it. */
+:root:not([data-type]) {
+  /* palette */
+  --bg: #f8f8f8;
   --surface: #ffffff;
-  --action-shadow: 0 4px 12px rgb(7 90 118 / 18%);
-  --card-hover-border: #b8d3dc;
-  --card-hover-shadow: 0 6px 18px rgb(7 90 118 / 10%);
+  --surface-2: #f1f1f1;
+  --ink: #0a0a0a;
+  --ink-2: #16181a;
+  --muted: #5d6268;
+  --line: #e4e4e4;
+  --line-strong: #d4d4d4;
+  --accent: #1f6b3a;
+  --accent-hover: #17532c;
+  --accent-soft: #e7f1ea;
+  --accent-soft-2: #d5e8db;
+  --accent-ink: #ffffff;
+  --success: #1f6b3a;
+  --warning: #8a5a12;
+  --warning-soft: #fdf3e3;
+  --danger: #a42a2a;
+  --danger-soft: #fbeceb;
+
+  /* older names used by the CSS modules */
+  --primary: var(--accent);
+  --primary-light: var(--accent-soft);
+  --primary-hover: var(--accent-hover);
+  --text: var(--ink-2);
+  --border: var(--line);
+  --background: var(--bg);
+
+  /* type */
+  --font-text: var(--font-host), "Host Grotesk", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --tracking-display: -0.035em;
+
+  /* radius, shadow, motion */
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --r-pill: 999px;
+  --shadow-card: 0 1px 2px rgb(10 10 10 / 4%);
+  --shadow-lift: 0 10px 28px rgb(10 10 10 / 8%);
+  --action-shadow: 0 6px 16px rgb(31 107 58 / 22%);
+  --card-hover-border: var(--line-strong);
+  --card-hover-shadow: var(--shadow-lift);
   --hover-duration: 160ms;
-  --menu-hover-duration: 380ms;
+  --menu-hover-duration: 220ms;
   --sidebar-toggle-duration: 100ms;
 }
 
@@ -18,10 +54,15 @@
 html { scroll-behavior: smooth; }
 
 body {
-  background: var(--background);
+  background: var(--bg, #f8f8f8);
   color: var(--text);
+  font-family: var(--font-text);
+  -webkit-font-smoothing: antialiased;
   margin: 0;
 }
+
+:where(html:not([data-type])) :is(h1, h2, h3) { color: var(--ink); font-weight: 500; letter-spacing: var(--tracking-display); }
+:where(html:not([data-type])) :is(h4, h5, h6) { font-weight: 600; }
 
 button,
 input,
@@ -30,7 +71,7 @@ textarea { font: inherit; }
 
 /* Native dropdown lists can't use the web font; give them a sans-serif fallback instead of the browser's serif. */
 select,
-option { font-family: var(--font-rubik), system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+option { font-family: var(--font-text); }
 
 a {
   color: inherit;
@@ -38,14 +79,23 @@ a {
 }
 
 a, button {
-  transition: background-color var(--hover-duration) ease, border-color var(--hover-duration) ease, color var(--hover-duration) ease, box-shadow var(--hover-duration) ease, filter var(--hover-duration) ease;
+  transition: background-color var(--hover-duration) ease, border-color var(--hover-duration) ease, color var(--hover-duration) ease, box-shadow var(--hover-duration) ease, filter var(--hover-duration) ease, transform var(--hover-duration) ease;
 }
 
+/* buttons step on hover and press on click, as on the landing page */
+:where(html:not([data-type])) :is(button:not(:disabled), a[class]):active { transform: translateY(1px); }
+
 :where(a, button, input, select, textarea, summary):focus-visible {
-  outline: 3px solid var(--primary);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
+::selection { background: var(--accent-soft-2); }
+
+/* the small mono label above a page title ("Área do aluno", "Formas de acesso") */
+:where(.eyebrow) { color: var(--muted); font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.02em; text-transform: uppercase; }
+
 @media (prefers-reduced-motion: reduce) {
   :root { --hover-duration: 0ms; --menu-hover-duration: 0ms; --sidebar-toggle-duration: 0ms; }
+  :is(button, a[class]):active { transform: none; }
 }

@@ -189,6 +189,19 @@ export function AccessPage({ mode }: { mode: Mode }) {
         {!isApiConfigured && <p className={styles.demoNote}>Modo de demonstração: nenhuma senha é armazenada.</p>}
         {isApiConfigured && mode === "recover" && !resetToken && <p className={styles.demoNote}>Se o e-mail estiver cadastrado, as instruções serão enviadas para ele.</p>}
       </section>
+      <aside className={styles.art} aria-hidden="true">
+        <div className={styles.window}>
+          <div className={styles.windowBar}><i /><i /><i /><span>AprovaAí · Meus cursos</span></div>
+          <div className={styles.windowBody}>
+            <div className={styles.courseHead}><strong>Física para o ENEM: Mecânica</strong><span className={styles.chip}>Continuar</span></div>
+            <div className={styles.progress}><span>8 de 12 aulas</span><b><i style={{ width: "67%" }} /></b><span>67%</span></div>
+            {[["05", "Lançamentos vertical e oblíquo", "Cinemática", "Concluída"], ["06", "Movimento e aceleração", "Cinemática", "Concluída"], ["07", "Introdução às forças", "Dinâmica", "Concluída"], ["08", "Leis de Newton e suas aplicações", "Dinâmica", "Assistindo"], ["09", "Exercícios de dinâmica", "Dinâmica", "Nova"]].map(([n, title, section, state]) => (
+              <div className={styles.row} key={n}><code>{n}</code><span><b>{title}</b><small>{section}</small></span><em data-state={state}>{state}</em></div>
+            ))}
+          </div>
+        </div>
+        <div className={styles.note}><strong>Leis de Newton</strong><span>✓ Assistida até o fim</span><span>→ Próxima: Exercícios de dinâmica</span></div>
+      </aside>
     </main>
   );
 }
