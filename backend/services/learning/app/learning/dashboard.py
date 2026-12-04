@@ -1,4 +1,5 @@
 import logging
+import os
 from dataclasses import asdict
 
 from sqlalchemy import select
@@ -104,13 +105,19 @@ def dashboard(session: Session, user: User, integrations: Integrations) -> dict:
     courses = [course for course in learning_courses(session, user, integrations) if course["access_status"] == "active"]
     recent = sorted((course for course in courses if course["last_studied_at"] and course["continue_lesson"]), key=lambda c: c["last_studied_at"], reverse=True)
     current = recent[0] if recent else next((course for course in courses if course["continue_lesson"]), None)
-    recommendations, notifications = [], []
+    recommendations, notifications, all_courses_owned = [], [], False
+    owned_ids = {item["id"] for item in courses}
     try:
-        recommendations = [asdict(course) for course in integrations.recommendations(user.id) if course.published and course.id not in {item["id"] for item in courses}]
+        recommendations = [asdict(c) for c in integrations.recommendations(user.id) if c.published and c.id not in owned_ids]
+        if hasattr(integrations, "all_courses_owned"):
+            all_courses_owned = bool(integrations.all_courses_owned)
+        elif not os.environ.get("CATALOG_URL"):
+            published = [c for c in integrations.courses() if c.published]
+            all_courses_owned = bool(published) and all(c.id in owned_ids for c in published)
     except Exception:
         logger.warning("Recommendations unavailable", exc_info=True)
     try:
         notifications = integrations.notifications(user.id)
     except Exception:
         logger.warning("Notifications unavailable", exc_info=True)
-    return {"courses": courses, "current_course": current, "recommendations": recommendations, "notifications": notifications}
+    return {"courses": courses, "current_course": current, "recommendations": recommendations, "all_courses_owned": all_courses_owned, "notifications": notifications}

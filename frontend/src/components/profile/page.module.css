@@ -1,4 +1,5 @@
-.profile { display: grid; gap: 36px; }
+.profile { display: grid; gap: 20px; }
+.pageHeading { margin-bottom: 4px; }
 .pageHeading p { color: var(--muted); margin: 0; }
 .pageHeading h1 { color: var(--ink); font-size: clamp(30px, 3vw, 42px); margin: 8px 0; }
 .eyebrow { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; font-family: var(--font-text); letter-spacing: 0.03em; }
@@ -9,10 +10,20 @@
 .avatarCard { display: grid; grid-template-rows: 150px 1fr; }
 .avatarVisual { align-items: center; background: var(--primary-light); border-bottom: 1px solid var(--border); display: flex; justify-content: center; }
 .avatarButton { background: transparent; border: 0; border-radius: 50%; cursor: pointer; line-height: 0; padding: 0; }
-.avatarInfo { align-content: start; display: grid; justify-items: start; padding: 20px; }
+.avatarInfo { display: flex; flex-direction: column; align-items: flex-start; padding: 22px; }
 .avatarInfo p { color: var(--muted); font-size: 13px; margin: 5px 0 14px; }
+.avatarNote { background: var(--background); border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--muted); font-size: 12px; line-height: 1.4; margin-top: auto; padding: 8px 10px; width: 100%; }
 .visuallyHidden { border: 0; clip: rect(0, 0, 0, 0); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; white-space: nowrap; width: 1px; }
-.personalCard, .paymentCard, .planCard { padding: 24px; }
+.personalCard, .paymentCard, .planCard, .accessCard { padding: 24px; }
+.accessCard { align-items: center; display: flex; flex-wrap: wrap; gap: 20px; grid-column: 1 / -1; justify-content: space-between; }
+.accessInfo { display: grid; gap: 6px; }
+.accessInfo p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0; }
+.accessTitleRow { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
+.accessTitleRow h2 { font-size: 20px; margin: 0; }
+.statusBadge { background: var(--primary-light); border-radius: 999px; color: var(--primary); font-size: 12px; font-weight: 600; padding: 4px 10px; }
+.statusBadge[data-state="active"] { background: #e7f3ec; color: #24613d; }
+.statusBadge[data-state="warning"] { background: #f8e9e6; color: #903a31; }
+.accessActions { display: flex; flex-wrap: wrap; gap: 10px; }
 .sectionHeading { align-items: flex-end; display: flex; justify-content: space-between; }
 .sectionHeading h2 { font-size: 20px; margin-top: 5px; }
 .form { align-items: center; display: grid; gap: 14px 16px; grid-template-columns: 100px minmax(0, 1fr); margin-top: 22px; }
@@ -53,7 +64,8 @@
   .fieldLabel:not(:first-child) { margin-top: 5px; }
 }
 @media (max-width: 500px) {
-  .personalCard, .paymentCard, .planCard { padding: 20px 16px; }
+  .personalCard, .paymentCard, .planCard, .accessCard { padding: 20px 16px; }
+  .accessActions, .accessActions > a { width: 100%; }
   .passwordRow { grid-template-columns: minmax(0, 1fr); }
   .formActions .primaryButton, .paymentCard > .primaryButton { width: 100%; }
   .avatarCard { grid-template-columns: 94px minmax(0, 1fr); }

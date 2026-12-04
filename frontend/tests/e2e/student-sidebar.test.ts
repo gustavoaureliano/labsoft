@@ -18,3 +18,12 @@ test("o aluno recolhe o menu e mantém sua escolha ao navegar", async () => {
     assert.equal(await persistedMenu.getAttribute("aria-expanded"), "false");
   });
 });
+
+test("o aluno vê Dúvidas logo acima de Meu perfil na aba lateral", async () => {
+  await withBrowser(async (driver) => {
+    await driver.get(baseUrl);
+    const links = await driver.wait(until.elementsLocated(By.css('nav[aria-label="Navegação principal"] a')), 10000);
+    const paths = await Promise.all(links.map(async (link) => new URL((await link.getAttribute("href")) ?? "", baseUrl).pathname));
+    assert.deepEqual(paths, ["/", "/meus-cursos", "/explorar-cursos", "/materiais-complementares", "/certificados", "/duvidas", "/perfil"]);
+  });
+});

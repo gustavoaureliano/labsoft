@@ -1,11 +1,13 @@
 """Business rules for catalog, course management, and publication."""
 
 import math
+import os
 import unicodedata
 from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID
 
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.media.models import Media
@@ -195,10 +197,12 @@ class CatalogService(BaseCourseService):
         page: int,
         size: int,
         term: str | None = None,
+        teacher_id: UUID | None = None,
     ) -> CoursePage:
         normalized_term = normalize_text(term) if term else None
         if exam or order == "rating":
             candidates, _ = self.repository.list_published(
+                teacher_id=teacher_id,
                 subject=subject,
                 area=area,
                 access_type=access_type,
@@ -223,6 +227,7 @@ class CatalogService(BaseCourseService):
             courses = candidates[(page - 1) * size : page * size]
         else:
             courses, total = self.repository.list_published(
+                teacher_id=teacher_id,
                 subject=subject,
                 area=area,
                 access_type=access_type,
@@ -302,7 +307,6 @@ class AccessService(BaseCourseService):
                 return AccessResponse(allowed=False, reason="authentication_required", acquisition_required=True)
             data = remote("ACCESS_URL", f"/api/access?course_id={course.id}", self.session.info.get("access_token"))
             if not isinstance(data, dict) or data.get("user_id") != str(student_id) or data.get("course_id") != str(course.id) or type(data.get("allowed")) is not bool:
-                from fastapi import HTTPException
                 raise HTTPException(503, "Decisão de acesso inconsistente")
             return AccessResponse(allowed=data["allowed"], reason=data.get("reason", "access_decision"), acquisition_required=not data["allowed"])
         if course.access_type == "free":
@@ -313,9 +317,32 @@ class AccessService(BaseCourseService):
 
 
 class RecommendationService(BaseCourseService):
-    def recommend(self, student_id: UUID, *, limit: int = 6) -> RecommendationResponse:
+    def _owned_course_ids(self, student_id: UUID | None, all_courses: list[Course]) -> set[UUID]:
+        if student_id is None:
+            return set()
         enrolled_ids = self.repository.enrolled_course_ids(student_id)
+        if demo_mode():
+            return enrolled_ids
+        if os.getenv("SUBSCRIPTION_URL"):
+            data = remote("SUBSCRIPTION_URL", "/api/subscriptions/me", self.session.info.get("access_token"))
+            if not isinstance(data, dict) or str(data.get("user_id")) != str(student_id):
+                raise HTTPException(503, "Matrículas de outro usuário")
+            if isinstance(data.get("complete_plan"), dict) and data["complete_plan"].get("status") == "active":
+                return {course.id for course in all_courses}
+            try:
+                return enrolled_ids | {
+                    UUID(str(item["course_id"])) for item in data["items"] if item.get("status") == "active"
+                }
+            except (KeyError, TypeError, ValueError, AttributeError) as exc:
+                raise HTTPException(503, "Resposta de matrículas inválida") from exc
+        if os.getenv("ACCESS_URL"):
+            access = AccessService(self.session)
+            enrolled_ids |= {c.id for c in all_courses if access.check(c, student_id=student_id).allowed}
+        return enrolled_ids
+
+    def recommend(self, student_id: UUID | None, *, limit: int = 6) -> RecommendationResponse:
         all_courses, _ = self.repository.list_published(order="popular", limit=1000)
+        enrolled_ids = self._owned_course_ids(student_id, all_courses)
         enrolled_courses = [course for course in all_courses if course.id in enrolled_ids]
         available = [course for course in all_courses if course.id not in enrolled_ids]
         subjects = {normalize_text(course.subject) for course in enrolled_courses}
@@ -329,9 +356,16 @@ class RecommendationService(BaseCourseService):
             return subject_score + exam_score + rating + popularity, course.view_count
 
         available.sort(key=score, reverse=True)
+        all_owned = bool(all_courses) and not available
+        strategy = (
+            "all_courses_owned" if all_owned
+            else "history_subject_exam_popularity" if enrolled_courses
+            else "popularity_rating"
+        )
         return RecommendationResponse(
             items=[self._summary(course) for course in available[:limit]],
-            strategy="history_subject_exam_popularity" if enrolled_courses else "popularity_rating",
+            strategy=strategy,
+            all_owned=all_owned,
         )
 
 

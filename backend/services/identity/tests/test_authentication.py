@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import base64
 import importlib
+import json
 from collections.abc import Callable, Iterator
 from dataclasses import replace
 from datetime import timedelta
+from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
@@ -19,6 +21,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 )
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from PIL import Image, PngImagePlugin
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -926,6 +929,33 @@ def test_admin_cannot_activate_unverified_account(api):
     assert api.client.patch(f"/api/v1/admin/users/{user_id}/status", headers=headers, json={"status": "active"}).status_code == 409
 
 
+@pytest.mark.parametrize("suspend_first", [False, True], ids=["legacy-pending", "suspended"])
+def test_admin_activates_unverified_account_when_email_flows_are_disabled(api, suspend_first):
+    _, _, headers = api.account("admin")
+    settings = replace(api.settings, email_flows_enabled=False)
+    app = FastAPI()
+    app.include_router(api.create_router(api.get_db, settings, CapturingEmailSender()))
+
+    with TestClient(app) as client:
+        registration_client = client if suspend_first else api.client
+        created = _register(registration_client)
+        assert created.status_code == 201
+        user_id = created.json()["id"]
+        status_path = f"/api/v1/admin/users/{user_id}/status"
+        if suspend_first:
+            assert client.patch(status_path, headers=headers, json={"status": "suspended"}).status_code == 200
+
+        login = {"email": created.json()["email"], "password": "correct horse battery 7"}
+        origin = {"Origin": settings.frontend_origin}
+        assert client.post("/api/v1/auth/login", headers=origin, json=login).status_code == 401
+        assert client.patch(status_path, headers=headers, json={"status": "active"}).status_code == 200
+        assert client.post("/api/v1/auth/login", headers=origin, json=login).status_code == 200
+
+    api.db.expire_all()
+    user = api.db.get(User, user_id)
+    assert user.status == "active" and user.is_active and user.verified_at is None
+
+
 @pytest.mark.parametrize("scope", ["ip", "identity"])
 def test_login_rate_limit_returns_429_and_retry_after(api, scope):
     # Variar o IP isola o limite por identidade; variar o e-mail isola o limite por IP.
@@ -962,6 +992,113 @@ def test_profile_read_update_and_user_isolation(api):
     api.db.delete(api.db.get(Profile, other.id))
     api.db.commit()
     assert api.client.get("/api/v1/profiles/me", headers=other_headers).status_code == 404
+
+
+TEACHER_PROFILE = "/api/v1/profiles/me/teacher"
+
+
+def test_teacher_profile_saves_and_clears_fields_without_changing_other_profiles(api):
+    _, _, owner = api.account("teacher")
+    _, _, other_teacher = api.account("teacher")
+    initial = api.client.get(TEACHER_PROFILE, headers=owner)
+    assert initial.status_code == 200
+    assert initial.json() == {
+        "display_name": "Test User", "bio": "", "education": "",
+        "experience": "", "expertise": "", "photo_url": None,
+    }
+    details = {"bio": "  Professora de Matemática  ", "education": "Licenciatura",
+               "experience": "Dez anos de docência.", "expertise": "Matemática"}
+    updated = api.client.patch(TEACHER_PROFILE, headers=owner, data={"details": json.dumps(details)})
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["bio"] == "Professora de Matemática"
+    assert api.client.get(TEACHER_PROFILE, headers=owner).json() == updated.json()
+    assert api.client.get(TEACHER_PROFILE, headers=other_teacher).json() == initial.json()
+    cleared = api.client.patch(TEACHER_PROFILE, headers=owner, data={"details": '{"bio":""}'})
+    assert cleared.json()["bio"] == "" and cleared.json()["education"] == "Licenciatura"
+    assert api.client.get("/api/v1/profiles/me", headers=owner).json()["preferences"] == {}
+
+
+@pytest.mark.parametrize("role,status", [(None, 401), ("student", 403), ("admin", 403)])
+def test_teacher_profile_rejects_non_teachers(api, role, status):
+    headers = api.account(role)[2] if role else {}
+    assert api.client.get(TEACHER_PROFILE, headers=headers).status_code == status
+    assert api.client.patch(TEACHER_PROFILE, headers=headers, data={"details": "{}"}).status_code == status
+    assert api.client.get(f"{TEACHER_PROFILE}/photo", headers=headers).status_code == status
+
+
+def test_teacher_photo_is_normalized_private_and_removable(api):
+    _, _, owner = api.account("teacher")
+    _, _, other_teacher = api.account("teacher")
+    photo = BytesIO()
+    metadata = PngImagePlugin.PngInfo()
+    metadata.add_text("Comment", "Private metadata")
+    Image.new("RGBA", (800, 600), "blue").save(photo, format="PNG", pnginfo=metadata)
+    saved = api.client.patch(
+        TEACHER_PROFILE, headers=owner, data={"details": "{}"},
+        files={"photo": ("avatar.png", photo.getvalue(), "image/png")},
+    )
+    assert saved.status_code == 200, saved.text
+    photo_url = saved.json()["photo_url"]
+    assert photo_url.startswith(f"{TEACHER_PROFILE}/photo?v=")
+    assert api.client.get(photo_url, headers=other_teacher).status_code == 404
+    response = api.client.get(photo_url, headers=owner)
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/jpeg"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    with Image.open(BytesIO(response.content)) as stored:
+        assert stored.size == (512, 384)
+        assert "comment" not in stored.info and "exif" not in stored.info
+    removed = api.client.patch(
+        TEACHER_PROFILE, headers=owner, data={"details": "{}", "remove_photo": "true"},
+    )
+    assert removed.json()["photo_url"] is None
+    assert api.client.get(photo_url, headers=owner).status_code == 404
+
+
+def test_invalid_teacher_profile_update_leaves_existing_data_unchanged(api):
+    _, _, owner = api.account("teacher")
+    assert api.client.patch(
+        TEACHER_PROFILE, headers=owner, data={"details": json.dumps({"expertise": "x" * 241})},
+    ).status_code == 422
+    rejected = api.client.patch(
+        TEACHER_PROFILE, headers=owner, data={"details": '{"bio":"Test"}'},
+        files={"photo": ("avatar.jpg", b"not an image", "image/jpeg")},
+    )
+    assert rejected.status_code == 400
+    assert api.client.get(TEACHER_PROFILE, headers=owner).json()["bio"] == ""
+
+
+def test_public_teacher_discloses_only_presentation_and_only_while_active(api):
+    teacher, _, owner = api.account("teacher")
+    student, _, student_headers = api.account()
+    photo = BytesIO()
+    Image.new("RGB", (32, 32), "blue").save(photo, format="PNG")
+    assert api.client.patch(
+        "/api/v1/profiles/me", headers=owner, json={"preferences": {"description": "Private preference"}},
+    ).status_code == 200
+    saved = api.client.patch(
+        TEACHER_PROFILE, headers=owner, data={"details": '{"bio":"Ensino Física.","expertise":"Física"}'},
+        files={"photo": ("photo.png", photo.getvalue(), "image/png")},
+    )
+    assert saved.status_code == 200, saved.text
+    path = f"/api/v1/teachers/{teacher.id}"
+    public = api.client.get(path, headers=student_headers)
+    assert public.status_code == 200
+    profile = public.json()
+    photo_url = profile["photo_url"]
+    assert profile == {
+        "display_name": "Test User", "bio": "Ensino Física.", "education": "",
+        "experience": "", "expertise": "Física", "photo_url": photo_url,
+    }
+    assert photo_url.startswith(f"{path}/photo?v=")
+    assert api.client.get(photo_url).headers["content-type"] == "image/jpeg"
+    assert api.client.get(f"/api/v1/teachers/{student.id}").status_code == 404
+
+    teacher.status = "suspended"
+    teacher.is_active = False
+    api.db.commit()
+    assert api.client.get(path).status_code == 404
+    assert api.client.get(photo_url).status_code == 404
 
 
 @pytest.mark.parametrize("filename,content,mime", [

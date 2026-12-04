@@ -41,6 +41,15 @@
 .tableWrap th { color: var(--muted); font-size: 11px; text-transform: uppercase; font-family: var(--font-text); font-weight: 600; letter-spacing: 0.03em; }
 .tableWrap td:not(:first-child) { color: var(--primary); }
 
+.payoutRate { margin: 16px 0 0; }
+.payoutRate dt { color: var(--muted); font-size: 13px; }
+.payoutRate dd { color: var(--primary); font-size: 28px; font-weight: 600; margin: 4px 0 0; }
+.payoutHistory { border-top: 1px solid var(--border); margin-top: 20px; padding-top: 16px; }
+.payoutHistory h3 { font-size: 16px; margin: 0 0 10px; }
+.payoutHistory table { border-collapse: collapse; font-size: 14px; width: 100%; }
+.payoutHistory th, .payoutHistory td { border-bottom: 1px solid var(--border); padding: 10px 8px; text-align: left; }
+.payoutHistory tbody th { font-weight: 400; }
+
 @media (max-width: 900px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 600px) {
   .heading { align-items: flex-start; flex-direction: column; }

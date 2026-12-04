@@ -128,3 +128,22 @@ def test_home_chooses_recent_accessible_course(upload_context):
 
     app.dependency_overrides[get_integrations] = WithoutMechanics
     assert client.get("/api/learning/dashboard").json()["current_course"]["continue_lesson"]["id"] == quantum["id"]
+
+
+def test_dashboard_reports_when_student_owns_all_published_courses(upload_context):
+    client, _, _ = upload_context
+    app.dependency_overrides[get_current_user] = lambda: DemoIntegrations.users["aluno-demo"]
+    partial = client.get("/api/learning/dashboard").json()
+    assert partial["all_courses_owned"] is False
+
+    class AllOwned(DemoIntegrations):
+        def has_access(self, student_id, course_id):
+            return True
+
+        def recommendations(self, student_id):
+            return [self.catalog["biologia-celular"]]
+
+    app.dependency_overrides[get_integrations] = AllOwned
+    complete = client.get("/api/learning/dashboard").json()
+    assert complete["recommendations"] == []
+    assert complete["all_courses_owned"] is True

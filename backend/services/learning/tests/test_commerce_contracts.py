@@ -56,3 +56,21 @@ def test_complete_plan_composes_catalog_and_keeps_individual_grant():
     assert {row.id for row in integrations.courses()}=={first,second}
     payload['complete_plan']['status']='cancelled'
     assert [row.id for row in integrations.courses()]==[first]
+
+
+def test_catalog_recommendations_propagate_items_and_all_owned():
+    uid, cid = str(uuid4()), str(uuid4())
+    request = Request({'type': 'http', 'method': 'GET', 'headers': [(b'authorization', b'Bearer tok')]})
+    integrations = CatalogIntegrations(request)
+    integrations.read = lambda setting, path, **kw: {
+        'items': [{'id': cid, 'title': 'Curso Novo', 'teacher_id': uid, 'teacher_name': 'Prof', 'status': 'published'}],
+        'strategy': 'popularity_rating',
+        'all_owned': False,
+    }
+    recs = integrations.recommendations(uid)
+    assert [course.id for course in recs] == [cid]
+    assert integrations.all_courses_owned is False
+
+    integrations.read = lambda setting, path, **kw: {'items': [], 'strategy': 'all_courses_owned', 'all_owned': True}
+    assert integrations.recommendations(uid) == []
+    assert integrations.all_courses_owned is True

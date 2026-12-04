@@ -20,6 +20,7 @@ export function toCatalogCourse(
     group: course.area,
     title: course.title,
     teacher: course.teacher_name,
+    teacherId: course.teacher_id,
     lessonCount: course.lesson_count,
     duration: durationMinutes ? `${durationMinutes} min` : "Ritmo flexível",
     rating: course.rating ?? 0,

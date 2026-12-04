@@ -7,6 +7,7 @@ import signal
 import subprocess
 import sys
 import time
+from decimal import Decimal
 from pathlib import Path
 from urllib.request import urlopen
 
@@ -279,6 +280,32 @@ def seed_learning_activity(request, student, course_id, lesson_id, fraction):
                     json={"target_type": target_type, "stars": stars})
 
 
+def seed_certificate(request, student, course_id):
+    certificates = request("learning", "GET", "/api/learning/certificates", student)
+    if any(certificate["course_id"] == course_id for certificate in certificates):
+        return
+
+    course = request("learning", "GET", f"/api/learning/courses/{course_id}", student)
+    lessons = course["lessons"]
+    incomplete = [lesson for lesson in lessons if not lesson["completed"]]
+    if not lessons or any(not lesson["playable"] or not lesson["duration_seconds"] for lesson in incomplete):
+        raise RuntimeError(f"Seed: {course['title']} tem aulas sem vídeo disponível para emitir certificado")
+
+    history = request("engagement", "GET", "/api/library/history", student)
+    viewed_ids = {item["lesson_id"] for item in history}
+    for lesson in lessons:
+        lesson_id = lesson["id"]
+        if not lesson["completed"]:
+            request("learning", "PATCH", f"/api/learning/lessons/{lesson_id}/progress", student, json={
+                "media_id": lesson["media_id"],
+                "position_seconds": lesson["duration_seconds"],
+            })
+        if lesson_id not in viewed_ids:
+            request("engagement", "POST", f"/api/library/history/{lesson_id}", student)
+
+    request("learning", "POST", f"/api/learning/courses/{course_id}/certificate", student)
+
+
 def seed_question(request, student, course_id, lesson_id, prompt):
     questions = request("engagement", "GET", "/api/questions/me", student)
     for question in questions:
@@ -288,12 +315,37 @@ def seed_question(request, student, course_id, lesson_id, prompt):
                    json={"course_id": course_id, "lesson_id": lesson_id, "prompt": prompt})
 
 
+def confirm_seed_checkout(request, student, key, payload):
+    checkout = request("checkout", "POST", "/api/checkout",
+                       {**student, "Idempotency-Key": key}, json={"method": "pix", **payload})
+    deadline = time.monotonic() + 30
+    while checkout["status"] == "processing" and time.monotonic() < deadline:
+        time.sleep(.25)
+        checkout = request("checkout", "GET", f"/api/checkout/{checkout['checkout_id']}", student)
+    if checkout["status"] != "ok":
+        raise RuntimeError(f"Pagamento simulado não confirmado ({key}): {checkout['status']}")
+
+
+def seed_course_purchase(request, student, course_id):
+    subscriptions = request("subscription", "GET", "/api/subscriptions/me", student)
+    for item in subscriptions["items"]:
+        if item["course_id"] == course_id and item["status"] == "active":
+            if item["price"] > 0:
+                return
+            # Checkout blocks duplicate access, including the old seed's free enrollment.
+            request("subscription", "DELETE", f"/api/subscriptions/me/{course_id}", student)
+            break
+    key = f"seed-course-{subscriptions['user_id']}-{course_id}"
+    confirm_seed_checkout(request, student, key, {"plan": "one_time", "course_id": course_id})
+
+
 def seed():
     import httpx
     from io import BytesIO
     from PIL import Image
     from reportlab.pdfgen import canvas
     from showcase import COURSES, TEACHERS, lessons_for
+    from showcase_materials import material_pdf, materials_for
 
     local_url()
     # Refuse payment simulation unless the configured PSP is the local mock.
@@ -335,10 +387,13 @@ def seed():
             if result.is_error:
                 raise RuntimeError(f"Seed: {service} {method} {path}: HTTP {result.status_code}: {result.text[:500]}")
             result.raise_for_status()
+            if result.status_code == 204:
+                return None
             return result.json()
 
         student = {"Authorization": f"Bearer {tokens['aluno']}", "Origin": ORIGIN}
         plan_student = {"Authorization": f"Bearer {tokens['aluno-plano']}", "Origin": ORIGIN}
+        purchased_courses = {"fisica-enem-mecanica", "fisica-quantica"}
         activity_courses = {}
         listings = {}
         for key, title, owner, cover, subject, area, exams, summary, price, published, audience in COURSES:
@@ -355,12 +410,18 @@ def seed():
                 raise RuntimeError(f"Cursos duplicados com título {title}; seed interrompido")
             course = matches[0] if matches else None
             cover_url = f"/images/courses/{cover}" if cover.endswith(".webp") else f"/{cover}"
+            access_type = "paid" if price != "0.00" else "free"
             if course is None:
                 course = request("catalog", "POST", "/api/courses", teacher, json={
                     "title": title, "subject": subject, "area": area, "summary": summary,
                     "audience": audience, "exams": exams,
-                    "access_type": "paid" if price != "0.00" else "free", "price": price, "cover_url": cover_url,
+                    "access_type": access_type, "price": price, "cover_url": cover_url,
                 })
+            elif key in purchased_courses and (
+                course["access_type"] != access_type or Decimal(course["price"]) != Decimal(price)
+            ):
+                course = request("catalog", "PATCH", f"/api/courses/{course['id']}", teacher,
+                                 json={"access_type": access_type, "price": price})
             course_id = course["id"]
             existing = request("learning", "GET", f"/api/learning/courses/{course_id}/lessons", teacher)
             by_position = {lesson["position"]: lesson for lesson in existing}
@@ -392,27 +453,24 @@ def seed():
                     request("learning", "PATCH", f"/api/learning/lessons/{lesson['id']}/thumbnail", teacher,
                             json={"media_id": thumbnail["id"]})
 
-            if key == "fisica-quantica":
+            materials = list(materials_for(key))
+            if materials:
                 preview = request("catalog", "GET", f"/api/courses/{course_id}/preview", teacher)
-                for material_title in ("Dualidade onda-partícula", "Lista de exercícios: modelos atômicos"):
-                    if any(item["title"] == material_title for item in preview["materials"]):
+                existing_titles = {item["title"] for item in preview["materials"]}
+                for material_title, access_level, sections in materials:
+                    if material_title in existing_titles:
                         continue
-                    output = BytesIO()
-                    pdf = canvas.Canvas(output)
-                    pdf.drawString(64, 760, material_title)
-                    pdf.drawString(64, 730, title[:85])
-                    pdf.drawString(64, 700, "Material fictício para testes locais, sem valor acadêmico.")
-                    pdf.save()
+                    content = material_pdf(title, material_title, sections)
                     request("catalog", "POST", f"/api/courses/{course_id}/materials/upload", teacher,
-                            data={"title": material_title, "kind": "PDF", "access_level": "enrolled"},
-                            files={"file": ("material.pdf", output.getvalue(), "application/pdf")})
+                            data={"title": material_title, "kind": "PDF", "access_level": access_level},
+                            files={"file": (f"{material_title}.pdf", content, "application/pdf")})
 
             if published and course["status"] != "published":
                 request("catalog", "POST", f"/api/courses/{course_id}/publication", teacher,
                         json={"action": "publish"})
             if published and price == "0.00":
                 request("subscription", "POST", "/api/subscriptions", student, json={"course_id": course_id})
-            if key in {"fisica-enem-mecanica", "fisica-quantica"}:
+            if key in purchased_courses:
                 activity_courses[key] = (course_id, lesson_ids, teacher)
             print(f"{title}: {len(lesson_ids)} aulas ({'publicado' if published else 'rascunho'})")
 
@@ -423,39 +481,35 @@ def seed():
             if quote["amount_cents"] != 4990:
                 raise RuntimeError("Preço do plano divergente; seed interrompido")
             key = f"seed-complete-plan-{subscription['user_id']}"
-            checkout = request("checkout", "POST", "/api/checkout",
-                               {**plan_student, "Idempotency-Key": key}, json={"plan": "monthly", "method": "pix"})
-            deadline = time.monotonic() + 30
-            while checkout["status"] == "processing" and time.monotonic() < deadline:
-                time.sleep(.25)
-                checkout = request("checkout", "GET", f"/api/checkout/{checkout['checkout_id']}", plan_student)
-            if checkout["status"] != "ok":
-                raise RuntimeError(f"Plano simulado não confirmado: {checkout['status']}")
+            confirm_seed_checkout(request, plan_student, key, {"plan": "monthly"})
         elif plan["status"] != "active" or plan["price"] != 4990:
             raise RuntimeError("Plano anterior está inativo ou divergente; seed não altera decisões do usuário")
 
-        free_course, free_lessons, _ = activity_courses["fisica-enem-mecanica"]
-        paid_course, paid_lessons, teacher = activity_courses["fisica-quantica"]
-        free_lesson = free_lessons[0]
-        paid_lesson = paid_lessons[0]
-        seed_learning_activity(request, student, free_course, free_lesson, fraction=0.5)
-        seed_learning_activity(request, plan_student, paid_course, paid_lesson, fraction=0.25)
-        seed_question(request, student, free_course, free_lesson,
+        mechanics, mechanics_lessons, _ = activity_courses["fisica-enem-mecanica"]
+        quantum, quantum_lessons, teacher = activity_courses["fisica-quantica"]
+        for course_id in (mechanics, quantum):
+            seed_course_purchase(request, student, course_id)
+        seed_certificate(request, student, quantum)
+        mechanics_lesson = mechanics_lessons[0]
+        quantum_lesson = quantum_lessons[0]
+        seed_learning_activity(request, student, mechanics, mechanics_lesson, fraction=0.5)
+        seed_learning_activity(request, plan_student, quantum, quantum_lesson, fraction=0.25)
+        seed_question(request, student, mechanics, mechanics_lesson,
                       "Como posso revisar o conteúdo desta primeira aula?")
-        question = seed_question(request, plan_student, paid_course, paid_lesson,
+        question = seed_question(request, plan_student, quantum, quantum_lesson,
                                  "Como o efeito fotoelétrico se relaciona com o conteúdo desta aula?")
         if question["status"] == "pending":
             request("engagement", "PATCH", f"/api/questions/{question['id']}/answer", teacher, json={
                 "answer": "Compare como a luz transfere energia aos elétrons e use o exemplo da terceira aula para revisar.",
             })
 
-        comments_path = f"/api/interactions/lessons/{paid_lesson}/comments"
+        comments_path = f"/api/interactions/lessons/{quantum_lesson}/comments"
         content = "A introdução ajudou a entender por que a física clássica precisava de novos modelos."
         comments = request("engagement", "GET", comments_path, plan_student)
         if not any(row["author_id"] == subscription["user_id"] and row["content"] == content for row in comments):
             request("engagement", "POST", comments_path, plan_student, json={"content": content})
 
-        reported_lesson = free_lessons[1]
+        reported_lesson = mechanics_lessons[1]
         report = request("engagement", "GET", f"/api/moderation/reports/my/lesson/{reported_lesson}", student)
         if not report["reported"]:
             request("engagement", "POST", "/api/moderation/reports", student, json={
@@ -478,7 +532,7 @@ def seed():
                 "expertise": "Ensino médio e preparação para vestibulares",
                 "document_ids": [document["id"]],
             })
-        print("Cenário preparado: atividade em Mecânica e Física Quântica, uma denúncia e uma candidatura.")
+        print("Cenário preparado: materiais complementares, certificado de Física Quântica, uma denúncia e uma candidatura.")
     print("Contas locais: admin.local@exemplo.com, professor.local@exemplo.com,")
     print("aluno.local@exemplo.com, aluno-plano.local@exemplo.com e candidato.local@exemplo.com")
     print(f"Senha compartilhada de teste: {SEED_PASSWORD}")

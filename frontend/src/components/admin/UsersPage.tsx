@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { demoUsers } from "@/data/adminDemo";
 import { isApiConfigured, request } from "@/lib/apiClient";
 import {
-  formatDate, formatDateTime, initials, query, ROLE_LABELS, STATUS_LABELS,
+  emailFlowsEnabled, formatDate, formatDateTime, initials, query, ROLE_LABELS, STATUS_LABELS,
   useAdminFetch, useCurrentUserId,
   type AdminUserDetail, type AdminUserPage, type Role, type UserStatus,
 } from "@/lib/adminApi";
@@ -155,20 +155,28 @@ function UserDetail({ id, me, demo, revision, onClose, onChanged }: {
   if (!user) return <aside className={styles.detail}><p role="status">Carregando...</p></aside>;
 
   const self = user.id === me;
-  const suspended = user.status === "suspended" || user.status === "disabled";
+  const pending = user.status === "pending_verification";
+  const activating = user.status !== "active";
+  const nextStatus = activating ? "active" : "suspended";
+  const statusAction = activating ? (pending ? "Ativar" : "Reativar") : "Suspender";
+  const needsVerification = activating && emailFlowsEnabled && !user.verified_at;
 
   async function apply() {
-    if (!user || busy || !reason.trim()) return;
-    const body = action === "role" ? { role: newRole, reason: reason.trim() } : { status: suspended ? "active" : "suspended", reason: reason.trim() };
+    if (!user || !action || busy || !reason.trim()) return;
+    const changes: Pick<AdminUserDetail, "role"> | Pick<AdminUserDetail, "status"> =
+      action === "role" ? { role: newRole } : { status: nextStatus };
     setBusy(true); setError("");
     try {
       if (isApiConfigured) {
-        await request(`/api/v1/admin/users/${encodeURIComponent(user.id)}/${action}`, { method: "PATCH", body: JSON.stringify(body) });
+        await request(`/api/v1/admin/users/${encodeURIComponent(user.id)}/${action}`, {
+          method: "PATCH", body: JSON.stringify({ ...changes, reason: reason.trim() }),
+        });
         onChanged();
       } else {
-        onChanged({ ...user, ...(action === "role" ? { role: newRole } : { status: suspended ? "active" : "suspended" }) } as AdminUserDetail);
+        onChanged({ ...user, ...changes });
       }
-      setMessage(action === "role" ? "Papel alterado. A pessoa precisa entrar de novo." : suspended ? "Conta reativada." : "Conta suspensa e sessões encerradas.");
+      setMessage(action === "role" ? "Papel alterado. A pessoa precisa entrar de novo."
+        : activating ? "A conta já pode entrar na plataforma." : "Conta suspensa e sessões encerradas.");
       setAction(null); setReason("");
     } catch (err) {
       setError((err as Error).message);
@@ -191,7 +199,7 @@ function UserDetail({ id, me, demo, revision, onClose, onChanged }: {
         <dt>Papel</dt><dd>{ROLE_LABELS[user.role]}</dd>
         <dt>Status</dt><dd>{STATUS_LABELS[user.status]}</dd>
         <dt>Cadastro</dt><dd>{formatDateTime(user.created_at)}</dd>
-        <dt>E-mail confirmado</dt><dd>{formatDateTime(user.verified_at, "Não")}</dd>
+        {emailFlowsEnabled && <><dt>E-mail confirmado</dt><dd>{formatDateTime(user.verified_at, "Não")}</dd></>}
         <dt>Último acesso</dt><dd>{formatDateTime(user.last_access_at, "Nunca")}</dd>
       </dl>
 
@@ -213,8 +221,9 @@ function UserDetail({ id, me, demo, revision, onClose, onChanged }: {
 
       {self ? <p className={styles.notice}>Esta é a sua conta. Papel e status só podem ser alterados por outro administrador.</p>
         : action === null ? <div className={styles.formButtons}>
-          <button type="button" className={suspended ? styles.primary : styles.danger} disabled={user.status === "pending_verification"}
-            onClick={() => { setAction("status"); setMessage(""); }}>{suspended ? "Reativar conta" : "Suspender conta"}</button>
+          <button type="button" className={activating ? styles.primary : styles.danger} disabled={needsVerification}
+            title={needsVerification ? "A conta precisa confirmar o e-mail antes da ativação." : undefined}
+            onClick={() => { setAction("status"); setMessage(""); }}>{statusAction} conta</button>
           <button type="button" className={styles.secondary} onClick={() => { setAction("role"); setNewRole(user.role === "student" ? "teacher" : "student"); setMessage(""); }}>Mudar papel</button>
         </div>
         : <div className={styles.form}>
@@ -222,8 +231,8 @@ function UserDetail({ id, me, demo, revision, onClose, onChanged }: {
             <select value={newRole} onChange={event => setNewRole(event.target.value as Role)}>
               {(Object.keys(ROLE_LABELS) as Role[]).filter(key => key !== user.role).map(key => <option key={key} value={key}>{ROLE_LABELS[key]}</option>)}
             </select>
-          </label> : <p className={styles.notice}>{suspended
-            ? "A pessoa volta a poder entrar na plataforma."
+          </label> : <p className={styles.notice}>{activating
+            ? "A pessoa poderá entrar na plataforma."
             : "A pessoa perde o acesso na hora: todas as sessões dela são encerradas."}</p>}
           {action === "role" && newRole === "admin" && <p className={styles.notice}>Administradores têm acesso a todos os dados e decisões da plataforma.</p>}
           <label>Motivo (fica na auditoria)
@@ -231,8 +240,8 @@ function UserDetail({ id, me, demo, revision, onClose, onChanged }: {
           </label>
           {error && <p role="alert" className={styles.notice}>{error}</p>}
           <div className={styles.formButtons}>
-            <button type="button" className={action === "status" && !suspended ? styles.danger : styles.primary} disabled={busy || !reason.trim()} onClick={() => void apply()}>
-              {busy ? "Salvando..." : action === "role" ? `Confirmar: ${ROLE_LABELS[newRole]}` : suspended ? "Confirmar reativação" : "Confirmar suspensão"}
+            <button type="button" className={action === "status" && !activating ? styles.danger : styles.primary} disabled={busy || !reason.trim()} onClick={() => void apply()}>
+              {busy ? "Salvando..." : action === "role" ? `Confirmar: ${ROLE_LABELS[newRole]}` : `Confirmar: ${statusAction.toLowerCase()} conta`}
             </button>
             <button type="button" className={styles.secondary} onClick={() => { setAction(null); setError(""); }}>Cancelar</button>
           </div>
@@ -240,4 +249,3 @@ function UserDetail({ id, me, demo, revision, onClose, onChanged }: {
     </aside>
   );
 }
-

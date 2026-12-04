@@ -14,7 +14,7 @@ COURSES = (
     ("fisica-quantica", "Introdução à Física Quântica", "professor", "fisica-quantica.webp", "Física", "Ciências da Natureza", ["ENEM", "FUVEST"],
      "Conceitos fundamentais da física moderna para vestibulares.", "29.90", True, "Estudantes que querem revisar física moderna para o ENEM e vestibulares."),
     ("fisica-enem-mecanica", "Física para o ENEM: Mecânica", "professor", "fisica-mecanica.webp", "Física", "Ciências da Natureza", ["ENEM"],
-     "Aprenda cinemática, dinâmica e energia com foco nas situações mais frequentes do ENEM.", "0.00", True, "Estudantes que querem revisar os principais temas de mecânica para o ENEM."),
+     "Aprenda cinemática, dinâmica e energia com foco nas situações mais frequentes do ENEM.", "29.90", True, "Estudantes que querem revisar os principais temas de mecânica para o ENEM."),
     ("termodinamica", "Termodinâmica Avançada", "professor", "teacher-thermo.png", "Física", "Ciências da Natureza", ["FUVEST"],
      "Curso em preparação sobre processos e ciclos termodinâmicos.", "24.90", False, "Estudantes que querem aprofundar seus conhecimentos de termodinâmica."),
     ("biologia-celular", "Biologia Celular para Vestibulares", "clara", "biologia-celular.webp", "Biologia", "Ciências da Natureza", ["ENEM", "UNICAMP"],

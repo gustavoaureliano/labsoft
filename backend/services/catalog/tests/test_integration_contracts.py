@@ -9,7 +9,7 @@ from app.courses.models import Course, CourseLesson, CourseMaterial
 @pytest.fixture
 def integrated(client, monkeypatch):
     uid = str(uuid4())
-    state = {"role": "teacher", "lessons": [], "failure": False, "access": True}
+    state = {"role": "teacher", "lessons": [], "failure": False, "access": True, "subscriptions": None}
     monkeypatch.setenv("CATALOG_DEMO_MODE", "false")
     monkeypatch.setenv("IDENTITY_URL", "http://identity")
     monkeypatch.setenv("LEARNING_URL", "http://learning")
@@ -22,7 +22,10 @@ def integrated(client, monkeypatch):
         if req.url.path == "/api/v1/auth/me": return httpx.Response(200, json={"id": uid, "role": state["role"]})
         if req.url.path == "/api/v1/profiles/me": return httpx.Response(200, json={"user_id": uid, "display_name": "Nome real"})
         if state["failure"]: return httpx.Response(503)
-        if req.url.host == "access": return httpx.Response(200, json={"user_id": uid, "course_id": req.url.params["course_id"], "allowed": state["access"]})
+        if req.url.host == "subscription": return httpx.Response(200, json=state["subscriptions"])
+        if req.url.host == "access":
+            allowed = state["access"](req.url.params["course_id"]) if callable(state["access"]) else state["access"]
+            return httpx.Response(200, json={"user_id": uid, "course_id": req.url.params["course_id"], "allowed": allowed})
         requested = req.url.path.split('/')[4]
         items = state["lessons"] if requested == state.get("lesson_course", requested) else []
         return httpx.Response(200, json={"course_id": requested, "items": items})
@@ -204,3 +207,40 @@ def test_admin_lists_every_course_and_toggles_featured(integrated):
     featured = client.patch(f"/api/admin/courses/{published['id']}/featured", json={"featured": True})
     assert featured.status_code == 200 and featured.json()['featured'] is True
     assert next(i for i in client.get("/api/admin/courses").json()['items'] if i['id'] == published['id'])['featured']
+
+
+def test_integrated_recommendations_exclude_owned_and_detect_complete_plan(integrated, monkeypatch):
+    client, uid, state = integrated
+    state['lessons'] = [{"id": str(uuid4()), "title": "Aula", "position": 1, "duration_seconds": 12}]
+    first = create(client)
+    second = create(client)
+    for course in (first, second):
+        client.post(f"/api/courses/{course['id']}/publication", json={"action": "publish"}).raise_for_status()
+
+    state['role'] = 'student'
+    state['access'] = lambda course_id: course_id == first['id']
+    via_access = client.get("/api/recommendations")
+    assert via_access.status_code == 200
+    assert [item["id"] for item in via_access.json()["items"]] == [second["id"]]
+    assert via_access.json()["all_owned"] is False
+
+    monkeypatch.setenv("SUBSCRIPTION_URL", "http://subscription")
+    state["subscriptions"] = {
+        "user_id": uid,
+        "items": [{"course_id": first["id"], "status": "active"}, {"course_id": second["id"], "status": "cancelled"}],
+        "complete_plan": None,
+    }
+    partial = client.get("/api/recommendations")
+    assert partial.status_code == 200
+    assert [item["id"] for item in partial.json()["items"]] == [second["id"]]
+    assert partial.json()["all_owned"] is False
+
+    state["subscriptions"]["complete_plan"] = {"status": "active", "price": 4990}
+    complete = client.get("/api/recommendations")
+    assert complete.status_code == 200
+    assert complete.json()["items"] == []
+    assert complete.json()["all_owned"] is True
+    assert complete.json()["strategy"] == "all_courses_owned"
+
+    state["subscriptions"]["user_id"] = str(uuid4())
+    assert client.get("/api/recommendations").status_code == 503

@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
-import { TeacherShell } from "@/components/teacher/TeacherShell";
 import { ProfilePage } from "@/components/profile/page";
+import { TeacherProfileEditor } from "@/components/teacher/TeacherProfileEditor";
+import { TeacherShell } from "@/components/teacher/TeacherShell";
 
-export const metadata: Metadata = { title: "Meu perfil | AprovaAí", description: "Dados e segurança da conta do professor" };
+export const metadata: Metadata = { title: "Meu perfil | AprovaAí", description: "Perfil público e segurança da conta do professor" };
 
 export default function TeacherProfilePage() {
-  return <TeacherShell activePage="profile"><ProfilePage role="teacher" /></TeacherShell>;
+  return (
+    <TeacherShell activePage="profile">
+      <ProfilePage role="teacher" publicProfile={<TeacherProfileEditor />} />
+    </TeacherShell>
+  );
 }
