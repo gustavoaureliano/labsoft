@@ -19,7 +19,8 @@ test("Meus Cursos organiza cards em três, duas ou uma coluna conforme o espaço
       assert.equal(columns, expectedColumns, `Número de colunas com ${width}px`);
       assert.equal(await driver.executeScript<boolean>("return document.documentElement.scrollWidth > innerWidth"), false);
       for (const card of cards) {
-        assert.equal((await card.findElements(By.css("a"))).length, 1, "Cada card deve ter um único link");
+        assert.equal((await card.findElements(By.css("h3 a"))).length, 1, "O card deve preservar o link do curso");
+        assert.equal((await card.findElements(By.css("a a"))).length, 0, "Os links do curso e do professor devem ser independentes");
       }
     }
 
@@ -31,4 +32,27 @@ test("Meus Cursos organiza cards em três, duas ou uma coluna conforme o espaço
       "return getComputedStyle(document.querySelector('section[aria-labelledby=\"in-progress-title\"] div[class*=\"courseGrid\"]')).gridTemplateColumns.split(' ').length",
     ).then((columns) => columns === 3), 10000);
   });
+});
+
+test("Meus Cursos abre o perfil do professor sem trocar o destino do curso", async () => {
+  await withBrowser(async (driver) => {
+    await driver.get(`${baseUrl}/meus-cursos`);
+    const card = await driver.wait(until.elementLocated(
+      By.xpath('//section[@aria-labelledby="in-progress-title"]//article[.//h3[contains(., "Física para o ENEM: Mecânica")]]'),
+    ), 10000);
+    const course = await card.findElement(By.css("h3 a"));
+    const teacher = await card.findElement(By.linkText("Prof. Fulano da Silva"));
+    const courseHref = await course.getAttribute("href");
+    const teacherHref = await teacher.getAttribute("href");
+    assert.ok(courseHref && teacherHref);
+    const courseDestination = new URL(courseHref);
+    const teacherDestination = new URL(teacherHref);
+    assert.match(courseDestination.pathname, /^\/(?:meus-cursos\/fisica-enem-mecanica|videoaula)$/);
+    assert.match(teacherDestination.pathname, /^\/professores\/[0-9a-f-]{36}$/i);
+
+    await teacher.click();
+    await driver.wait(until.urlContains(teacherDestination.pathname), 10000);
+    await driver.wait(until.elementLocated(By.css("h1#teacher-name")), 10000);
+    assert.equal(await driver.findElement(By.css("h1#teacher-name")).getText(), "Prof. Fulano da Silva");
+  }, "student");
 });

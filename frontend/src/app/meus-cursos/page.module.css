@@ -6,12 +6,13 @@
 .page h2 { font-size: 22px; margin: 0 0 16px; }
 .courseSection { container-type: inline-size; }
 .courseGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-.course { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; min-width: 0; overflow: hidden; transition: border-color var(--hover-duration) ease, box-shadow var(--hover-duration) ease; }
+.course { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; min-width: 0; overflow: hidden; position: relative; transition: border-color var(--hover-duration) ease, box-shadow var(--hover-duration) ease; }
 .course:focus-within, .course:hover { border-color: var(--card-hover-border); box-shadow: var(--card-hover-shadow); }
 .courseVisual { background: var(--primary-light); border-bottom: 1px solid var(--border); display: block; aspect-ratio: 5 / 2; overflow: hidden; position: relative; }
 .courseVisual img { object-fit: cover; }
-.courseLink { color: inherit; display: flex; flex-direction: column; flex: 1; text-decoration: none; }
-.courseLink:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
+.courseLink::after { content: ""; inset: 0; position: absolute; z-index: 1; }
+.courseLink:focus-visible { outline: none; }
+.courseLink:focus-visible::after { outline: 3px solid var(--primary); outline-offset: -3px; }
 .courseContent { padding: 20px; display: flex; flex-direction: column; flex: 1; }
 .courseMeta { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; }
 .courseStatus { border-radius: 4px; background: var(--background); padding: 5px 8px; font-size: 11px; font-weight: 700; }
@@ -26,7 +27,7 @@
 .progressCopy strong { color: var(--primary); }
 .nextLesson { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 12px 0 16px; }
 .courseAction { color: var(--primary); display: inline-block; font-size: 13px; font-weight: 700; }
-.courseLink:hover .courseAction, .courseLink:focus-visible .courseAction { text-decoration: underline; text-underline-offset: 4px; }
+.course:has(.courseLink:hover, .courseLink:focus-visible) .courseAction { text-decoration: underline; text-underline-offset: 4px; }
 .accessNotice { background: var(--primary-light); border: 1px solid var(--border); border-radius: 6px; color: var(--primary); font-size: 13px; margin: 0; padding: 16px; }
 .library { display: grid; gap: 14px; }
 .library h2 { margin-bottom: 0; }
