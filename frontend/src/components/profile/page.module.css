@@ -1,18 +1,18 @@
 .profile { display: grid; gap: 20px; }
 .pageHeading { margin-bottom: 4px; }
 .pageHeading p { color: var(--muted); margin: 0; }
-.pageHeading h1 { color: var(--primary); font-size: 30px; margin: 8px 0; }
-.eyebrow { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+.pageHeading h1 { color: var(--ink); font-size: clamp(30px, 3vw, 42px); margin: 8px 0; }
+.eyebrow { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; font-family: var(--font-text); letter-spacing: 0.03em; }
 .topGrid { display: grid; grid-template-columns: minmax(220px, .72fr) minmax(0, 1.8fr); gap: 16px; align-items: stretch; }
 .bottomGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
 .card h2 { color: var(--text); font-size: 18px; line-height: 1.35; margin: 5px 0 0; }
 .avatarCard { display: grid; grid-template-rows: 150px 1fr; }
 .avatarVisual { align-items: center; background: var(--primary-light); border-bottom: 1px solid var(--border); display: flex; justify-content: center; }
 .avatarButton { background: transparent; border: 0; border-radius: 50%; cursor: pointer; line-height: 0; padding: 0; }
 .avatarInfo { display: flex; flex-direction: column; align-items: flex-start; padding: 22px; }
 .avatarInfo p { color: var(--muted); font-size: 13px; margin: 5px 0 14px; }
-.avatarNote { background: var(--background); border: 1px solid var(--border); border-radius: 4px; color: var(--muted); font-size: 12px; line-height: 1.4; margin-top: auto; padding: 8px 10px; width: 100%; }
+.avatarNote { background: var(--background); border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--muted); font-size: 12px; line-height: 1.4; margin-top: auto; padding: 8px 10px; width: 100%; }
 .visuallyHidden { border: 0; clip: rect(0, 0, 0, 0); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; white-space: nowrap; width: 1px; }
 .personalCard, .paymentCard, .planCard, .accessCard { padding: 24px; }
 .accessCard { align-items: center; display: flex; flex-wrap: wrap; gap: 20px; grid-column: 1 / -1; justify-content: space-between; }
@@ -20,21 +20,21 @@
 .accessInfo p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0; }
 .accessTitleRow { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
 .accessTitleRow h2 { font-size: 20px; margin: 0; }
-.statusBadge { background: var(--primary-light); border-radius: 999px; color: var(--primary); font-size: 12px; font-weight: 700; padding: 4px 10px; }
+.statusBadge { background: var(--primary-light); border-radius: 999px; color: var(--primary); font-size: 12px; font-weight: 600; padding: 4px 10px; }
 .statusBadge[data-state="active"] { background: #e7f3ec; color: #24613d; }
 .statusBadge[data-state="warning"] { background: #f8e9e6; color: #903a31; }
 .accessActions { display: flex; flex-wrap: wrap; gap: 10px; }
 .sectionHeading { align-items: flex-end; display: flex; justify-content: space-between; }
 .sectionHeading h2 { font-size: 20px; margin-top: 5px; }
 .form { align-items: center; display: grid; gap: 14px 16px; grid-template-columns: 100px minmax(0, 1fr); margin-top: 22px; }
-.form label, .fieldLabel { color: var(--text); font-size: 13px; font-weight: 700; }
-.form input, .form textarea, .readonlyField { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; color: var(--text); font-size: 14px; min-width: 0; width: 100%; }
+.form label, .fieldLabel { color: var(--text); font-size: 13px; font-weight: 600; }
+.form input, .form textarea, .readonlyField { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text); font-size: 14px; min-width: 0; width: 100%; }
 .form input, .readonlyField { height: 44px; padding: 0 12px; }
 .form textarea { line-height: 1.5; min-height: 88px; padding: 10px 12px; resize: vertical; }
 .form input:focus, .form textarea:focus { border-color: var(--primary); outline: 2px solid var(--primary-light); }
 .descriptionLabel { align-self: start; padding-top: 10px; }
 .passwordRow { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) auto; }
-.primaryButton, .secondaryButton { align-items: center; border-radius: 4px; cursor: pointer; display: inline-flex; font-size: 13px; font-weight: 700; justify-content: center; min-height: 44px; padding: 10px 16px; }
+.primaryButton, .secondaryButton { align-items: center; border-radius: var(--r-sm); cursor: pointer; display: inline-flex; font-size: 13px; font-weight: 600; justify-content: center; min-height: 44px; padding: 10px 16px; }
 .primaryButton { background: var(--primary); border: 1px solid var(--primary); color: #fff; }
 .primaryButton:hover { box-shadow: var(--action-shadow); filter: brightness(.92); }
 .secondaryButton { background: var(--surface); border: 1px solid var(--border); color: var(--primary); }
@@ -48,7 +48,7 @@
 .planCard li { align-items: center; color: var(--text); display: flex; font-size: 13px; gap: 9px; line-height: 1.4; }
 .check { align-items: center; background: var(--primary-light); border-radius: 50%; color: var(--primary); display: inline-flex; flex: none; height: 20px; justify-content: center; width: 20px; }
 .check svg { height: 12px; stroke-width: 2.5; width: 12px; }
-.notice { background: var(--text); border-radius: 4px; bottom: 22px; box-shadow: 0 4px 12px #20343c26; color: #fff; font-size: 13px; max-width: 340px; padding: 12px 16px; position: fixed; right: 22px; z-index: 20; }
+.notice { background: var(--text); border-radius: var(--r-sm); bottom: 22px; box-shadow: 0 4px 12px rgb(12 43 81 / 15%); color: #fff; font-size: 13px; max-width: 340px; padding: 12px 16px; position: fixed; right: 22px; z-index: 20; }
 @media (max-width: 900px) {
   .topGrid { grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); }
 }
@@ -80,6 +80,6 @@
 .sessionList span { display: flex; flex-direction: column; gap: 3px; }
 .sessionList strong { font-size: 14px; }
 .sessionList small { color: var(--muted); font-size: 12px; }
-.linkButton { background: none; border: 0; color: #955252; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; padding: 6px; }
+.linkButton { background: none; border: 0; color: #955252; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; padding: 6px; }
 .linkButton:disabled { opacity: .5; }
-.linkButtonPrimary { background: none; border: 0; color: var(--primary); cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; justify-self: start; padding: 0; }
+.linkButtonPrimary { background: none; border: 0; color: var(--primary); cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; justify-self: start; padding: 0; }

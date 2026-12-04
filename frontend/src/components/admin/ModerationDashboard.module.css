@@ -1,17 +1,17 @@
 .dashboard { display: grid; gap: 28px; }
 
 .heading { align-items: flex-end; display: flex; gap: 16px; justify-content: space-between; }
-.heading h1 { color: var(--primary); font-size: 30px; margin: 8px 0; }
+.heading h1 { color: var(--ink); font-size: clamp(30px, 3vw, 42px); margin: 8px 0; }
 .heading p { color: var(--muted); font-size: 14px; margin: 0; }
-.eyebrow { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
-.demoBadge, .countBadge { background: var(--primary-light); border-radius: 4px; color: var(--primary); font-size: 12px; padding: 8px 10px; white-space: nowrap; }
-.successNotice { background: #edf8f2; border: 1px solid #cce8d8; border-radius: 6px; color: #2e6a49; font-size: 13px; padding: 13px 16px; }
+.eyebrow { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; font-family: var(--font-text); letter-spacing: 0.03em; }
+.demoBadge, .countBadge { background: var(--primary-light); border-radius: var(--r-sm); color: var(--primary); font-size: 12px; padding: 8px 10px; white-space: nowrap; }
+.successNotice { background: #edf8f2; border: 1px solid #cce8d8; border-radius: var(--r-md); color: #2e6a49; font-size: 13px; padding: 13px 16px; }
 
 .metrics { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.metricCard, .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.metricCard, .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); }
 .metricCard { min-height: 144px; padding: 22px 24px; }
 .metricCard span { color: var(--muted); font-size: 13px; }
-.metricCard strong { color: var(--primary); display: block; font-size: 30px; line-height: 1; margin-top: 14px; }
+.metricCard strong { color: var(--ink); display: block; font-size: 36px; font-weight: 500; letter-spacing: -0.03em; line-height: 1; margin-top: 14px; }
 .metricCard p { color: var(--muted); font-size: 12px; margin: 12px 0 0; }
 
 .panel { padding: 26px 28px; }
@@ -23,12 +23,12 @@
 .teacherItem { align-items: center; border-top: 1px solid var(--border); display: grid; gap: 14px; grid-template-columns: 42px minmax(180px, 1.1fr) minmax(180px, 1fr) auto; padding: 16px 0; }
 .teacherItem:first-child { border-top: 0; padding-top: 0; }
 .teacherItem:last-child { padding-bottom: 0; }
-.teacherAvatar { align-items: center; background: var(--primary-light); border-radius: 50%; color: var(--primary); display: flex; font-size: 12px; font-weight: 700; height: 38px; justify-content: center; width: 38px; }
+.teacherAvatar { align-items: center; background: var(--primary-light); border-radius: 50%; color: var(--primary); display: flex; font-size: 12px; font-weight: 600; height: 38px; justify-content: center; width: 38px; }
 .teacherInfo, .teacherStatus { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .teacherInfo strong, .teacherStatus strong { font-size: 14px; }
 .teacherInfo small, .teacherStatus small { color: var(--muted); font-size: 12px; }
 .teacherStatus strong { color: var(--muted); font-weight: 400; }
-.approveButton { background: var(--primary); border: 0; border-radius: 4px; color: #fff; cursor: pointer; font-size: 13px; font-weight: 700; min-height: 42px; padding: 9px 14px; }
+.approveButton { background: var(--primary); border: 0; border-radius: var(--r-sm); color: #fff; cursor: pointer; font-size: 13px; font-weight: 600; min-height: 42px; padding: 9px 14px; }
 .approveButton:hover { box-shadow: var(--action-shadow); filter: brightness(.94); }
 .approveButton:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .emptyState { color: var(--muted); font-size: 13px; margin: 24px 0 0; padding: 20px 0; text-align: center; }
@@ -41,17 +41,17 @@
 .reviewMeta strong { font-size: 14px; }
 .reviewMeta small { color: var(--muted); font-size: 11px; white-space: nowrap; }
 .reviewItem p { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 7px 0 10px; }
-.reasonBadge { background: #f7eeee; border-radius: 4px; color: #955252; display: inline-block; font-size: 10px; padding: 6px 8px; }
+.reasonBadge { background: #f7eeee; border-radius: var(--r-sm); color: #955252; display: inline-block; font-size: 10px; padding: 6px 8px; }
 .reviewActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.reviewActions button { background: var(--primary); border: 0; border-radius: 4px; color: #fff; cursor: pointer; font-size: 13px; min-height: 40px; padding: 8px 12px; }
+.reviewActions button { background: var(--primary); border: 0; border-radius: var(--r-sm); color: #fff; cursor: pointer; font-size: 13px; min-height: 40px; padding: 8px 12px; }
 .reviewActions button:last-child { background: #955252; }
 .reviewActions button:hover { box-shadow: var(--action-shadow); filter: brightness(.94); }
 .reviewActions button:disabled { cursor: not-allowed; opacity: .5; }
 .reviewActions button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .decisionForm { display: grid; gap: 6px; margin-top: 12px; }
 .applicationSummary { white-space: pre-wrap; overflow-wrap: anywhere; }
-.decisionForm label { font-size: 12px; font-weight: 700; }
-.decisionForm textarea { border: 1px solid var(--border); border-radius: 4px; color: var(--text); font: inherit; font-size: 13px; padding: 8px; resize: vertical; width: 100%; }
+.decisionForm label { font-size: 12px; font-weight: 600; }
+.decisionForm textarea { border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text); font: inherit; font-size: 13px; padding: 8px; resize: vertical; width: 100%; }
 .teacherActions { display: flex; flex-wrap: wrap; gap: 6px; }
 .teacherActions .approveButton:last-child { background: #955252; }
 
@@ -77,28 +77,28 @@
 
 .toolbar { align-items: center; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; margin-bottom: 20px; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
-.tabs button { background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; margin-bottom: -1px; min-height: 44px; padding: 10px 14px; }
+.tabs button { background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; margin-bottom: -1px; min-height: 44px; padding: 10px 14px; }
 .tabs button:hover { color: var(--primary); }
 .tabs .tabActive { border-bottom-color: var(--primary); color: var(--primary); }
 .tabs button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .typeFilter { align-items: center; display: flex; gap: 8px; font-size: 13px; padding-bottom: 8px; }
-.typeFilter span { color: var(--muted); font-weight: 700; }
-.typeFilter select { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; color: var(--text); font: inherit; font-size: 13px; min-height: 38px; padding: 6px 10px; }
+.typeFilter span { color: var(--muted); font-weight: 600; }
+.typeFilter select { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text); font: inherit; font-size: 13px; min-height: 38px; padding: 6px 10px; }
 
 .caseList { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
-.caseCard { align-items: center; border: 1px solid var(--border); border-radius: 6px; color: inherit; display: grid; gap: 16px; grid-template-columns: 96px minmax(0, 1.4fr) minmax(0, 1fr) auto; padding: 14px 16px; text-decoration: none; transition: border-color .15s, box-shadow .15s; }
+.caseCard { align-items: center; border: 1px solid var(--border); border-radius: var(--r-md); color: inherit; display: grid; gap: 16px; grid-template-columns: 96px minmax(0, 1.4fr) minmax(0, 1fr) auto; padding: 14px 16px; text-decoration: none; transition: border-color .15s, box-shadow .15s; }
 .caseCard:hover { border-color: var(--primary); box-shadow: var(--action-shadow); }
 .caseCard:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.typeBadge { border-radius: 4px; font-size: 11px; font-weight: 700; justify-self: start; padding: 6px 8px; text-transform: uppercase; }
+.typeBadge { border-radius: var(--r-sm); font-size: 11px; font-weight: 600; justify-self: start; padding: 6px 8px; text-transform: uppercase; font-family: var(--font-text); letter-spacing: 0.03em; }
 .typeBadge[data-type="lesson"] { background: var(--primary-light); color: var(--primary); }
 .typeBadge[data-type="comment"] { background: #fdf3e3; color: #8a5a12; }
-.typeBadge[data-type="course"] { background: #eef0fb; color: #3d4a94; }
+.typeBadge[data-type="course"] { background: #eef3f8; color: #2f4d6b; }
 .caseMain, .caseMeta { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .caseMain strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .caseMain small, .caseMeta small { color: var(--muted); font-size: 12px; }
 .caseMeta .reasonBadge { align-self: flex-start; font-size: 11px; }
-.openCase { color: var(--primary); font-size: 13px; font-weight: 700; white-space: nowrap; }
-.decisionBadge { border-radius: 4px; font-size: 12px; font-weight: 700; padding: 6px 10px; white-space: nowrap; }
+.openCase { color: var(--primary); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.decisionBadge { border-radius: var(--r-sm); font-size: 12px; font-weight: 600; padding: 6px 10px; white-space: nowrap; }
 .decisionBadge[data-decision="keep"] { background: #edf8f2; color: #2e6a49; }
 .decisionBadge[data-decision="hide"] { background: #fdf3e3; color: #8a5a12; }
 .decisionBadge[data-decision="delete"] { background: #f7eeee; color: #955252; }
@@ -111,4 +111,4 @@
   .caseMeta { grid-column: 2; }
   .openCase, .decisionBadge { grid-column: 2; justify-self: start; }
 }
-.applicationRow { align-items: center; border: 1px solid var(--border); border-radius: 6px; display: grid; gap: 14px; grid-template-columns: 42px minmax(0, 1fr) auto; padding: 12px 16px; }
+.applicationRow { align-items: center; border: 1px solid var(--border); border-radius: var(--r-md); display: grid; gap: 14px; grid-template-columns: 42px minmax(0, 1fr) auto; padding: 12px 16px; }

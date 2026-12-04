@@ -1,12 +1,12 @@
 .page { display: grid; gap: 36px; }
-.heading h1 { color: var(--primary); font-size: 30px; margin: 8px 0; }
+.heading h1 { color: var(--ink); font-size: clamp(30px, 3vw, 42px); margin: 8px 0; }
 .heading p, .courseContent > p { color: var(--muted); margin: 0; }
 .heading p { font-size: 14px; }
-.eyebrow { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+.eyebrow { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; font-family: var(--font-text); letter-spacing: 0.03em; }
 .page h2 { font-size: 22px; margin: 0 0 16px; }
 .courseSection { container-type: inline-size; }
 .courseGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-.course { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; min-width: 0; overflow: hidden; position: relative; transition: border-color var(--hover-duration) ease, box-shadow var(--hover-duration) ease; }
+.course { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); display: flex; flex-direction: column; min-width: 0; overflow: hidden; position: relative; transition: border-color var(--hover-duration) ease, box-shadow var(--hover-duration) ease; }
 .course:focus-within, .course:hover { border-color: var(--card-hover-border); box-shadow: var(--card-hover-shadow); }
 .courseVisual { background: var(--primary-light); border-bottom: 1px solid var(--border); display: block; aspect-ratio: 5 / 2; overflow: hidden; position: relative; }
 .courseVisual img { object-fit: cover; }
@@ -15,7 +15,7 @@
 .courseLink:focus-visible::after { outline: 3px solid var(--primary); outline-offset: -3px; }
 .courseContent { padding: 20px; display: flex; flex-direction: column; flex: 1; }
 .courseMeta { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; }
-.courseStatus { border-radius: 4px; background: var(--background); padding: 5px 8px; font-size: 11px; font-weight: 700; }
+.courseStatus { border-radius: var(--r-sm); background: var(--background); padding: 5px 8px; font-size: 11px; font-weight: 600; }
 .courseStatus[data-state="started"] { background: var(--primary-light); color: var(--primary); }
 .courseStatus[data-state="completed"] { background: #e7f3ec; color: #24613d; }
 .courseStatus[data-state="expired"], .courseStatus[data-state="blocked"] { background: #f8e9e6; color: #903a31; }
@@ -26,27 +26,27 @@
 .progressCopy span { color: var(--muted); }
 .progressCopy strong { color: var(--primary); }
 .nextLesson { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 12px 0 16px; }
-.courseAction { color: var(--primary); display: inline-block; font-size: 13px; font-weight: 700; }
+.courseAction { color: var(--primary); display: inline-block; font-size: 13px; font-weight: 600; }
 .course:has(.courseLink:hover, .courseLink:focus-visible) .courseAction { text-decoration: underline; text-underline-offset: 4px; }
-.accessNotice { background: var(--primary-light); border: 1px solid var(--border); border-radius: 6px; color: var(--primary); font-size: 13px; margin: 0; padding: 16px; }
+.accessNotice { background: var(--primary-light); border: 1px solid var(--border); border-radius: var(--r-md); color: var(--primary); font-size: 13px; margin: 0; padding: 16px; }
 .library { display: grid; gap: 14px; }
 .library h2 { margin-bottom: 0; }
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-.tabs button { background: var(--surface); border: 1px solid var(--border); border-radius: 5px; color: var(--text); cursor: pointer; font-size: 13px; min-height: 40px; padding: 9px 13px; }
+.tabs button { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text); cursor: pointer; font-size: 13px; min-height: 40px; padding: 9px 13px; }
 .tabs button:hover { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
-.tabs button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
-.libraryContent { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; min-height: 100px; padding: 20px; }
+.tabs button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+.libraryContent { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); min-height: 100px; padding: 20px; }
 .libraryContent > p { color: var(--muted); font-size: 13px; margin: 0; }
-.libraryContent a { color: var(--primary); font-weight: 700; }
-.libraryContent a:hover { color: #064b63; text-decoration: underline; text-underline-offset: 3px; }
+.libraryContent a { color: var(--primary); font-weight: 600; }
+.libraryContent a:hover { color: var(--accent-hover); text-decoration: underline; text-underline-offset: 3px; }
 .playlistForm { align-items: end; display: flex; flex-wrap: wrap; gap: 8px; }
-.playlistForm label { color: var(--text); display: grid; font-size: 13px; font-weight: 700; gap: 6px; }
-.playlistForm input { border: 1px solid var(--border); border-radius: 5px; min-height: 37px; padding: 8px; }
-.playlistForm button { background: var(--primary); border: 0; border-radius: 5px; color: #fff; cursor: pointer; font-size: 13px; font-weight: 700; min-height: 44px; padding: 8px 14px; }
-.playlistForm button:not(:disabled):hover { background: #064b63; box-shadow: var(--action-shadow); }
+.playlistForm label { color: var(--text); display: grid; font-size: 13px; font-weight: 600; gap: 6px; }
+.playlistForm input { border: 1px solid var(--border); border-radius: var(--r-sm); min-height: 37px; padding: 8px; }
+.playlistForm button { background: var(--primary); border: 0; border-radius: var(--r-sm); color: #fff; cursor: pointer; font-size: 13px; font-weight: 600; min-height: 44px; padding: 8px 14px; }
+.playlistForm button:not(:disabled):hover { background: var(--accent-hover); box-shadow: var(--action-shadow); }
 .playlistForm button:disabled { opacity: .5; }
 .playlistList { display: grid; gap: 10px; list-style: none; margin: 18px 0 0; padding: 0; }
-.playlistList li { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; transition: border-color var(--hover-duration) ease, box-shadow var(--hover-duration) ease; }
+.playlistList li { border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; transition: border-color var(--hover-duration) ease, box-shadow var(--hover-duration) ease; }
 .playlistList li:hover { border-color: var(--card-hover-border); box-shadow: var(--card-hover-shadow); }
 .playlistList a { align-items: center; display: flex; justify-content: space-between; min-height: 68px; padding: 12px 14px; text-decoration: none; }
 .playlistList a > span { display: grid; gap: 4px; }
@@ -56,7 +56,7 @@
 .ratingList { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
 .ratingList li {
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--r-md);
   display: flex;
   flex-wrap: wrap;
   gap: 8px 24px;
@@ -67,12 +67,12 @@
 .ratingList li > div { display: grid; gap: 4px; }
 .ratingList small, .ratingList time { color: var(--muted); font-size: 12px; }
 .filters { align-items: end; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; padding-bottom: 18px; }
-.filters label { color: var(--text); display: grid; font-size: 12px; font-weight: 700; gap: 6px; }
+.filters label { color: var(--text); display: grid; font-size: 12px; font-weight: 600; gap: 6px; }
 .filters .searchField { flex: 1 1 260px; }
-.filters input, .filters select { background: var(--surface); border: 1px solid var(--border); border-radius: 5px; color: var(--text); font-size: 13px; font-weight: 400; min-height: 40px; padding: 8px 10px; }
+.filters input, .filters select { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text); font-size: 13px; font-weight: 400; min-height: 40px; padding: 8px 10px; }
 .filters select { max-width: 260px; }
 .filters input:focus-visible, .filters select:focus-visible { border-color: var(--primary); outline: 2px solid var(--primary-light); }
-.filters button { background: none; border: 1px solid var(--border); border-radius: 5px; color: var(--primary); cursor: pointer; font-size: 13px; font-weight: 700; min-height: 40px; padding: 8px 12px; }
+.filters button { background: none; border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--primary); cursor: pointer; font-size: 13px; font-weight: 600; min-height: 40px; padding: 8px 12px; }
 .filters button:hover { background: var(--primary-light); border-color: var(--primary); }
 .resultCount { color: var(--muted); flex-basis: 100%; font-size: 12px; margin: 0; }
 .courseFilters { margin-bottom: 20px; }

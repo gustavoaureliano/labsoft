@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { By, until } from "selenium-webdriver";
 import { baseUrl, pauseForReview, withBrowser } from "./browser.ts";
 
-test("o aluno salva o apelido no perfil deste navegador", async () => {
+test("o aluno salva o nome no perfil deste navegador", async () => {
   await withBrowser(async (driver) => {
     await driver.get(baseUrl);
     await driver.findElement(By.linkText("Meu perfil")).click();

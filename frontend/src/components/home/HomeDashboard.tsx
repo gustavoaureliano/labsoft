@@ -44,7 +44,7 @@ export function HomeDashboard() {
         ? <p className={styles.emptyRecommendations}>Você já possui todos os cursos disponíveis na plataforma. <Link href="/meus-cursos">Ir para Meus cursos</Link></p>
         : <p className={styles.emptyRecommendations}>Nenhuma recomendação disponível no momento.</p>;
   return <div className={styles.dashboard}>
-    <section className={styles.welcomeRow}><p className={styles.welcomeDate}>Sua área de estudos</p><h1>Pronto para avançar hoje?</h1><p>Continue sua aula, descubra novos cursos e organize sua revisão.</p></section>
+    <section className={styles.welcomeRow}><h1>Pronto para avançar hoje?</h1><p>Continue sua aula, descubra novos cursos e organize sua revisão.</p></section>
     <section className={styles.continueSection} aria-labelledby="continue-title">
       <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>Continue de onde parou</span><h2 id="continue-title">Sua próxima aula está esperando</h2></div><Link href="/meus-cursos">Ver meus cursos</Link></div>
       {course && lesson ? <div className={styles.learningGrid}>
@@ -52,7 +52,7 @@ export function HomeDashboard() {
           <div className={styles.featuredVisual} aria-hidden="true"><Image unoptimized alt="" fill priority sizes="(max-width: 900px) 100vw, 40vw" src={lesson.thumbnail_url ?? course.image} /><strong>{String(lesson.position).padStart(2, "0")}</strong><small>Aula atual</small></div>
           <div className={styles.featuredContent}><span className={styles.eyebrow}>Aula {lesson.position}</span><h2>{lesson.title}</h2><p>{course.title}</p><p className={styles.teacherLine}>{course.teacher}</p><div className={styles.progressCopy}><span>Progresso do curso</span><strong>{course.progress}%</strong></div><ProgressBar value={course.progress} /><span className={styles.continueAction}>Continuar assistindo →</span></div>
         </Link>
-        <aside className={styles.lessonRail} aria-label="Outras aulas do curso"><span className={styles.eyebrow}>Sua trilha</span><h3>No seu curso</h3>{[course.lessons[index - 1], course.lessons[index + 1]].filter(Boolean).map(item => <Link key={item.id} className={styles.railLesson} href={lessonLink(item.id)}><span>{item.completed ? "Concluída" : "No seu curso"}</span><strong>{item.title}</strong></Link>)}<Link className={styles.allLessonsLink} href={`/meus-cursos/${course.id}`}>Ver aulas do curso →</Link></aside>
+        <aside className={styles.lessonRail} aria-label="Outras aulas do curso"><span className={styles.eyebrow}>Neste curso</span><h3>Antes e depois desta aula</h3>{([["Aula anterior", course.lessons[index - 1]], ["Próxima aula", course.lessons[index + 1]]] as const).filter(([, item]) => item).map(([label, item]) => <Link key={item!.id} className={styles.railLesson} href={lessonLink(item!.id)}><span>{item!.completed ? `${label} · concluída` : label}</span><strong>{item!.title}</strong></Link>)}<Link className={styles.allLessonsLink} href={`/meus-cursos/${course.id}`}>Ver aulas do curso →</Link></aside>
       </div> : <p>Você ainda não tem uma aula disponível para continuar. <Link href="/meus-cursos">Ver cursos</Link></p>}
     </section>
     <section id="meus-cursos" className={styles.recommendedSection} aria-labelledby="recommended-title">

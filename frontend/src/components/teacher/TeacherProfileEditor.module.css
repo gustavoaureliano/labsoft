@@ -1,11 +1,11 @@
 .section { display: grid; gap: 12px; }
-.heading h2 { color: var(--primary); font-size: 21px; margin: 0 0 5px; }
+.heading h2 { color: var(--ink); font-size: 21px; margin: 0 0 5px; }
 .heading p { color: var(--muted); font-size: 14px; margin: 0; }
 
 .form {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: var(--r-md);
   padding: clamp(16px, 4vw, 28px);
 }
 
@@ -50,7 +50,7 @@
 .field textarea {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--r-sm);
   color: var(--text);
   font-weight: 400;
   padding: 10px 12px;
@@ -62,5 +62,6 @@
 .actions p { font-size: 14px; margin: 0; }
 .actions [role="alert"] { color: #9b3434; }
 .remove { background: none; border: 0; color: var(--primary); cursor: pointer; justify-self: start; padding: 4px 0; text-decoration: underline; }
-.save { background: var(--primary); border: 1px solid var(--primary); border-radius: 5px; color: white; cursor: pointer; font-size: 14px; font-weight: 700; margin-inline-start: auto; padding: 10px 16px; }
+.save { background: var(--primary); border: 1px solid var(--primary); border-radius: var(--r-sm); color: white; cursor: pointer; font-size: 14px; font-weight: 600; margin-inline-start: auto; min-height: 44px; padding: 10px 16px; }
+.save:hover:not(:disabled) { box-shadow: var(--action-shadow); filter: brightness(.92); }
 .save:disabled { cursor: wait; opacity: .65; }

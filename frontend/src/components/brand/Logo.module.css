@@ -1,10 +1,10 @@
 .logo {
   align-items: center;
   display: flex;
-  margin: 0 10px 36px;
+  margin: 0;
 }
 
-.image { height: auto; width: 161px; }
+.image { font-size: 23px; }
 
 @media (max-width: 900px) {
   .logo { margin: 0; }

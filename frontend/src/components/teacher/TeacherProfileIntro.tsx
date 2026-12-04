@@ -24,7 +24,6 @@ export function TeacherProfileIntro({ profile }: { profile: TeacherProfile }) {
             : <NavIcon name="profile" />}
         </div>
         <div>
-          <span>Perfil do professor</span>
           <h1 id="teacher-name">{profile.display_name}</h1>
         </div>
       </header>

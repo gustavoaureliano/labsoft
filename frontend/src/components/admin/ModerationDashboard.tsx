@@ -46,7 +46,6 @@ export function ModerationDashboard() {
       <div className={styles.dashboard}>
         <header className={styles.heading}>
           <div>
-            <span className={styles.eyebrow}>Moderação e qualidade</span>
             <h1>Denúncias</h1>
             <p>Cada caso reúne todas as denúncias de um conteúdo. Abra o caso para assistir ao trecho denunciado e decidir.</p>
           </div>

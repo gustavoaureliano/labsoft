@@ -5,8 +5,10 @@ from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+from pdf_brand import LINE, MUTED, NAVY, TEAL, TEAL_SOFT, TEXT, draw_logo
 
 
 # Each review has a concept summary, a practice question, and a worked answer.
@@ -93,20 +95,65 @@ def materials_for(course_key):
         )
 
 
+SURFACE_2 = colors.HexColor("#EEF3F5")
+LINE_STRONG = colors.HexColor("#C3D4DB")
+
+# headings whose text is a task or an answer get a box of their own
+BOXED = {"Pratique": SURFACE_2, "Questões": SURFACE_2, "Resposta comentada": TEAL_SOFT, "Gabarito comentado": TEAL_SOFT}
+
+
 def material_pdf(course_title, title, sections):
     output = BytesIO()
-    document = SimpleDocTemplate(output, pagesize=A4, title=title, author="AprovaAí")
-    styles = getSampleStyleSheet()
-    styles["Title"].textColor = colors.HexColor("#075A76")
+    margin = 56
+    edge = margin + 6  # the frame pads its text by 6 pt; the header, footer and boxes line up with that text
+    width, height = A4
+    document = SimpleDocTemplate(output, pagesize=A4, title=title, author="AprovaAí",
+                                 leftMargin=margin, rightMargin=margin, topMargin=104, bottomMargin=72)
+
+    def page(pdf, doc):
+        pdf.saveState()
+        # a navy rule across the top, the wordmark under it, the course and page number at the foot
+        pdf.setFillColor(NAVY)
+        pdf.rect(0, height - 8, width, 8, stroke=0, fill=1)
+        draw_logo(pdf, edge, height - 62, 22)
+        pdf.setFont("Helvetica", 9)
+        pdf.setFillColor(MUTED)
+        pdf.drawRightString(width - edge, height - 54, "Material complementar")
+        pdf.setStrokeColor(LINE)
+        pdf.setLineWidth(1)
+        pdf.line(edge, height - 76, width - edge, height - 76)
+        pdf.line(edge, 52, width - edge, 52)
+        pdf.drawString(edge, 36, course_title)
+        pdf.setFillColor(TEAL)
+        pdf.drawRightString(width - edge, 36, f"Página {doc.page}")
+        pdf.restoreState()
+
+    heading = ParagraphStyle("heading", fontName="Helvetica-Bold", fontSize=26, leading=31, textColor=NAVY, spaceAfter=8)
+    course = ParagraphStyle("course", fontName="Helvetica-Bold", fontSize=12, leading=16, textColor=TEAL)
+    section = ParagraphStyle("section", fontName="Helvetica-Bold", fontSize=13, leading=17, textColor=NAVY, spaceBefore=18, spaceAfter=6)
+    body = ParagraphStyle("body", fontName="Helvetica", fontSize=11, leading=17, textColor=TEXT, spaceAfter=6)
+
     story = [
-        Paragraph("AprovaAí · Material complementar", styles["Heading2"]),
-        Paragraph(escape(title), styles["Title"]),
-        Paragraph(escape(course_title), styles["Normal"]),
-        Spacer(1, 16),
+        Paragraph(escape(title), heading),
+        Paragraph(escape(course_title), course),
+        Spacer(1, 10),
     ]
-    for heading, text in sections:
-        if heading:
-            story.append(Paragraph(escape(heading), styles["Heading2"]))
-        story.append(Paragraph(escape(text), styles["BodyText"]))
-    document.build(story)
+    box = None
+    for name, text in sections:
+        if name:
+            box = BOXED.get(name)
+            story.append(Paragraph(escape(name), section))
+        paragraph = Paragraph(escape(text), body)
+        if box is None:
+            story.append(paragraph)
+            continue
+        card = Table([[paragraph]], colWidths=[width - 2 * edge])
+        card.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), box),
+            ("LEFTPADDING", (0, 0), (-1, -1), 16), ("RIGHTPADDING", (0, 0), (-1, -1), 16),
+            ("TOPPADDING", (0, 0), (-1, -1), 12), ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+            ("LINEBEFORE", (0, 0), (0, -1), 3, TEAL if box == TEAL_SOFT else LINE_STRONG),
+        ]))
+        story.extend([card, Spacer(1, 8)])
+    document.build(story, onFirstPage=page, onLaterPages=page)
     return output.getvalue()

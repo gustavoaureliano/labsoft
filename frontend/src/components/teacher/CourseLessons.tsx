@@ -57,7 +57,7 @@ function CourseLessonsContent({ initialCourse, origin }: { initialCourse: Course
   return <div className={styles.page}>
     <Link className={styles.back} href={backHref}>{origin === "course-editor" ? "← Voltar à edição do curso" : "← Voltar aos cursos"}</Link>
     <header className={styles.heading}>
-      <div><span className={styles.eyebrow}>Gerenciar aulas</span><h1>{initialCourse.title}</h1><p>{lessons.length} {lessons.length === 1 ? "aula" : "aulas"} · Organize a sequência e prepare o conteúdo dos seus alunos.</p></div>
+      <div><h1>{initialCourse.title}</h1><p>{lessons.length} {lessons.length === 1 ? "aula" : "aulas"} · Organize a sequência e prepare o conteúdo dos seus alunos.</p></div>
       <button className={styles.primary} disabled={busy} type="button" onClick={() => void addLesson()}>+ Adicionar aula</button>
     </header>
     {busy && <p role="status" className={styles.notice}>Salvando...</p>}

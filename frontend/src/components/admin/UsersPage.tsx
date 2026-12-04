@@ -42,7 +42,6 @@ export function UsersPage() {
       <div className={styles.page}>
         <header className={styles.heading}>
           <div>
-            <span className={styles.eyebrow}>Gestão de pessoas</span>
             <h1>Usuários</h1>
             <p>Encontre alunos, professores e administradores, veja o histórico e ajuste papel ou status da conta.</p>
           </div>

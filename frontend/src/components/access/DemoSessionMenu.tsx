@@ -15,7 +15,7 @@ const roleNames: Record<DemoRole, string> = { student: "Aluno", teacher: "Profes
 const profileHref: Record<DemoRole, string> = { student: "/perfil", teacher: "/professor/perfil", admin: "/admin/perfil" };
 const fallbackNames: Record<DemoRole, string> = { student: initialProfile.nickname, teacher: "Prof. Fulano", admin: "Administração" };
 
-export function DemoSessionMenu({ role }: { role: DemoRole }) {
+export function DemoSessionMenu({ role, extraLinks = [] }: { role: DemoRole; extraLinks?: { href: string; label: string }[] }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [account] = useDemoStorage<DemoAccount | null>(demoAccountKey, null);
@@ -44,6 +44,7 @@ export function DemoSessionMenu({ role }: { role: DemoRole }) {
       <div className={styles.options}>
         <p>{isApiConfigured ? "Sessão autenticada" : "Perfil de demonstração"}: {roleNames[role]}</p>
         {error && <p role="alert">{error}</p>}
+        {extraLinks.filter((link) => link.href !== profileHref[role]).map((link) => <Link className={styles.mobileOnly} href={link.href} key={link.href}>{link.label}</Link>)}
         <Link href={profileHref[role]}>Meu perfil</Link>
         <Link href="/login" onClick={(event) => { event.preventDefault(); void endSession("/login"); }}>Trocar perfil</Link>
         <button type="button" onClick={() => void endSession("/")}>Sair</button>

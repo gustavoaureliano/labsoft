@@ -21,7 +21,6 @@ export function CertificateCodeForm() {
   }
 
   return <section className={styles.verification}>
-    <span className={styles.eyebrow}>AprovaAí · Consulta pública</span>
     <h1>Verificar certificado</h1>
     <p>Digite o código de verificação que aparece no certificado ou no PDF recebido. Não é necessário entrar na plataforma.</p>
     <form className={styles.verificationForm} onSubmit={submit}>

@@ -30,7 +30,6 @@ export function AuditPage() {
       <div className={styles.page}>
         <header className={styles.heading}>
           <div>
-            <span className={styles.eyebrow}>Prestação de contas</span>
             <h1>Auditoria</h1>
             <p>Todas as ações administrativas: decisões de moderação, mudanças de papel e status e análise de candidaturas.</p>
           </div>

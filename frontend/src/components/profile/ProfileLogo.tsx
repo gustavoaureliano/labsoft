@@ -1,6 +1,6 @@
-import Image from "next/image";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import styles from "./ProfileLogo.module.css";
 
 export function ProfileLogo() {
-  return <Image alt="AprovaAí" className={styles.logo} height={70} src="/aprova-ai-logo.svg" width={280} />;
+  return <BrandLogo className={styles.logo} />;
 }

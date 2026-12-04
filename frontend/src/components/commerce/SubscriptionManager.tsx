@@ -24,7 +24,7 @@ export function SubscriptionManager() {
   const subscription = access.subscription;
   if (!subscription) return (
     <div className={styles.page}>
-      <header className={styles.heading}><span className={styles.eyebrow}>Sua conta</span><h1>Plano e assinatura</h1><p>Você não tem um plano ativo.</p></header>
+      <header className={styles.heading}><h1>Plano e assinatura</h1><p>Você não tem um plano ativo.</p></header>
       <div className={styles.actions}><Link className={styles.primary} href="/planos">Conhecer planos</Link><Link className={styles.secondary} href="/perfil">Voltar ao perfil</Link></div>
     </div>
   );
@@ -33,7 +33,7 @@ export function SubscriptionManager() {
     const course = subscription.courseId ? findCatalogCourse(subscription.courseId) : undefined;
     return (
       <div className={styles.page}>
-        <header className={styles.heading}><span className={styles.eyebrow}>Sua conta</span><h1>Acesso individual</h1><p>Este acesso está registrado na sua conta.</p></header>
+        <header className={styles.heading}><h1>Acesso individual</h1><p>Este acesso está registrado na sua conta.</p></header>
         <section className={styles.section}>
           <span className={styles.eyebrow}>{isApiConfigured ? "Compra individual" : "Compra demonstrativa"}</span>
           <h2>{course?.title ?? "Curso individual"}</h2>
@@ -49,7 +49,7 @@ export function SubscriptionManager() {
   const expired = subscription.status === "expired";
   return (
     <div className={styles.page}>
-      <header className={styles.heading}><span className={styles.eyebrow}>Sua conta</span><h1>Plano e assinatura</h1><p>Acompanhe a forma de acesso da sua conta.</p></header>
+      <header className={styles.heading}><h1>Plano e assinatura</h1><p>Acompanhe a forma de acesso da sua conta.</p></header>
       <section className={styles.section}>
         <span className={styles.eyebrow}>{expired ? "Vencido" : pastDue ? "Pagamento pendente" : "Ativo"}</span>
         <h2>Assinatura completa</h2>

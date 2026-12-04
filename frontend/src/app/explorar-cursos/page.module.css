@@ -1,22 +1,22 @@
 .page { display: grid; gap: 20px; }
-.heading h1 { color: var(--text); font-size: 25px; margin: 0 0 12px; }
-.heading p { color: var(--primary); font-size: 18px; font-weight: 700; margin: 0 0 5px; }
+.heading h1 { color: var(--text); font-size: clamp(30px, 3vw, 42px); margin: 0 0 12px; }
+.heading p { color: var(--primary); font-size: 18px; font-weight: 600; margin: 0 0 5px; }
 .heading span { color: var(--muted); font-size: 14px; }
 .controls { display: grid; gap: 12px; grid-auto-columns: 200px; grid-auto-flow: column; grid-template-columns: minmax(0, 1fr); }
 .searchField, .sortField { display: grid; gap: 6px; }
-.searchField span, .sortField span { color: var(--muted); font-size: 12px; font-weight: 700; }
-.searchField input, .sortField select { background: var(--surface); border: 1px solid var(--border); border-radius: 5px; color: var(--text); height: 42px; min-width: 0; padding: 0 12px; }
+.searchField span, .sortField span { color: var(--muted); font-size: 12px; font-weight: 600; }
+.searchField input, .sortField select { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text); height: 42px; min-width: 0; padding: 0 12px; }
 .searchField input:focus, .sortField select:focus { border-color: var(--primary); outline: 2px solid var(--primary-light); }
 .filters { display: flex; flex-wrap: wrap; gap: 7px; }
-.filters button { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; color: var(--primary); cursor: pointer; font-size: 13px; font-weight: 700; min-height: 40px; padding: 9px 12px; }
+.filters button { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--primary); cursor: pointer; font-size: 13px; font-weight: 600; min-height: 40px; padding: 9px 12px; }
 .filters button:hover { background: var(--primary-light); border-color: var(--primary); }
 .filters button.filterActive { background: var(--primary); border-color: var(--primary); color: #fff; }
 .filters button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.resultsHeading { align-items: baseline; display: flex; justify-content: space-between; margin-bottom: 16px; }
-.resultsHeading h2 { color: var(--primary); font-size: 19px; margin: 0; }
+.resultsHeading { align-items: baseline; display: flex; justify-content: space-between; margin-bottom: 11px; }
+.resultsHeading h2 { color: var(--ink); font-size: 19px; margin: 0; }
 .resultsHeading span { color: var(--muted); font-size: 12px; }
 .courseGrid { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.emptyState { background: var(--surface); border: 1px solid var(--border); border-radius: 5px; color: var(--muted); margin: 0; padding: 24px; text-align: center; }
+.emptyState { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--muted); margin: 0; padding: 24px; text-align: center; }
 @media (max-width: 900px) { .courseGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) {
   .heading h1 { font-size: 22px; }

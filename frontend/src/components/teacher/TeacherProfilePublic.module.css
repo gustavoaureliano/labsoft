@@ -3,13 +3,13 @@
 .intro {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   padding: clamp(16px, 4vw, 28px);
 }
 
 .header { align-items: center; display: flex; gap: 16px; }
-.header span { color: var(--muted); font-size: 13px; }
-.header h1 { color: var(--primary); font-size: clamp(22px, 4vw, 32px); margin: 4px 0 0; overflow-wrap: anywhere; }
+
+.header h1 { color: var(--ink); font-size: clamp(28px, 4vw, 42px); margin: 0; overflow-wrap: anywhere; }
 
 .photo {
   align-items: center;

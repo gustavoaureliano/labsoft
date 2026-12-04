@@ -69,7 +69,6 @@ export function ProfilePage() {
     <div className={styles.profile}>
       <header className={styles.pageHeading}>
         <div>
-          <span className={styles.eyebrow}>Sua conta</span>
           <h1>Seu perfil</h1>
           <p>Gerencie seus dados pessoais e sua assinatura.</p>
         </div>
@@ -99,7 +98,7 @@ export function ProfilePage() {
             </div>
           </div>
           <form onSubmit={save} className={styles.form}>
-            <label htmlFor="nickname">Apelido</label>
+            <label htmlFor="nickname">Nome</label>
             <input id="nickname" name="nickname" value={form.nickname} onChange={update("nickname")} required maxLength={60} />
 
             <label htmlFor="email">Email</label>

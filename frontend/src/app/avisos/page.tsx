@@ -52,7 +52,7 @@ export default function AvisosPage() {
   }
 
   const content = (
-      <SimpleScreen eyebrow="Sua atividade" title="Avisos" description={isTeacher ? "Novas dúvidas e atualizações dos seus cursos." : "Atualizações que ajudam você a continuar estudando."}>
+      <SimpleScreen title="Avisos" description={isTeacher ? "Novas dúvidas e atualizações dos seus cursos." : "Atualizações que ajudam você a continuar estudando."}>
         {errorNotice && <p role="status">{errorNotice}</p>}
         <section className={styles.list} aria-label="Lista de avisos">
           {notices.map((notice) => (

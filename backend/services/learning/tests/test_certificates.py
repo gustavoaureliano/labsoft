@@ -36,7 +36,7 @@ def test_certificate_eligibility_snapshot_ownership_and_pdf(upload_context):
     assert certificate["student_name"] in text
     assert certificate["course_title"] in text
     assert certificate["verification_code"] in text
-    assert "DURAÇÃO DOS VÍDEOS" in text
+    assert "Duração dos vídeos" in text
     assert "não horas assistidas" in text
     app.dependency_overrides[get_current_user] = lambda: DemoIntegrations.users["professor-demo"]
     replacement = upload(client)

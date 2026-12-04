@@ -8,7 +8,6 @@ from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict
 from reportlab.lib.pagesizes import landscape, A4
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfgen import canvas
 from reportlab.platypus import Paragraph
@@ -19,6 +18,7 @@ from datetime import datetime
 
 from app.database import get_session
 from app.integrations import Integrations, User, get_current_user, get_integrations
+from app.learning.brand import LINE, LOGO_HEIGHT, LOGO_WIDTH, MUTED, NAVY, TEAL, TEAL_SOFT, draw_logo
 from app.learning.dashboard import course_detail
 from app.learning.models import Certificate
 from app.learning.service import lock_course
@@ -74,47 +74,56 @@ def owned_certificate(session: Session, user: User, certificate_id: UUID) -> Cer
     return certificate
 
 
+NAVY_DEEP = colors.HexColor("#12365F")
+PENCIL = colors.HexColor("#7CC3DA")
+
+
 def certificate_pdf(certificate: Certificate) -> bytes:
     buffer = BytesIO()
     pdf = canvas.Canvas(buffer, pagesize=landscape(A4))
     width, height = landscape(A4)
     pdf.setTitle("Certificado de conclusão — AprovaAí")
-    primary = colors.HexColor("#075A76")
-    ink = colors.HexColor("#20343C")
-    muted = colors.HexColor("#536D79")
-    pdf.setFillColor(colors.HexColor("#F5F8FA"))
-    pdf.rect(0, 0, width, height, stroke=0, fill=1)
-    pdf.setStrokeColor(colors.HexColor("#BDD4DE"))
-    pdf.roundRect(24, 24, width - 48, height - 48, 9, stroke=1, fill=0)
+    pdf.setAuthor("AprovaAí")
 
-    pdf.setFillColor(primary)
-    pdf.roundRect(24, height - 146, width - 48, 122, 9, stroke=0, fill=1)
-    pdf.rect(24, height - 146, width - 48, 14, stroke=0, fill=1)
-    pdf.setFillColor(colors.white)
-    pdf.setFont("Helvetica-Bold", 16)
-    pdf.drawString(48, height - 62, "AprovaAí")
-    pdf.setFont("Helvetica-Bold", 27)
-    pdf.drawCentredString(width / 2, height - 119, "Certificado de conclusão")
+    # a navy band on the right carries the logo's "Aí" large, its pencil stroke in light teal
+    band = 248
+    pdf.setFillColor(NAVY)
+    pdf.rect(width - band, 0, band, height, stroke=0, fill=1)
+    pdf.setFillColor(TEAL)
+    pdf.rect(width - band, 0, 5, height, stroke=0, fill=1)
+    mark_height = 168
+    scale = mark_height / LOGO_HEIGHT
+    mark_left, mark_right = 139.9, LOGO_WIDTH  # the "Aí" glyphs within the logo
+    origin = width - band / 2 - (mark_left + mark_right) / 2 * scale - 8
+    draw_logo(pdf, origin, height / 2 - mark_height / 2, mark_height, NAVY_DEEP, {"A_2", "i_1", "i_2"})
+    draw_logo(pdf, origin, height / 2 - mark_height / 2, mark_height, PENCIL, {"i_3"})
 
-    def centered_text(value: str, top: float, max_height: float, start_size: int, color: colors.Color) -> None:
-        available_width = width - 110
+    left = 64
+    column = width - band - left - 56
+    draw_logo(pdf, left, height - 92, 32)
+
+    def block(value: str, top: float, max_height: float, font: str, start_size: int, color: colors.Color) -> float:
+        """Draws the text from top down, shrinking it until it fits; returns where it ends."""
         for size in range(start_size, 9, -1):
-            style = ParagraphStyle("certificate-text", fontName="Helvetica-Bold", fontSize=size,
-                                   leading=size * 1.18, alignment=TA_CENTER, textColor=color)
+            style = ParagraphStyle("certificate-text", fontName=font, fontSize=size, leading=size * 1.12, textColor=color)
             paragraph = Paragraph(escape(value), style)
-            _, paragraph_height = paragraph.wrap(available_width, max_height)
+            _, paragraph_height = paragraph.wrap(column, max_height)
             if paragraph_height <= max_height or size == 10:
-                paragraph.drawOn(pdf, 55, top - paragraph_height)
-                return
+                paragraph.drawOn(pdf, left, top - paragraph_height)
+                return top - paragraph_height
+        return top
 
-    pdf.setFillColor(muted)
+    pdf.setFillColor(TEAL)
+    pdf.setFont("Helvetica-Bold", 14)
+    pdf.drawString(left, height - 156, "Certificado de conclusão")
+    pdf.setFillColor(MUTED)
     pdf.setFont("Helvetica", 12)
-    pdf.drawCentredString(width / 2, height - 173, "Registramos que")
-    centered_text(certificate.student_name, height - 182, 52, 24, ink)
-    pdf.setFillColor(muted)
+    pdf.drawString(left, height - 196, "Registramos que")
+    bottom = block(certificate.student_name, height - 206, 84, "Helvetica-Bold", 36, NAVY)
+    pdf.setFillColor(MUTED)
     pdf.setFont("Helvetica", 12)
-    pdf.drawCentredString(width / 2, height - 260, "concluiu o curso")
-    centered_text(certificate.course_title, height - 269, 52, 21, primary)
+    pdf.drawString(left, bottom - 28, "concluiu o curso")
+    block(certificate.course_title, bottom - 38, 58, "Helvetica-Bold", 22, TEAL)
 
     total_seconds = round(certificate.workload_seconds)
     hours, remaining = divmod(total_seconds, 3600)
@@ -123,33 +132,40 @@ def certificate_pdf(certificate: Certificate) -> bytes:
     if seconds:
         duration += f" {seconds} s"
     details = (
-        ("AULAS NA EMISSÃO", str(certificate.lesson_count)),
-        ("DURAÇÃO DOS VÍDEOS", duration),
-        ("EMITIDO EM", f"{certificate.issued_at:%d/%m/%Y}"),
+        ("Aulas na emissão", str(certificate.lesson_count)),
+        ("Duração dos vídeos", duration),
+        ("Emitido em", f"{certificate.issued_at:%d/%m/%Y}"),
     )
-    card_width = (width - 120) / 3
+    pdf.setStrokeColor(LINE)
+    pdf.setLineWidth(1)
+    pdf.line(left, 182, left + column, 182)
+    step = column / 3
     for index, (label, value) in enumerate(details):
-        x = 48 + index * (card_width + 12)
-        pdf.setFillColor(colors.white)
-        pdf.setStrokeColor(colors.HexColor("#D5E3E9"))
-        pdf.roundRect(x, 150, card_width, 67, 6, stroke=1, fill=1)
-        pdf.setFillColor(muted)
-        pdf.setFont("Helvetica-Bold", 9)
-        pdf.drawString(x + 14, 192, label)
-        pdf.setFillColor(ink)
-        pdf.setFont("Helvetica-Bold", 15)
-        pdf.drawString(x + 14, 168, value)
+        x = left + index * step
+        pdf.setFillColor(MUTED)
+        pdf.setFont("Helvetica", 9.5)
+        pdf.drawString(x, 160, label)
+        pdf.setFillColor(NAVY)
+        pdf.setFont("Helvetica-Bold", 17)
+        pdf.drawString(x, 139, value)
 
-    pdf.setFillColor(muted)
-    pdf.setFont("Helvetica", 10)
-    pdf.drawCentredString(width / 2, 119, "Código de verificação")
-    pdf.setFillColor(primary)
-    pdf.setFont("Helvetica-Bold", 11)
-    pdf.drawCentredString(width / 2, 101, certificate.verification_code)
-    pdf.setFillColor(muted)
+    # the verification code sits in a soft teal panel, the one thing a reader copies from the page
+    pdf.setFillColor(TEAL_SOFT)
+    pdf.roundRect(left, 66, column, 50, 8, stroke=0, fill=1)
+    pdf.setFillColor(MUTED)
     pdf.setFont("Helvetica", 9)
-    pdf.drawCentredString(width / 2, 67, "Este certificado não constitui assinatura digital qualificada.")
-    pdf.drawCentredString(width / 2, 53, "A duração representa os vídeos do curso na emissão, não horas assistidas.")
+    pdf.drawString(left + 16, 98, "Código de verificação")
+    pdf.setFillColor(NAVY)
+    pdf.setFont("Courier-Bold", 12)
+    pdf.drawString(left + 16, 80, certificate.verification_code)
+    pdf.setFillColor(TEAL)
+    pdf.setFont("Helvetica", 8.5)
+    pdf.drawRightString(left + column - 16, 98, "Confira a autenticidade em")
+    pdf.drawRightString(left + column - 16, 86, "Certificados › Verificar certificado, na AprovaAí.")
+    pdf.setFillColor(MUTED)
+    pdf.setFont("Helvetica", 8)
+    pdf.drawString(left, 42, "Este certificado não constitui assinatura digital qualificada.")
+    pdf.drawString(left, 31, "A duração representa os vídeos do curso na emissão, não horas assistidas.")
     pdf.showPage()
     pdf.save()
     return buffer.getvalue()

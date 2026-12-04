@@ -100,6 +100,7 @@ export default function Duvidas({ searchParams }: TeacherDoubtsProps) {
   return (
     <TeacherShell activePage="doubts">
       <div className={styles.page}>
+        <header className={styles.heading}><h1>Dúvidas dos alunos</h1><p>Responda às perguntas enviadas nas aulas e nos cursos que você publicou.</p></header>
         <div className={styles.toolbar}>
           <div className={styles.filters} aria-label="Filtrar dúvidas">
             {tabs.map((tab) => (

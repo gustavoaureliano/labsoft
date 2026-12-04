@@ -86,8 +86,9 @@ export default function StudentDoubts({ searchParams }: StudentDoubtsProps) {
   return (
     <AppShell activePage="doubts">
       <div className={styles.page}>
+        <header className={styles.heading}><h1>Dúvidas</h1><p>Pergunte sobre uma aula ou sobre o curso inteiro. A resposta do professor aparece aqui.</p></header>
         <section className={styles.compose} aria-labelledby="compose-title">
-          <h1 id="compose-title">Enviar nova dúvida ao professor</h1>
+          <h2 id="compose-title">Enviar nova dúvida ao professor</h2>
           <p className={styles.composeDescription}>Esta conversa fica entre você e o professor. Selecione uma aula ou envie uma dúvida geral sobre o curso.</p>
           {coursesError && <p role="alert">Cursos indisponíveis: {coursesError}</p>}
           <form onSubmit={submitQuestion}>
