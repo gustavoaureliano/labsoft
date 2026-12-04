@@ -213,10 +213,20 @@ def list_subscriptions(request: Request, db: Session = Depends(get_session)) -> 
     user_id, _ = student(request)
     subs = db.scalars(select(Subscription).where(Subscription.user_id == user_id)).all()
     complete = db.get(CompletePlan, user_id)
+    complete_plan = None
+    if complete is not None:
+        due_at = complete.next_billing_at
+        status = complete.status
+        if status == "active" and (due_at is None or due_at <= utcnow()):
+            status = "expired"
+        complete_plan = {
+            "status": status,
+            "price": complete.price,
+            "next_billing_at": due_at.isoformat() if due_at else None,
+        }
     return {"user_id": str(user_id), "items": [
         {"course_id": str(s.item_id), "status": s.status, "price": s.price} for s in subs
-    ], "complete_plan": {"status": complete.status, "price": complete.price,
-                          "next_billing_at": complete.next_billing_at.isoformat() if complete.next_billing_at else None} if complete else None}
+    ], "complete_plan": complete_plan}
 
 
 @app.delete("/api/subscriptions/me/complete-plan", status_code=204)

@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta
+
 import pytest
 import httpx
 from app import main
@@ -44,6 +46,29 @@ def test_past_due_and_cancelled_plan_do_not_grant_plan_access(paid):
     client.delete('/api/subscriptions/me/complete-plan').raise_for_status()
     assert client.post('/api/subscriptions/events/payment',json=event(3,kind='renewal'),headers=headers).status_code==409
     assert client.get('/api/subscriptions/me').json()['complete_plan']['status']=='cancelled'
+
+
+def test_complete_plan_expires_on_read_and_paid_renewal_restores_it(paid, monkeypatch):
+    api, client, headers, event = paid
+    now = datetime(2026, 12, 4, 10)
+    monkeypatch.setattr(main, "utcnow", lambda: now)
+    client.post("/api/subscriptions/events/payment", json=event(1), headers=headers).raise_for_status()
+    expiry = now + timedelta(days=main.BILLING_PERIOD_DAYS)
+
+    now = expiry - timedelta(microseconds=1)
+    assert client.get("/api/subscriptions/me").json()["complete_plan"]["status"] == "active"
+
+    now = expiry
+    expired = client.get("/api/subscriptions/me").json()["complete_plan"]
+    assert expired["status"] == "expired"
+    assert expired["next_billing_at"] == expiry.isoformat()
+    with Session(api.engine) as db:
+        assert db.get(CompletePlan, api.users["student-a"]).status == "active"
+
+    client.post("/api/subscriptions/events/payment", json=event(2, kind="renewal"), headers=headers).raise_for_status()
+    renewed = client.get("/api/subscriptions/me").json()["complete_plan"]
+    assert renewed["status"] == "active"
+    assert renewed["next_billing_at"] == (expiry + timedelta(days=main.BILLING_PERIOD_DAYS)).isoformat()
 
 
 def test_fake_price_and_missing_service_token_cannot_grant_plan(paid):

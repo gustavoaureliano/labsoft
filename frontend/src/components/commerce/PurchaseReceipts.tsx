@@ -30,20 +30,23 @@ export function PurchaseReceipts({ checkoutId }: { checkoutId?: string }) {
       {!isApiConfigured ? <p>Os comprovantes estão disponíveis no modo integrado.</p> :
         error ? <p role="alert">{error}</p> :
         !receipts ? <p role="status">Consultando compras...</p> :
-        receipts.length === 0 ? <p>Você ainda não tem compras individuais confirmadas.</p> :
-        receipts.map(receipt => (
-          <article className={`${styles.summary} ${styles.receipt}`} key={receipt.checkout_id}>
-            <h2>{receipt.course_title ?? "Curso individual"}</h2>
-            <dl>
-              <div><dt>Compra iniciada em</dt><dd>{new Date(receipt.created_at).toLocaleDateString("pt-BR")}</dd></div>
-              <div><dt>Forma de pagamento</dt><dd>{methods[receipt.method]}</dd></div>
-              <PricingBreakdown pricing={receipt} />
-              <div><dt>Total confirmado</dt><dd>{formatPrice(receipt.amount_cents / 100)}</dd></div>
-              <div><dt>Referência da compra</dt><dd>{receipt.checkout_id}</dd></div>
-            </dl>
-            {receipt.infrastructure_cents === undefined && <p className={styles.note}>Esta compra foi registrada sem discriminação de infraestrutura.</p>}
-          </article>
-        ))}
+        receipts.length === 0 ? <p>Você ainda não tem pagamentos confirmados.</p> :
+        receipts.map(receipt => {
+          const monthly = receipt.plan === "monthly";
+          return (
+            <article className={`${styles.summary} ${styles.receipt}`} key={receipt.checkout_id}>
+              <h2>{monthly ? "Assinatura do Plano Completo" : receipt.course_title ?? "Curso individual"}</h2>
+              <dl>
+                <div><dt>{monthly ? "Assinatura iniciada em" : "Compra iniciada em"}</dt><dd>{new Date(receipt.created_at).toLocaleDateString("pt-BR")}</dd></div>
+                <div><dt>Forma de pagamento</dt><dd>{methods[receipt.method]}</dd></div>
+                {!monthly && <PricingBreakdown pricing={receipt} />}
+                <div><dt>Total confirmado</dt><dd>{formatPrice(receipt.amount_cents / 100)}</dd></div>
+                <div><dt>Referência da compra</dt><dd>{receipt.checkout_id}</dd></div>
+              </dl>
+              {!monthly && receipt.infrastructure_cents === undefined && <p className={styles.note}>Esta compra foi registrada sem discriminação de infraestrutura.</p>}
+            </article>
+          );
+        })}
     </div>
   );
 }

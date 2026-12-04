@@ -27,7 +27,7 @@ class Enrollment(BaseModel):
 
 
 class CompletePlan(BaseModel):
-    status: Literal["active", "past_due", "cancelled"]
+    status: Literal["active", "past_due", "cancelled", "expired"]
     price: int
 
 

@@ -63,7 +63,7 @@ export function CheckoutFlow({ course, plan }: { course: CatalogCourse; plan: Su
       <p>{isComplete ? "Sua assinatura está ativa." : `${course.title} foi adicionado aos seus cursos.`}</p>
       <div className={styles.actions}>
         <Link className={styles.primary} href="/meus-cursos">Ir para Meus Cursos</Link>
-        {checkoutId && !isComplete && <Link className={styles.secondary} href={`/compras?compra=${encodeURIComponent(checkoutId)}`}>Ver comprovante</Link>}
+        {checkoutId && <Link className={styles.secondary} href={`/compras?compra=${encodeURIComponent(checkoutId)}`}>Ver comprovante</Link>}
         <Link className={styles.secondary} href={isComplete ? "/assinatura" : "/explorar-cursos"}>{isComplete ? "Gerenciar assinatura" : "Explorar outros cursos"}</Link>
       </div>
     </section>

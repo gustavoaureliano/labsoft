@@ -242,5 +242,10 @@ def test_integrated_recommendations_exclude_owned_and_detect_complete_plan(integ
     assert complete.json()["all_owned"] is True
     assert complete.json()["strategy"] == "all_courses_owned"
 
+    state["subscriptions"]["complete_plan"]["status"] = "expired"
+    expired = client.get("/api/recommendations")
+    assert expired.status_code == 200
+    assert expired.json() == partial.json()
+
     state["subscriptions"]["user_id"] = str(uuid4())
     assert client.get("/api/recommendations").status_code == 503

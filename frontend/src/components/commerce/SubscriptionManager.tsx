@@ -46,14 +46,19 @@ export function SubscriptionManager() {
   }
 
   const pastDue = subscription.status === "past_due";
+  const expired = subscription.status === "expired";
   return (
     <div className={styles.page}>
       <header className={styles.heading}><span className={styles.eyebrow}>Sua conta</span><h1>Plano e assinatura</h1><p>Acompanhe a forma de acesso da sua conta.</p></header>
       <section className={styles.section}>
-        <span className={styles.eyebrow}>{pastDue ? "Pagamento pendente" : "Ativo"}</span>
+        <span className={styles.eyebrow}>{expired ? "Vencido" : pastDue ? "Pagamento pendente" : "Ativo"}</span>
         <h2>Assinatura completa</h2>
         <p><strong>{formatPrice(subscription.price)} por mês</strong></p>
-        <p>{pastDue ? "Não conseguimos cobrar a última mensalidade. Seu acesso está suspenso e a cobrança será tentada novamente." : "Seu acesso ao plano completo está disponível."}</p>
+        <p>{expired
+          ? "O período pago terminou. O acesso pelo plano volta quando a renovação for confirmada."
+          : pastDue
+            ? "Não conseguimos cobrar a última mensalidade. O acesso pelo plano está suspenso."
+            : "Seu acesso ao plano completo está disponível."}</p>
         {cancelError && <p role="alert">{cancelError}</p>}
         <div className={styles.actions}>
           <button className={styles.danger} type="button" disabled={canceling} onClick={() => void cancel()}>{canceling ? "Cancelando..." : "Cancelar plano"}</button>
