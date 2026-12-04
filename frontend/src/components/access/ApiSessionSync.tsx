@@ -8,6 +8,7 @@ import {
   parseDemoRole,
   roleHome,
   type DemoAccount,
+  type DemoRole,
 } from "@/data/demoAccount";
 import { ApiError, getCurrentUserFromApi, isApiConfigured, renewApiSession, request, subscribeSessionChanges } from "@/lib/apiClient";
 import { AccountProfileContext, type ApiProfile } from "@/components/profile/AccountProfile";
@@ -26,7 +27,7 @@ function currentRoleFromCookie() {
 export function ApiSessionSync({children}: {children: ReactNode}) {
   const router = useRouter();
   const pathname = usePathname();
-  const [result, setResult] = useState<{path: string; valid: boolean; error?: string} | null>(null);
+  const [result, setResult] = useState<{path: string; valid: boolean; role?: DemoRole; error?: string} | null>(null);
   const [retry, setRetry] = useState(0);
   const [renewalNotice, setRenewalNotice] = useState("");
   const [profile, setProfile] = useState<ApiProfile | null>(null);
@@ -69,7 +70,7 @@ export function ApiSessionSync({children}: {children: ReactNode}) {
           router.replace(roleHome[user.role]);
           return;
         }
-        setResult({path: pathname, valid: true});
+        setResult({path: pathname, valid: true, role: user.role});
         if (previousRole !== user.role) router.refresh();
         const options = { signal: controller.signal };
         void request<ApiProfile>("/api/v1/profiles/me", options).then(accountProfile => {
@@ -78,7 +79,7 @@ export function ApiSessionSync({children}: {children: ReactNode}) {
         if (user.role === "teacher") {
           void request<TeacherProfile>("/api/v1/profiles/me/teacher", options).then(teacherProfile => {
             if (active) setTeacherPhoto(teacherProfile.photo_url);
-          }).catch(() => { /* The personal avatar is still available. */ });
+          }).catch(() => { /* The account menu can fall back to initials. */ });
         } else {
           setTeacherPhoto(null);
         }
@@ -112,7 +113,8 @@ export function ApiSessionSync({children}: {children: ReactNode}) {
 
   if (!isApiConfigured) return children;
   const current = result?.path === pathname ? result : null;
-  return <AccountProfileContext.Provider value={{ profile, photo: teacherPhoto ?? profile?.avatar_url ?? null, setProfile, setTeacherPhoto }}>
+  const photo = result?.role === "teacher" ? teacherPhoto : profile?.avatar_url ?? null;
+  return <AccountProfileContext.Provider value={{ profile, photo, setProfile, setTeacherPhoto }}>
     {current?.error && <p role="alert">{current.error} <button type="button" onClick={() => setRetry(value => value + 1)}>Tentar validar novamente</button></p>}
     {renewalNotice && <p role="alert">{renewalNotice} <button type="button" onClick={() => void renew()}>Renovar sessão</button></p>}
     {expected && !current?.valid ? <p role="status">Validando sessão...</p> : children}

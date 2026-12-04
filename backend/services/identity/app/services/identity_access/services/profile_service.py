@@ -13,18 +13,18 @@ from ..schemas import ProfileUpdateIn, TeacherProfileOut, TeacherProfileUpdateIn
 from .errors import ServiceError
 
 
-MAX_TEACHER_PHOTO_BYTES = 2 * 1024 * 1024
-MAX_TEACHER_PHOTO_PIXELS = 16_000_000
-TEACHER_PHOTO_FORMATS = ("JPEG", "PNG", "WEBP")
+MAX_PHOTO_BYTES = 2 * 1024 * 1024
+MAX_PHOTO_PIXELS = 16_000_000
+PHOTO_FORMATS = ("JPEG", "PNG", "WEBP")
 
 
 def _normalize_photo(source: BinaryIO) -> bytes:
-    original = source.read(MAX_TEACHER_PHOTO_BYTES + 1)
-    if len(original) > MAX_TEACHER_PHOTO_BYTES:
+    original = source.read(MAX_PHOTO_BYTES + 1)
+    if len(original) > MAX_PHOTO_BYTES:
         raise ServiceError("too_large", "A foto deve ter até 2 MB.")
     try:
-        with Image.open(BytesIO(original), formats=TEACHER_PHOTO_FORMATS) as image:
-            if image.width * image.height > MAX_TEACHER_PHOTO_PIXELS:
+        with Image.open(BytesIO(original), formats=PHOTO_FORMATS) as image:
+            if image.width * image.height > MAX_PHOTO_PIXELS:
                 raise ServiceError("too_large", "A foto deve ter até 16 megapixels.")
             if getattr(image, "is_animated", False):
                 raise ServiceError("invalid", "Escolha uma foto sem animação.")
@@ -106,6 +106,10 @@ class ProfileService:
         db.flush()
 
         return profile
+
+    def update_avatar(self, profile: Profile, photo: BinaryIO | None) -> None:
+        profile.avatar_photo = _normalize_photo(photo) if photo is not None else None
+        profile.avatar_url = f"/api/v1/profiles/me/avatar?v={uuid4()}" if photo is not None else None
 
     def get_public_teacher(self, db: Session, teacher_id: str) -> Profile:
         profile = db.scalar(

@@ -806,6 +806,33 @@ def create_router(
         db.commit()
         return obj
 
+    @router.put("/profiles/me/avatar", response_model=ProfileOut)
+    def upload_avatar(
+        photo: UploadFile = File(...),
+        user: User = Depends(current_user),
+        db: Session = Depends(get_db),
+    ):
+        with translate_service_error():
+            profile = profiles.get(db, user)
+            profiles.update_avatar(profile, photo.file)
+        db.commit()
+        return profile
+
+    @router.delete("/profiles/me/avatar", response_model=ProfileOut)
+    def remove_avatar(user: User = Depends(current_user), db: Session = Depends(get_db)):
+        with translate_service_error():
+            profile = profiles.get(db, user)
+            profiles.update_avatar(profile, None)
+        db.commit()
+        return profile
+
+    @router.get("/profiles/me/avatar", response_class=Response,
+                responses={200: {"content": {"image/jpeg": {}}}})
+    def get_avatar(user: User = Depends(current_user), db: Session = Depends(get_db)):
+        with translate_service_error():
+            photo = profiles.get(db, user).avatar_photo
+        return profile_photo_response(photo)
+
     @router.get("/profiles/me/teacher", response_model=TeacherProfileOut)
     def get_teacher_profile(
         user: User = Depends(auth.roles("teacher")),
@@ -840,7 +867,7 @@ def create_router(
     ):
         with translate_service_error():
             photo = profiles.get(db, user).teacher_photo
-        return teacher_photo_response(photo)
+        return profile_photo_response(photo)
 
     @router.get("/teachers/{teacher_id}", response_model=TeacherProfileOut)
     def public_teacher_profile(
@@ -859,9 +886,9 @@ def create_router(
     ):
         with translate_service_error():
             photo = profiles.get_public_teacher(db, str(teacher_id)).teacher_photo
-        return teacher_photo_response(photo)
+        return profile_photo_response(photo)
 
-    def teacher_photo_response(photo: bytes | None) -> Response:
+    def profile_photo_response(photo: bytes | None) -> Response:
         if photo is None:
             raise HTTPException(404, "Foto não cadastrada.")
         return Response(photo, media_type="image/jpeg", headers={
@@ -1102,7 +1129,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.frontend_origin],
-    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
     allow_credentials=True,
 )
