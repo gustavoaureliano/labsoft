@@ -81,13 +81,15 @@ def test_invalid_identity_contract_is_dependency_failure(api):
     assert client.get('/api/access',params={'course_id':cid}).status_code==503
 
 
-def test_active_complete_plan_allows_course_but_cancellation_preserves_purchase(api):
+@pytest.mark.parametrize("status", ["past_due", "cancelled", "expired"])
+def test_inactive_complete_plan_does_not_remove_individual_access(api, status):
     client, _, cid, state, _=api
     state['items']=[]
     state['complete_plan']={'status':'active','price':4990}
     assert client.get('/api/access',params={'course_id':cid}).json()['reason']=='complete_plan'
-    state['complete_plan']['status']='past_due'
+    state['complete_plan']['status']=status
     assert client.get('/api/access',params={'course_id':cid}).json()['allowed'] is False
     state['items']=[{'course_id':cid,'status':'active','price':1250}]
-    state['complete_plan']['status']='cancelled'
     assert client.get('/api/access',params={'course_id':cid}).json()['reason']=='individual_purchase'
+    state['items'][0]['price']=0
+    assert client.get('/api/access',params={'course_id':cid}).json()['reason']=='free_enrollment'

@@ -54,8 +54,9 @@ def test_complete_plan_composes_catalog_and_keeps_individual_grant():
     integrations.read=read
     integrations.course=lambda cid:Course(cid,"Curso",uid,"","Professor")
     assert {row.id for row in integrations.courses()}=={first,second}
-    payload['complete_plan']['status']='cancelled'
-    assert [row.id for row in integrations.courses()]==[first]
+    for status in ("cancelled", "expired"):
+        payload['complete_plan']['status'] = status
+        assert [row.id for row in integrations.courses()] == [first]
 
 
 def test_catalog_recommendations_propagate_items_and_all_owned():

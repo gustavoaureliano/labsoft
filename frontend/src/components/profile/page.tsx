@@ -167,9 +167,19 @@ function StudentAccountSections() {
   if (isApiConfigured) {
     const isComplete = currentPlan?.plan === "complete";
     const isActiveComplete = isComplete && currentPlan?.status === "active";
-    const badgeText = !accessReady ? "Consultando..." : accessError ? "Indisponível" : isActiveComplete ? "Plano completo ativo" : isComplete ? "Pagamento pendente" : access.courseIds.length > 0 ? `${access.courseIds.length} ${access.courseIds.length === 1 ? "curso disponível" : "cursos disponíveis"}` : "Sem plano ativo";
+    const isExpired = isComplete && currentPlan?.status === "expired";
+    const courseCount = access.courseIds.length;
+    const planBadge = isActiveComplete ? "Plano completo ativo" : isExpired ? "Plano completo vencido" : "Pagamento pendente";
+    const badgeText = !accessReady ? "Consultando..."
+      : accessError ? "Indisponível"
+        : isComplete ? planBadge
+          : courseCount > 0 ? `${courseCount} ${courseCount === 1 ? "curso disponível" : "cursos disponíveis"}` : "Sem plano ativo";
     const badgeState = accessError ? "warning" : isActiveComplete ? "active" : isComplete ? "warning" : "neutral";
-    const summary = !accessReady ? "Consultando seus cursos e assinatura..." : isActiveComplete ? "Você tem acesso liberado a todos os cursos publicados na plataforma." : isComplete ? "Revise sua assinatura para manter o acesso ao plano completo." : access.courseIds.length > 0 ? "Acompanhe seus cursos liberados ou conheça o plano completo." : "Explore o catálogo gratuito ou escolha um plano para começar.";
+    const summary = !accessReady ? "Consultando seus cursos e assinatura..."
+      : isActiveComplete ? "Você tem acesso liberado a todos os cursos publicados na plataforma."
+        : isExpired ? "O período pago do plano terminou. Seus outros acessos continuam disponíveis."
+          : isComplete ? "Revise sua assinatura para recuperar o acesso ao plano completo."
+            : courseCount > 0 ? "Acompanhe seus cursos liberados ou conheça o plano completo." : "Explore o catálogo gratuito ou escolha um plano para começar.";
     return (
       <section className={`${styles.card} ${styles.accessCard}`} aria-labelledby="access-title">
         <div className={styles.accessInfo}>

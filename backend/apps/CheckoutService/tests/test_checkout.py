@@ -143,6 +143,16 @@ def test_new_attempt_cannot_buy_existing_course_but_original_key_can_retry(api):
     with Session(engine) as db:assert len(list(db.scalars(select(main.Checkout))))==1
 
 
+def test_expired_plan_does_not_start_another_initial_payment(api):
+    client, _, _, state, _ = api
+    state["subscriptions"]["complete_plan"] = {"status": "expired", "price": 4990}
+
+    response = client.post("/api/checkout", headers={"Idempotency-Key": "expired-plan"}, json={"plan": "monthly"})
+
+    assert response.status_code == 409
+    assert state["calls"] == []
+
+
 def test_cookie_write_requires_allowed_origin(api):
     client, engine, course_id, state, users=api
     del client.headers['Authorization']

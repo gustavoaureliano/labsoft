@@ -222,7 +222,10 @@ def start_checkout(
             if grants["user_id"] != str(user_id):
                 raise HTTPException(503, "Matrículas de outro usuário")
             if body.plan == "monthly":
-                acquired = (grants.get("complete_plan") or {}).get("status") == "active"
+                plan_status = (grants.get("complete_plan") or {}).get("status")
+                if plan_status == "expired":
+                    raise HTTPException(409, "Sua assinatura venceu. Aguarde a renovação ou cancele o plano antes de assinar novamente.")
+                acquired = plan_status == "active"
             else:
                 acquired = any(item["course_id"] == str(body.course_id) and item["status"] == "active"
                                for item in grants["items"])

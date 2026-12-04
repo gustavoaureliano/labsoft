@@ -2,7 +2,7 @@
 
 import { startTransition, useCallback, useEffect, useState } from "react";
 import { catalogCourses, findCatalogCourse } from "@/data/catalog";
-import { completePlanPrice, type AccessDemo } from "@/data/subscriptionDemo";
+import { completePlanPrice, type AccessDemo, type SubscriptionStatus } from "@/data/subscriptionDemo";
 import { api, jsonRequest } from "@/lib/api/learning";
 import { isApiConfigured } from "@/lib/apiClient";
 
@@ -108,7 +108,7 @@ export function useAccess(enabled = true) {
     try {
       if (isApiConfigured) {
         const result = await api<{items: {course_id: string; status: string; price: number}[];
-          complete_plan: {status: "active" | "past_due" | "cancelled"; price: number} | null}>("/api/subscriptions/me");
+           complete_plan: {status: SubscriptionStatus; price: number} | null}>("/api/subscriptions/me");
         const paid = result.items.find(item => item.status === "active" && item.price > 0);
         const plan = result.complete_plan;
         setAccess({courseIds: result.items.filter(item => item.status === "active").map(item => item.course_id),
