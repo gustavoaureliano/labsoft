@@ -8,6 +8,8 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+from pdf_brand import LINE, MUTED, NAVY, TEAL, TEAL_SOFT, TEXT, draw_logo
+
 
 # Each review has a concept summary, a practice question, and a worked answer.
 REVIEWS = {
@@ -93,69 +95,45 @@ def materials_for(course_key):
         )
 
 
-# AprovaAí palette (frontend/src/app/globals.css)
-INK = colors.HexColor("#0A0A0A")
-TEXT = colors.HexColor("#16181A")
-MUTED = colors.HexColor("#5D6268")
-LINE = colors.HexColor("#E4E4E4")
-ACCENT = colors.HexColor("#1F6B3A")
-ACCENT_SOFT = colors.HexColor("#E7F1EA")
-SURFACE_2 = colors.HexColor("#F4F5F4")
+SURFACE_2 = colors.HexColor("#EEF3F5")
+LINE_STRONG = colors.HexColor("#C3D4DB")
 
 # headings whose text is a task or an answer get a box of their own
-BOXED = {"Pratique": SURFACE_2, "Questões": SURFACE_2, "Resposta comentada": ACCENT_SOFT, "Gabarito comentado": ACCENT_SOFT}
-
-
-def draw_mark(pdf, x, y, size):
-    """The AprovaAí mark (an A with a check), from the logo's 32-unit SVG, with (x, y) at its lower left."""
-    scale = size / 32
-    pdf.saveState()
-    pdf.setLineCap(1)
-    pdf.setLineJoin(1)
-    pdf.setLineWidth(3.4 * scale)
-    for color, points in ((INK, ((5, 27), (16, 5), (27, 27))), (ACCENT, ((10.6, 19.4), (14.2, 23), (21.4, 15.4)))):
-        pdf.setStrokeColor(color)
-        path = pdf.beginPath()
-        for index, (px, py) in enumerate(points):
-            (path.lineTo if index else path.moveTo)(x + px * scale, y + (32 - py) * scale)
-        pdf.drawPath(path, stroke=1, fill=0)
-    pdf.restoreState()
+BOXED = {"Pratique": SURFACE_2, "Questões": SURFACE_2, "Resposta comentada": TEAL_SOFT, "Gabarito comentado": TEAL_SOFT}
 
 
 def material_pdf(course_title, title, sections):
     output = BytesIO()
     margin = 56
+    edge = margin + 6  # the frame pads its text by 6 pt; the header, footer and boxes line up with that text
     width, height = A4
     document = SimpleDocTemplate(output, pagesize=A4, title=title, author="AprovaAí",
-                                 leftMargin=margin, rightMargin=margin, topMargin=96, bottomMargin=72)
+                                 leftMargin=margin, rightMargin=margin, topMargin=104, bottomMargin=72)
 
     def page(pdf, doc):
         pdf.saveState()
-        draw_mark(pdf, margin, height - 58, 18)
-        pdf.setFont("Helvetica-Bold", 12)
-        pdf.setFillColor(INK)
-        pdf.drawString(margin + 24, height - 53, "Aprova")
-        pdf.setFillColor(ACCENT)
-        pdf.drawString(margin + 24 + pdf.stringWidth("Aprova", "Helvetica-Bold", 12), height - 53, "Aí")
+        # a navy rule across the top, the wordmark under it, the course and page number at the foot
+        pdf.setFillColor(NAVY)
+        pdf.rect(0, height - 8, width, 8, stroke=0, fill=1)
+        draw_logo(pdf, edge, height - 62, 22)
         pdf.setFont("Helvetica", 9)
         pdf.setFillColor(MUTED)
-        pdf.drawRightString(width - margin, height - 52, "Material complementar")
+        pdf.drawRightString(width - edge, height - 54, "Material complementar")
         pdf.setStrokeColor(LINE)
         pdf.setLineWidth(1)
-        pdf.line(margin, height - 70, width - margin, height - 70)
-        pdf.line(margin, 52, width - margin, 52)
-        pdf.drawString(margin, 36, course_title)
-        pdf.drawRightString(width - margin, 36, f"Página {doc.page}")
+        pdf.line(edge, height - 76, width - edge, height - 76)
+        pdf.line(edge, 52, width - edge, 52)
+        pdf.drawString(edge, 36, course_title)
+        pdf.setFillColor(TEAL)
+        pdf.drawRightString(width - edge, 36, f"Página {doc.page}")
         pdf.restoreState()
 
-    label = ParagraphStyle("label", fontName="Helvetica-Bold", fontSize=8.5, leading=12, textColor=ACCENT, spaceAfter=6)
-    heading = ParagraphStyle("heading", fontName="Helvetica-Bold", fontSize=26, leading=30, textColor=INK, spaceAfter=8)
-    course = ParagraphStyle("course", fontName="Helvetica", fontSize=12, leading=16, textColor=MUTED)
-    section = ParagraphStyle("section", fontName="Helvetica-Bold", fontSize=13, leading=17, textColor=INK, spaceBefore=18, spaceAfter=6)
+    heading = ParagraphStyle("heading", fontName="Helvetica-Bold", fontSize=26, leading=31, textColor=NAVY, spaceAfter=8)
+    course = ParagraphStyle("course", fontName="Helvetica-Bold", fontSize=12, leading=16, textColor=TEAL)
+    section = ParagraphStyle("section", fontName="Helvetica-Bold", fontSize=13, leading=17, textColor=NAVY, spaceBefore=18, spaceAfter=6)
     body = ParagraphStyle("body", fontName="Helvetica", fontSize=11, leading=17, textColor=TEXT, spaceAfter=6)
 
     story = [
-        Paragraph("MATERIAL COMPLEMENTAR", label),
         Paragraph(escape(title), heading),
         Paragraph(escape(course_title), course),
         Spacer(1, 10),
@@ -169,12 +147,12 @@ def material_pdf(course_title, title, sections):
         if box is None:
             story.append(paragraph)
             continue
-        card = Table([[paragraph]], colWidths=[width - 2 * margin])
+        card = Table([[paragraph]], colWidths=[width - 2 * edge])
         card.setStyle(TableStyle([
             ("BACKGROUND", (0, 0), (-1, -1), box),
             ("LEFTPADDING", (0, 0), (-1, -1), 16), ("RIGHTPADDING", (0, 0), (-1, -1), 16),
             ("TOPPADDING", (0, 0), (-1, -1), 12), ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
-            ("LINEBEFORE", (0, 0), (0, -1), 3, ACCENT if box == ACCENT_SOFT else LINE),
+            ("LINEBEFORE", (0, 0), (0, -1), 3, TEAL if box == TEAL_SOFT else LINE_STRONG),
         ]))
         story.extend([card, Spacer(1, 8)])
     document.build(story, onFirstPage=page, onLaterPages=page)

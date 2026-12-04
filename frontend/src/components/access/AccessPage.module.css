@@ -27,14 +27,14 @@
 .art {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-    radial-gradient(120% 90% at 85% 10%, #cfe3d4 0%, transparent 55%),
-    radial-gradient(90% 80% at 10% 100%, #2c7a46 0%, transparent 60%),
-    linear-gradient(160deg, #a9cbb2 0%, #5f9a70 55%, #2f6f45 100%);
+    radial-gradient(120% 90% at 85% 10%, #dcecf1 0%, transparent 55%),
+    radial-gradient(90% 80% at 10% 100%, #0c2b51 0%, transparent 60%),
+    linear-gradient(160deg, #b9d6e0 0%, #4f8ca2 55%, #075a76 100%);
   border-radius: var(--r-lg); display: grid; min-height: calc(100vh - 48px); overflow: hidden; padding: 64px 0 64px 64px; place-items: center end; position: relative;
 }
-.window { background: var(--surface); border-radius: var(--r-md) 0 0 var(--r-md); box-shadow: 0 30px 60px rgb(10 30 18 / 25%); max-width: 560px; overflow: hidden; width: 100%; }
+.window { background: var(--surface); border-radius: var(--r-md) 0 0 var(--r-md); box-shadow: 0 30px 60px rgb(12 43 81 / 25%); max-width: 560px; overflow: hidden; width: 100%; }
 
-.note { border-radius: var(--r-md); bottom: 56px; box-shadow: 0 18px 40px rgb(10 30 18 / 22%); left: 40px; overflow: hidden; position: absolute; width: min(380px, 68%); }
+.note { border-radius: var(--r-md); bottom: 56px; box-shadow: 0 18px 40px rgb(12 43 81 / 22%); left: 40px; overflow: hidden; position: absolute; width: min(380px, 68%); }
 .note img, .shot { display: block; height: auto; width: 100%; }
 
 @media (prefers-reduced-motion: no-preference) {

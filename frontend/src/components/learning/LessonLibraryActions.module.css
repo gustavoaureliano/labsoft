@@ -1,6 +1,6 @@
 .actions { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; }
 .actions button, .actions select, .actions input { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--primary); cursor: pointer; font-size: 13px; min-height: 42px; padding: 9px 12px; }
-.actions button:not(:disabled):hover { background: var(--primary-light); border-color: var(--primary); box-shadow: 0 3px 9px rgb(31 107 58 / 10%); }
+.actions button:not(:disabled):hover { background: var(--primary-light); border-color: var(--primary); box-shadow: 0 3px 9px rgb(7 90 118 / 10%); }
 .actions button[aria-pressed="true"] { background: var(--primary-light); border-color: var(--primary); color: var(--primary); font-weight: 600; }
 .actions label { color: var(--muted); font-size: 13px; }
 .actions select { margin-left: 8px; }

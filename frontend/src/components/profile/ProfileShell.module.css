@@ -2,7 +2,7 @@
 .sidebar { background: #fff; border-right: 1px solid var(--line); padding: 30px 14px 18px; display: flex; flex-direction: column; min-height: 790px; }
 .brand { height: 58px; padding-left: 14px; display: flex; align-items: flex-start; padding-top: 4px; }
 .navigation { display: flex; flex-direction: column; gap: 10px; }
-.navItem { height: 44px; width: 100%; padding: 0 10px; border: 1px solid var(--line); box-shadow: 0 1px 2px rgb(10 10 10 / 4%); border-radius: var(--r-md); background: #fff; color: var(--ink); display: flex; align-items: center; gap: 12px; text-align: left; font-size: 14px; font-weight: 600; }
+.navItem { height: 44px; width: 100%; padding: 0 10px; border: 1px solid var(--line); box-shadow: 0 1px 2px rgb(12 43 81 / 4%); border-radius: var(--r-md); background: #fff; color: var(--ink); display: flex; align-items: center; gap: 12px; text-align: left; font-size: 14px; font-weight: 600; }
 .navItem svg { width: 19px; height: 19px; flex: none; }
 .navItem:hover { background: var(--accent-soft); }
 .active, .active:hover { background: var(--accent); color: #fff; border-color: var(--accent); }

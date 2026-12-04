@@ -10,7 +10,7 @@
 .search > span::after { background: var(--primary); content: ""; height: 1px; position: absolute; right: -4px; top: 8px; transform: rotate(45deg); width: 5px; }
 .search input { background: transparent; border: 0; color: var(--text); font-size: 13px; min-width: 0; outline: 0; width: 100%; }
 .questionList { display: grid; gap: 10px; }
-.question { align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: 0 2px 5px rgb(10 10 10 / 5%); display: grid; gap: 14px; grid-template-columns: 42px minmax(0, 1fr) auto auto; padding: 15px 16px; }
+.question { align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: 0 2px 5px rgb(12 43 81 / 5%); display: grid; gap: 14px; grid-template-columns: 42px minmax(0, 1fr) auto auto; padding: 15px 16px; }
 .question.highlighted { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary), 0 2px 5px rgb(10 10 10 / 5%); }
 .studentInitial { align-items: center; background: var(--primary-light); border-radius: 50%; color: var(--primary); display: flex; font-size: 12px; height: 42px; justify-content: center; width: 42px; }
 .questionContent { min-width: 0; }
@@ -26,7 +26,7 @@
 .primaryButton { background: var(--primary); color: var(--surface); }
 .primaryButton:hover { background: var(--accent-hover); box-shadow: var(--action-shadow); }
 .secondaryButton, .cancelButton { background: var(--surface); border-color: var(--border); color: var(--text); }
-.secondaryButton:hover, .cancelButton:hover { border-color: var(--primary); box-shadow: 0 3px 9px rgb(31 107 58 / 10%); color: var(--primary); }
+.secondaryButton:hover, .cancelButton:hover { border-color: var(--primary); box-shadow: 0 3px 9px rgb(7 90 118 / 10%); color: var(--primary); }
 .replyForm { display: grid; gap: 8px; margin-top: 14px; }
 .replyForm label { color: var(--muted); font-size: 13px; font-weight: 600; }
 .replyForm textarea { border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text); font: inherit; font-size: 14px; padding: 10px; resize: vertical; }

@@ -18,6 +18,7 @@ from datetime import datetime
 
 from app.database import get_session
 from app.integrations import Integrations, User, get_current_user, get_integrations
+from app.learning.brand import LINE, LOGO_HEIGHT, LOGO_WIDTH, MUTED, NAVY, TEAL, TEAL_SOFT, draw_logo
 from app.learning.dashboard import course_detail
 from app.learning.models import Certificate
 from app.learning.service import lock_course
@@ -73,40 +74,8 @@ def owned_certificate(session: Session, user: User, certificate_id: UUID) -> Cer
     return certificate
 
 
-# AprovaAí palette (frontend/src/app/globals.css)
-INK = colors.HexColor("#0A0A0A")
-MUTED = colors.HexColor("#5D6268")
-LINE = colors.HexColor("#E4E4E4")
-ACCENT = colors.HexColor("#1F6B3A")
-ACCENT_SOFT = colors.HexColor("#E7F1EA")
-ACCENT_SOFT_2 = colors.HexColor("#D5E8DB")
-
-
-def draw_mark(pdf: canvas.Canvas, x: float, y: float, size: float, ink: colors.Color, accent: colors.Color) -> None:
-    """The AprovaAí mark (an A with a check), drawn from the logo's 32-unit SVG with (x, y) at its lower left."""
-    scale = size / 32
-    pdf.saveState()
-    pdf.setLineCap(1)
-    pdf.setLineJoin(1)
-    pdf.setLineWidth(3.4 * scale)
-    for color, points in ((ink, ((5, 27), (16, 5), (27, 27))), (accent, ((10.6, 19.4), (14.2, 23), (21.4, 15.4)))):
-        pdf.setStrokeColor(color)
-        path = pdf.beginPath()
-        for index, (px, py) in enumerate(points):
-            (path.lineTo if index else path.moveTo)(x + px * scale, y + (32 - py) * scale)
-        pdf.drawPath(path, stroke=1, fill=0)
-    pdf.restoreState()
-
-
-def spaced(pdf: canvas.Canvas, x: float, y: float, value: str, font: str, size: float, color: colors.Color, spacing: float = 1.2) -> None:
-    pdf.saveState()
-    text = pdf.beginText(x, y)
-    text.setFont(font, size)
-    text.setCharSpace(spacing)
-    text.setFillColor(color)
-    text.textOut(value)
-    pdf.drawText(text)
-    pdf.restoreState()
+NAVY_DEEP = colors.HexColor("#12365F")
+PENCIL = colors.HexColor("#7CC3DA")
 
 
 def certificate_pdf(certificate: Certificate) -> bytes:
@@ -116,20 +85,22 @@ def certificate_pdf(certificate: Certificate) -> bytes:
     pdf.setTitle("Certificado de conclusão — AprovaAí")
     pdf.setAuthor("AprovaAí")
 
-    # a green band on the right carries the mark large; the text column takes the rest
-    band = 236
-    pdf.setFillColor(ACCENT_SOFT)
+    # a navy band on the right carries the logo's "Aí" large, its pencil stroke in light teal
+    band = 248
+    pdf.setFillColor(NAVY)
     pdf.rect(width - band, 0, band, height, stroke=0, fill=1)
-    draw_mark(pdf, width - band + (band - 168) / 2, height / 2 - 70, 168, ACCENT_SOFT_2, ACCENT)
+    pdf.setFillColor(TEAL)
+    pdf.rect(width - band, 0, 5, height, stroke=0, fill=1)
+    mark_height = 168
+    scale = mark_height / LOGO_HEIGHT
+    mark_left, mark_right = 139.9, LOGO_WIDTH  # the "Aí" glyphs within the logo
+    origin = width - band / 2 - (mark_left + mark_right) / 2 * scale - 8
+    draw_logo(pdf, origin, height / 2 - mark_height / 2, mark_height, NAVY_DEEP, {"A_2", "i_1", "i_2"})
+    draw_logo(pdf, origin, height / 2 - mark_height / 2, mark_height, PENCIL, {"i_3"})
 
     left = 64
     column = width - band - left - 56
-    draw_mark(pdf, left, height - 82, 26, INK, ACCENT)
-    pdf.setFont("Helvetica-Bold", 18)
-    pdf.setFillColor(INK)
-    pdf.drawString(left + 34, height - 75, "Aprova")
-    pdf.setFillColor(ACCENT)
-    pdf.drawString(left + 34 + pdf.stringWidth("Aprova", "Helvetica-Bold", 18), height - 75, "Aí")
+    draw_logo(pdf, left, height - 92, 32)
 
     def block(value: str, top: float, max_height: float, font: str, start_size: int, color: colors.Color) -> float:
         """Draws the text from top down, shrinking it until it fits; returns where it ends."""
@@ -142,15 +113,17 @@ def certificate_pdf(certificate: Certificate) -> bytes:
                 return top - paragraph_height
         return top
 
-    spaced(pdf, left, height - 186, "CERTIFICADO DE CONCLUSÃO", "Helvetica-Bold", 10, ACCENT, 1.6)
+    pdf.setFillColor(TEAL)
+    pdf.setFont("Helvetica-Bold", 14)
+    pdf.drawString(left, height - 156, "Certificado de conclusão")
     pdf.setFillColor(MUTED)
     pdf.setFont("Helvetica", 12)
-    pdf.drawString(left, height - 218, "Registramos que")
-    bottom = block(certificate.student_name, height - 228, 84, "Helvetica-Bold", 36, INK)
+    pdf.drawString(left, height - 196, "Registramos que")
+    bottom = block(certificate.student_name, height - 206, 84, "Helvetica-Bold", 36, NAVY)
     pdf.setFillColor(MUTED)
     pdf.setFont("Helvetica", 12)
     pdf.drawString(left, bottom - 28, "concluiu o curso")
-    block(certificate.course_title, bottom - 38, 58, "Helvetica-Bold", 22, ACCENT)
+    block(certificate.course_title, bottom - 38, 58, "Helvetica-Bold", 22, TEAL)
 
     total_seconds = round(certificate.workload_seconds)
     hours, remaining = divmod(total_seconds, 3600)
@@ -159,31 +132,40 @@ def certificate_pdf(certificate: Certificate) -> bytes:
     if seconds:
         duration += f" {seconds} s"
     details = (
-        ("AULAS NA EMISSÃO", str(certificate.lesson_count)),
-        ("DURAÇÃO DOS VÍDEOS", duration),
-        ("EMITIDO EM", f"{certificate.issued_at:%d/%m/%Y}"),
+        ("Aulas na emissão", str(certificate.lesson_count)),
+        ("Duração dos vídeos", duration),
+        ("Emitido em", f"{certificate.issued_at:%d/%m/%Y}"),
     )
     pdf.setStrokeColor(LINE)
     pdf.setLineWidth(1)
-    pdf.line(left, 178, left + column, 178)
+    pdf.line(left, 182, left + column, 182)
     step = column / 3
     for index, (label, value) in enumerate(details):
         x = left + index * step
-        spaced(pdf, x, 156, label, "Helvetica-Bold", 8, MUTED, 1)
-        pdf.setFillColor(INK)
-        pdf.setFont("Helvetica-Bold", 16)
-        pdf.drawString(x, 135, value)
+        pdf.setFillColor(MUTED)
+        pdf.setFont("Helvetica", 9.5)
+        pdf.drawString(x, 160, label)
+        pdf.setFillColor(NAVY)
+        pdf.setFont("Helvetica-Bold", 17)
+        pdf.drawString(x, 139, value)
 
-    spaced(pdf, left, 100, "CÓDIGO DE VERIFICAÇÃO", "Helvetica-Bold", 8, MUTED, 1)
-    pdf.setFillColor(INK)
-    pdf.setFont("Courier-Bold", 11)
-    pdf.drawString(left, 84, certificate.verification_code)
+    # the verification code sits in a soft teal panel, the one thing a reader copies from the page
+    pdf.setFillColor(TEAL_SOFT)
+    pdf.roundRect(left, 66, column, 50, 8, stroke=0, fill=1)
     pdf.setFillColor(MUTED)
     pdf.setFont("Helvetica", 9)
-    pdf.drawString(left, 69, "Confira a autenticidade em Certificados › Verificar certificado, na AprovaAí.")
+    pdf.drawString(left + 16, 98, "Código de verificação")
+    pdf.setFillColor(NAVY)
+    pdf.setFont("Courier-Bold", 12)
+    pdf.drawString(left + 16, 80, certificate.verification_code)
+    pdf.setFillColor(TEAL)
+    pdf.setFont("Helvetica", 8.5)
+    pdf.drawRightString(left + column - 16, 98, "Confira a autenticidade em")
+    pdf.drawRightString(left + column - 16, 86, "Certificados › Verificar certificado, na AprovaAí.")
+    pdf.setFillColor(MUTED)
     pdf.setFont("Helvetica", 8)
-    pdf.drawString(left, 40, "Este certificado não constitui assinatura digital qualificada.")
-    pdf.drawString(left, 29, "A duração representa os vídeos do curso na emissão, não horas assistidas.")
+    pdf.drawString(left, 42, "Este certificado não constitui assinatura digital qualificada.")
+    pdf.drawString(left, 31, "A duração representa os vídeos do curso na emissão, não horas assistidas.")
     pdf.showPage()
     pdf.save()
     return buffer.getvalue()

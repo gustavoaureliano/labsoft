@@ -1,25 +1,29 @@
 /* AprovaAí landing: the dealt palette and type (start.mjs css, kept as printed), the overrides that keep the
    app's globals.css off this page, and page CSS that sits inside visuals only. */
 :root {
-  --p-bg: #f8f8f8; --p-surface: #eeeeee; --p-ink: #0a0a0a; --p-muted: #6a6a6a;
-  --p-accent: #1f6b3a; --p-accent-ink: #ffffff; --p-action: #1f6b3a; --p-action-ink: #ffffff;
-  --p-inv-bg: #0a0a0a; --p-inv-surface: #171717; --p-inv-ink: #f8f8f8; --p-inv-muted: #939393;
-  --p-inv-accent: #1f6b3a; --p-inv-accent-ink: #ffffff; --p-inv-action: #1f6b3a; --p-inv-action-ink: #ffffff;
-  --font-display: "Host Grotesk", system-ui, sans-serif;
-  --font-text: "Host Grotesk", system-ui, sans-serif;
+  /* the AprovaAí identity: navy from the logo for type, teal for actions, Rubik */
+  --p-bg: #f6f8f9; --p-surface: #e8f0f3; --p-ink: #0c2b51; --p-muted: #5b6b72;
+  --p-accent: #075a76; --p-accent-ink: #ffffff; --p-action: #075a76; --p-action-ink: #ffffff;
+  --p-inv-bg: #0c2b51; --p-inv-surface: #12365f; --p-inv-ink: #f6f8f9; --p-inv-muted: #a9bccb;
+  --p-inv-accent: #7cc3da; --p-inv-accent-ink: #0c2b51; --p-inv-action: #e8f3f6; --p-inv-action-ink: #0c2b51;
+  --font-display: "Rubik", system-ui, sans-serif;
+  --font-text: "Rubik", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --display-weight: 500;
-  --display-tracking: -0.035em;
-  --display-tracking-xl: -0.04em;
+  --display-weight: 600;
+  --display-tracking: -0.025em;
+  --display-tracking-xl: -0.03em;
 }
+
+/* the lit ground behind the screenshots, in the teal of the identity */
+html[data-ground="sky"] { --ground-bg: #cfe3ea; --ground-surface: #e0eef3; --ground-ink: #0c2b51; --ground-muted: #4a5f6a; --ground-accent: #075a76; }
 
 /* the app's globals.css and next/font class sit on html and body for every route; the kit's rules win here */
 html[data-type] { scroll-behavior: auto; }
 html[data-type] body { background: var(--bg); color: var(--ink); font-family: var(--font-text); }
 html[data-type] :where(a, button) { transition: none; }
 
-/* the logo: the provisional mark (option 2) beside the name */
-.nav__logo .aa-mark { width: 24px; height: 24px; flex: none; color: var(--ink); }
+/* the logo: the AprovaAí wordmark (public/aprova-ai-logo.svg) */
+.nav__logo .aa-logo { display: block; height: 30px; width: auto; flex: none; }
 
 /* ---------------------------------------------------------------- hero window (inside the visual) */
 .aa-win { background: #fff; color: #16181a; border-radius: 12px; overflow: hidden; font: 400 14px/1.4 var(--font-text);
@@ -33,11 +37,11 @@ html[data-type] :where(a, button) { transition: none; }
 .aa-main { padding: 16px 18px; padding-right: var(--ly-cut-room, 48px); display: grid; align-content: start; gap: 12px; min-width: 0; }
 .aa-main__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .aa-main__head h4 { font: 600 16px/1.25 var(--font-text); letter-spacing: -0.01em; margin: 0; }
-.aa-btn { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 7px; background: #1f6b3a; color: #fff; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.aa-btn { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 7px; background: #075a76; color: #fff; font-size: 13px; font-weight: 500; white-space: nowrap; }
 .aa-progress { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 13px; color: #5d6268; }
 .aa-progress b { color: #16181a; font-weight: 600; font-variant-numeric: tabular-nums; }
 .aa-bar { height: 6px; border-radius: 99px; background: #eceeed; overflow: hidden; }
-.aa-bar > i { display: block; height: 100%; width: var(--v, 40%); border-radius: inherit; background: #1f6b3a; }
+.aa-bar > i { display: block; height: 100%; width: var(--v, 40%); border-radius: inherit; background: #075a76; }
 .aa-rows { display: grid; border-top: 1px solid rgb(0 0 0 / .07); }
 .aa-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 2px; border-bottom: 1px solid rgb(0 0 0 / .07); font-size: 13px; }
 .aa-row b { display: block; font-weight: 500; color: #16181a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -89,7 +93,7 @@ html[data-type] :where(a, button) { transition: none; }
 .aa-player__play { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgb(255 255 255 / .92); display: grid; place-items: center; box-shadow: 0 6px 20px -8px rgb(0 0 0 / .5); }
 .aa-player__play svg { width: 18px; height: 18px; fill: #0a0a0a; margin-left: 2px; }
 .aa-player__track { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgb(255 255 255 / .55); }
-.aa-player__track i { display: block; height: 100%; width: var(--v); background: #1f6b3a; }
+.aa-player__track i { display: block; height: 100%; width: var(--v); background: #075a76; }
 .aa-player__body { padding: 16px 20px 24px; display: grid; gap: 12px; }
 .aa-player__body h4 { margin: 0; font: 600 18px/1.3 var(--font-text); letter-spacing: -0.01em; }
 .aa-player__body p { margin: 0; color: var(--u-soft); max-width: 60ch; }
@@ -162,8 +166,7 @@ html[data-type] :where(a, button) { transition: none; }
 :is(.aa-plan-visual, .aa-faq-visual)::before, :is(.aa-plan-visual, .aa-faq-visual) > * { grid-area: 1 / 1; }
 :is(.aa-plan-visual, .aa-faq-visual) > * { place-self: center; }
 @media (max-width: 639px) { .aa-faq-visual { min-height: 560px; } }
-.nav__logo .aa-accent { color: var(--accent); }
-@media (max-width: 359px) { .nav__logo .aa-mark { width: 20px; height: 20px; } }
+@media (max-width: 359px) { .nav__logo .aa-logo { height: 26px; } }
 
 /* the hero title wraps the same way before and after the entrance (the entrance splits it into words, and
    a balanced wrap of the words differs from the balanced wrap of the plain text, so a word jumped a line) */

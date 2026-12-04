@@ -3,7 +3,7 @@
   type: software (site-kind software)
   deal: hero collage, nav nav-cards, close close-type, footer footer-columns, rhythm space, buttons tonal,
         mark arc (the provisional logo, option 2 in /brand/logos.html), palette mint-pink-accounts, type host,
-        radius round, ground sage
+        radius round, ground sky (set to the AprovaAí teal in landing.css)
   effect: grain-gradient in the hero frame (the page's one effect); card ground: none dealt, panels take the lit ground
   visuals: real screenshots of the student area (public/images/landing), captured from the running app
   moment: marquee-row (the subjects, last row of #cursos)
@@ -51,19 +51,10 @@ const chev = (
   <svg className="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
 
-function Mark() {
-  return (
-    <svg className="aa-mark" viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M5 27 16 5l11 22" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M10.6 19.4l3.6 3.6 7.2-7.6" fill="none" stroke="var(--accent)" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 const vars = (value: Record<string, string | number>) => value as CSSProperties;
 
 // html attributes, the entrance and moment guards, before the first paint (the kit's head lines)
-const bootScript = `(function(){var h=document.documentElement;h.setAttribute('data-type','software');h.setAttribute('data-radius','round');h.setAttribute('data-ground','sage');h.setAttribute('data-buttons','tonal');h.setAttribute('data-motion','');h.classList.add('m-enter','mo-js');setTimeout(function(){h.classList.add('m-enter-done')},700);setTimeout(function(){h.classList.add('mo-safe')},2500)})();`;
+const bootScript = `(function(){var h=document.documentElement;h.setAttribute('data-type','software');h.setAttribute('data-radius','round');h.setAttribute('data-ground','sky');h.setAttribute('data-buttons','tonal');h.setAttribute('data-motion','');h.classList.add('m-enter','mo-js');setTimeout(function(){h.classList.add('m-enter-done')},700);setTimeout(function(){h.classList.add('mo-safe')},2500)})();`;
 
 export async function Landing() {
   const courses = await loadCourses();
@@ -73,7 +64,7 @@ export async function Landing() {
     <>
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-      <link rel="stylesheet" precedence="kit" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" />
+      <link rel="stylesheet" precedence="kit" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" />
       <link rel="stylesheet" precedence="kit" href="/assets/system.css" />
       <link rel="stylesheet" precedence="kit" href="/assets/ui/cards.css" />
       <link rel="stylesheet" precedence="kit" href="/assets/motion/motion.css" />
@@ -90,7 +81,7 @@ export async function Landing() {
       <header className="nav">
         <div className="wrap nav__bar">
           <a className="skip-link" href="#top">Pular para o conteúdo</a>
-          <a className="nav__logo" href="#top"><Mark /><span>Aprova<span className="aa-accent">Aí</span></span></a>
+          <a className="nav__logo" href="#top"><img className="aa-logo" src="/aprova-ai-logo.svg" alt="AprovaAí" width={185} height={44} /></a>
           <nav className="nav__links" aria-label="Principal">
             <div className="nav__item"><a className="nav__link" href="#aulas">Aulas</a></div>
             <div className="nav__item">
@@ -280,7 +271,7 @@ export async function Landing() {
           <div className="closing__links">
             <div className="grid">
               <div className="span-4 stack-4">
-                <a className="nav__logo" href="#top"><Mark /><span>Aprova<span className="aa-accent">Aí</span></span></a>
+                <a className="nav__logo" href="#top"><img className="aa-logo" src="/aprova-ai-logo.svg" alt="AprovaAí" width={185} height={44} /></a>
                 <p className="footer__lede">Cursos online para o ENEM e os vestibulares.</p>
               </div>
               <div className="span-2 footer__col"><h3>Plataforma</h3><ul><li><a href="#aulas">Aulas</a></li><li><a href="#recursos">Recursos</a></li></ul></div>
