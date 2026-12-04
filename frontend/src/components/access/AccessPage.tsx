@@ -8,6 +8,7 @@ import {
 } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { useRouter } from "next/navigation";
 import { demoAccountKey, roleHome, teacherApplicationKey, type DemoAccount, type TeacherApplication } from "@/data/demoAccount";
 import { initialProfile } from "@/data/profile";
@@ -167,7 +168,7 @@ export function AccessPage({ mode }: { mode: Mode }) {
   return (
     <main className={styles.page}>
       <section className={styles.card} aria-labelledby="access-title">
-        <Link className={styles.logo} href="/" aria-label="AprovaAí, voltar ao início"><Image src="/aprova-ai-logo.svg" alt="AprovaAí" width={280} height={70} priority /></Link>
+        <Link className={styles.logo} href="/" aria-label="AprovaAí, voltar ao início"><BrandLogo /></Link>
         <h1 id="access-title">{copy[mode].title}</h1>
         <p className={styles.description}>{mode === "recover" && isApiConfigured ? resetToken ? "Escolha uma nova senha para sua conta." : "Informe seu e-mail para receber as instruções de recuperação." : copy[mode].description}</p>
         <form className={styles.form} method="post" onSubmit={submit}>

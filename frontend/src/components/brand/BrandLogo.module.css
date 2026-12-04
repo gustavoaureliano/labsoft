@@ -1,0 +1,15 @@
+.logo {
+  align-items: center;
+  color: #0a0a0a;
+  display: inline-flex;
+  font-size: 26px;
+  font-weight: 500;
+  gap: 0.3em;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mark { flex: none; height: 1.25em; width: 1.25em; }
+.name { display: inline-block; }
+.accent { color: #1f6b3a; }

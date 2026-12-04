@@ -4,7 +4,7 @@
   margin: 0 10px 36px;
 }
 
-.image { height: auto; width: 161px; }
+.image { font-size: 27px; }
 
 @media (max-width: 900px) {
   .logo { margin: 0; }

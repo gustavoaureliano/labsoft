@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AprovaAí: três opções de logo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f8f8f8; color: #0a0a0a; font: 16px/1.6 "Host Grotesk", system-ui, sans-serif; }
+  main { width: min(100% - 48px, 1200px); margin: 0 auto; padding: 64px 0 96px; }
+  h1 { font-size: 40px; font-weight: 500; letter-spacing: -0.03em; margin: 0 0 8px; }
+  h2 { font-size: 26px; font-weight: 500; letter-spacing: -0.02em; margin: 0 0 4px; }
+  .lead { color: #6a6a6a; max-width: 62ch; margin: 0 0 48px; }
+  .option { border-top: 1px solid rgb(10 10 10 / 12%); padding: 40px 0; display: grid; gap: 24px; }
+  .option p { margin: 0; max-width: 64ch; }
+  .row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .tile { border-radius: 16px; min-height: 168px; display: grid; place-items: center; padding: 24px; border: 1px solid rgb(10 10 10 / 8%); }
+  .tile--light { background: #fff; }
+  .tile--dark { background: #0a0a0a; border-color: #0a0a0a; }
+  .tile--dark svg rect { display: none; }
+  .tile svg { width: 100%; max-width: 300px; height: auto; }
+  .sizes { display: flex; align-items: center; gap: 20px; }
+  .sizes .s32 svg { width: auto; height: 32px; }
+  .sizes .s16 svg { width: 16px; height: 16px; }
+  .sizes .s48 svg { width: 48px; height: 48px; }
+  .label { font-size: 13px; color: #6a6a6a; }
+  @media (max-width: 900px) { .row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Três opções de logo para a AprovaAí</h1>
+  <p class="lead">O nome fica o mesmo. Cada opção tem a versão completa, o símbolo sozinho (favicon e ícone do app) e a versão sobre fundo escuro. A opção 1 foi a escolhida e já está aplicada no site; as outras duas ficam aqui como registro. O texto dos arquivos SVG usa a fonte Host Grotesk e precisa ser convertido em curvas num editor vetorial antes do uso definitivo.</p>
+
+  <section class="option" data-n="1">
+    <div><h2>Opção 1: o “A” aprovado</h2>
+    <p>O símbolo é a letra A desenhada em traço, com a barra do meio trocada por um sinal de certo em verde. Lê como a inicial do nome e como “aprovado” ao mesmo tempo.</p></div>
+  </section>
+
+  <section class="option" data-n="2">
+    <div><h2>Opção 2: a curva de progresso</h2>
+    <p>Uma curva que sai de um ponto pequeno e sobe até um ponto maior: o caminho entre a primeira aula e a vaga. Conversa com a barra de progresso que o aluno vê em cada curso.</p></div>
+  </section>
+
+  <section class="option" data-n="3">
+    <div><h2>Opção 3: o marcador de página</h2>
+    <p>Um marcador de livro em verde com uma seta para cima recortada. Lembra estudo e “continuar de onde parou”, e funciona bem como ícone quadrado de app.</p></div>
+  </section>
+</main>
+<script>
+  const load = async (file) => (await fetch(file)).text();
+  for (const option of document.querySelectorAll('.option')) {
+    const n = option.dataset.n;
+    Promise.all([load(`logo-opcao-${n}.svg`), load(`logo-opcao-${n}-escuro.svg`), load(`logo-opcao-${n}-simbolo.svg`)]).then(([full, dark, symbol]) => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.innerHTML = `
+        <div class="tile tile--light">${full}</div>
+        <div class="tile tile--dark">${dark}</div>
+        <div class="tile tile--light"><div class="sizes"><span class="s48">${symbol}</span><span class="s32">${symbol}</span><span class="s16">${symbol}</span></div></div>
+        <div class="tile tile--light"><div class="sizes"><span class="s32">${full}</span></div></div>`;
+      option.append(row);
+      const note = document.createElement('p');
+      note.className = 'label';
+      note.textContent = 'Fundo claro · fundo escuro · símbolo em 48, 32 e 16 px · logo completo com 32 px de altura';
+      option.append(note);
+    });
+  }
+</script>
+</body>
+</html>

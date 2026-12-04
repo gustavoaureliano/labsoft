@@ -1,7 +1,7 @@
 .page { align-items: center; display: flex; justify-content: center; min-height: 100vh; padding: 24px; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 12px 32px rgb(32 52 60 / 5%); display: grid; gap: 16px; max-width: 460px; padding: 32px; width: 100%; }
 .logo { justify-self: center; }
-.logo img { height: auto; width: 161px; }
+.logo { font-size: 27px; }
 .card h1 { color: var(--primary); font-size: 26px; margin: 0; text-align: center; }
 .description { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0; text-align: center; }
 .form { display: grid; gap: 14px; }
