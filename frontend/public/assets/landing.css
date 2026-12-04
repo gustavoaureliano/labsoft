@@ -174,10 +174,6 @@ html[data-type] :where(a, button) { transition: none; }
 /* the hero window runs past the frame's right and bottom edges, the home page filling it from the top */
 .hero__art > .ly-piece--main.aa-win { bottom: calc(-1 * var(--ly-cut)); display: flex; flex-direction: column; }
 .aa-win__shot { display: block; flex: 1 1 0; min-height: 0; width: 100%; object-fit: cover; object-position: left top; }
-.aa-card--shot { padding: 0; overflow: hidden; }
-.aa-card--shot img { display: block; width: 100%; height: auto; }
-.hero__art > .ly-piece--note.aa-card--shot { left: calc(var(--s-8) + var(--s-4)); width: 230px; }
-@media (max-width: 1023px) { .hero__art > .ly-piece--note.aa-card--shot { left: calc(var(--s-6) + var(--s-4)); } }
 .aa-browser { display: flex; flex-direction: column; margin-top: var(--s-7); overflow: hidden; background: #f8f8f8; padding-top: 18px; border-radius: var(--r-lg);
               box-shadow: 0 0 0 1px rgb(0 0 0 / .07), 0 24px 60px -28px rgb(0 0 0 / .35); }
 .aa-browser__img { display: block; flex: 1 1 0; min-height: 0; width: 100%; object-fit: cover; object-position: left top; }

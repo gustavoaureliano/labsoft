@@ -136,10 +136,7 @@ export async function Landing() {
             <div className="hero__art span-6 start-7" data-fx="grain-gradient" data-fx-seed="7">
               <div className="ly-piece ly-piece--main aa-win">
                 
-                <img className="aa-win__shot" src="/images/landing/inicio.webp" alt="A página inicial da área do aluno: a próxima aula esperando, com o progresso do curso, e os cursos em destaque" />
-              </div>
-              <div className="ly-piece ly-piece--note aa-card aa-card--shot">
-                <img src="/images/landing/curso-card.webp" alt="O cartão de um curso em Meus cursos: História do Brasil em perspectiva, em andamento, com 15% de progresso" />
+                <img className="aa-win__shot" src="/images/landing/inicio.webp" alt="A página inicial da área do aluno: a próxima aula esperando, com o progresso do curso, e os cursos recomendados" />
               </div>
             </div>
           </div></div>

@@ -193,7 +193,7 @@ export function AccessPage({ mode }: { mode: Mode }) {
         <div className={styles.window}>
           <Image className={styles.shot} src="/images/landing/meus.webp" alt="" width={1280} height={800} sizes="560px" priority />
         </div>
-        <div className={styles.note}><Image src="/images/landing/curso-card.webp" alt="" width={417} height={431} sizes="220px" /></div>
+        <div className={styles.note}><Image src="/images/landing/duvida.webp" alt="" width={688} height={326} sizes="380px" /></div>
       </aside>
     </main>
   );
