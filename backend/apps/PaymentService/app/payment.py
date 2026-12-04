@@ -19,7 +19,8 @@ logger = logging.getLogger("payment")
 
 PSP_URL = os.getenv("PSP_URL", "http://localhost:8007")
 ACCESS_URL = os.getenv("ACCESS_URL", "http://localhost:8001")
-SELF_URL = os.getenv("PAYMENT_SELF_URL", "http://localhost:8004")  # where the PSP sends webhooks
+# where the PSP sends webhooks; Render sets RENDER_EXTERNAL_URL on its own
+SELF_URL = os.getenv("PAYMENT_SELF_URL") or os.getenv("RENDER_EXTERNAL_URL", "http://localhost:8004")
 RECONCILE_INTERVAL_S = float(os.getenv("RECONCILE_INTERVAL_S", "2"))
 RECONCILE_MIN_AGE_S = float(os.getenv("RECONCILE_MIN_AGE_S", "5"))  # give the webhook a chance first
 

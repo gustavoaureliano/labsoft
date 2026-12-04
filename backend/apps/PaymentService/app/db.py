@@ -9,8 +9,11 @@ from sqlalchemy.orm import DeclarativeBase, Session
 
 SCHEMA = "payment"
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./dev.db")
+# hosts such as Render hand out postgres:// or postgresql://, which SQLAlchemy would open with psycopg2
+if DATABASE_URL.startswith(("postgres://", "postgresql://")):
+    DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL.split("://", 1)[1]
 
-engine = create_engine(DATABASE_URL)
+engine = create_engine(DATABASE_URL, pool_pre_ping=True)  # a managed database may drop idle connections
 IS_SQLITE = engine.dialect.name == "sqlite"
 if IS_SQLITE:  # sqlite has no schemas
     engine = engine.execution_options(schema_translate_map={SCHEMA: None})

@@ -28,6 +28,34 @@ uv run python demo/subir_local.py
 
 Use uma forma por vez: as duas ocupam as mesmas portas.
 
+## Publicar no Render
+
+O [`render.yaml`](../../render.yaml), na raiz do repositório, cria os quatro serviços (via Docker) e um PostgreSQL, todos no plano gratuito.
+
+1. Envie a branch `branch_joao` para o GitHub.
+2. No [painel do Render](https://dashboard.render.com), escolha **New > Blueprint**, conecte o repositório e selecione a branch `branch_joao`.
+3. Confirme em **Apply** e aguarde os serviços ficarem *Live*.
+4. Teste com as URLs que o painel mostrar (os nomes podem ganhar um sufixo). Dentro de `backend/`:
+
+```bash
+PAYMENT_URL=https://aprovaai-pagamentos.onrender.com \
+ACCESS_URL=https://aprovaai-acesso.onrender.com \
+CONTENT_URL=https://aprovaai-conteudo-mock.onrender.com \
+PSP_URL=https://aprovaai-psp-mock.onrender.com \
+uv run python demo/cenario.py
+```
+
+Para usar o frontend local com os serviços publicados, defina `PAYMENT_URL`, `ACCESS_URL` e `CONTENT_URL` ao executá-lo.
+
+Limites do plano gratuito:
+
+- o serviço dorme após 15 minutos sem requisições e leva cerca de um minuto para acordar; nesse intervalo as chamadas entre serviços podem falhar (502/503) e a reconciliação fica parada enquanto o Pagamentos dorme. Rode o cenário (ele espera todos acordarem) antes de uma demonstração;
+- o PSP mock guarda as cobranças em memória: se reiniciar, um pagamento ainda `pending` fica sem desfecho;
+- as 750 horas mensais são divididas entre todos os serviços do workspace;
+- o PostgreSQL expira 30 dias após a criação, e só é permitido um banco gratuito por workspace.
+
+> **Atenção:** no Render as URLs são públicas e não há autenticação (ver limitações abaixo). Qualquer pessoa com o endereço pode consultar e alterar dados, aprovar pagamentos e usar as rotas `/admin`. Use apenas dados fictícios.
+
 ## Cenário de negócio
 
 Testa os serviços direto pela API, sem o frontend:
@@ -57,11 +85,11 @@ uv run python demo/cenario.py --auto   # roda tudo e sai com erro se algo falhar
 
 ## Configuração
 
-`DATABASE_URL`, `PSP_URL`, `PAYMENT_URL`, `ACCESS_URL`, `PAYMENT_SELF_URL` (destino dos webhooks), `PSP_SETTLE_DELAY_S` (2), `RECONCILE_INTERVAL_S` (2), `RECONCILE_MIN_AGE_S` (5), `BILLING_PERIOD_DAYS` (30). Sem variáveis, os serviços apontam para `localhost` nas portas acima.
+`DATABASE_URL`, `PSP_URL`, `PAYMENT_URL`, `ACCESS_URL`, `PAYMENT_SELF_URL` (destino dos webhooks; no Render usa `RENDER_EXTERNAL_URL`), `PSP_SETTLE_DELAY_S` (2), `RECONCILE_INTERVAL_S` (2), `RECONCILE_MIN_AGE_S` (5), `BILLING_PERIOD_DAYS` (30). Sem variáveis, os serviços apontam para `localhost` nas portas acima.
 
 ## Limitações conhecidas
 
-Protótipo para uso local. Ainda faltam:
+Protótipo de demonstração. Ainda faltam:
 
 - autenticação: o `user_id` vem da requisição e as rotas internas (eventos, cobrança, reconciliação, `/admin`) são abertas;
 - assinatura do webhook: qualquer cliente pode declarar um pagamento aprovado;

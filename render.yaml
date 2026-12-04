@@ -1,0 +1,73 @@
+# Blueprint do Render: serviços de Pagamentos e de Acesso + mocks do PSP e do conteúdo.
+# Passo a passo em backend/apps/README.md ("Publicar no Render").
+# Todos são web services porque, no plano free, um serviço não recebe tráfego pela rede privada:
+# eles conversam pelas URLs públicas.
+
+databases:
+  - name: aprovaai-db # um único Postgres; cada serviço usa o próprio schema
+    plan: free # expira 30 dias após a criação
+    region: virginia
+    databaseName: aprovaai
+    user: aprovaai
+    ipAllowList: [] # só acessível de dentro do Render
+
+services:
+  - type: web
+    name: aprovaai-pagamentos
+    runtime: docker
+    plan: free
+    region: virginia
+    rootDir: backend/apps/PaymentService
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: { name: aprovaai-db, property: connectionString }
+      - key: PSP_URL
+        fromService: { type: web, name: aprovaai-psp-mock, envVarKey: RENDER_EXTERNAL_URL }
+      - key: ACCESS_URL
+        fromService: { type: web, name: aprovaai-acesso, envVarKey: RENDER_EXTERNAL_URL }
+      - key: RECONCILE_MIN_AGE_S # maior que o atraso do PSP, para o webhook chegar primeiro
+        value: "8"
+
+  - type: web
+    name: aprovaai-acesso
+    runtime: docker
+    plan: free
+    region: virginia
+    rootDir: backend/apps/AccessService
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: { name: aprovaai-db, property: connectionString }
+      - key: PAYMENT_URL
+        fromService: { type: web, name: aprovaai-pagamentos, envVarKey: RENDER_EXTERNAL_URL }
+
+  - type: web
+    name: aprovaai-conteudo-mock
+    runtime: docker
+    plan: free
+    region: virginia
+    rootDir: backend/apps/ContentMockService
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: ACCESS_URL
+        fromService: { type: web, name: aprovaai-acesso, envVarKey: RENDER_EXTERNAL_URL }
+
+  - type: web
+    name: aprovaai-psp-mock
+    runtime: docker
+    plan: free
+    region: virginia
+    rootDir: backend/apps/MockPSPService
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: PSP_SETTLE_DELAY_S # folga para a latência entre a sua máquina e o Render
+        value: "4"

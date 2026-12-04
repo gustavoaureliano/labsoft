@@ -10,4 +10,5 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY app ./app
 
 ENV PATH="/srv/.venv/bin:$PATH"
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# the host may choose the port through $PORT (Render does); 8000 otherwise
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

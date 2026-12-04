@@ -102,6 +102,20 @@ def wait_for(what: str, probe, timeout: float = 30):
     fail(f"tempo esgotado aguardando {what}")
 
 
+def wake(name: str, url: str, timeout: float = 120) -> None:
+    """Wait for the health check: a sleeping hosted service (Render free plan) takes about a minute."""
+    start = time.time()
+    while True:
+        try:
+            if http.get(f"{url}/api/health").status_code == 200:
+                return
+        except httpx.HTTPError:
+            pass
+        if time.time() - start > timeout:
+            fail(f"serviço '{name}' não responde em {url}. Suba os serviços antes (backend/apps/README.md).")
+        time.sleep(2)
+
+
 def buy(user: int, item: int, method: str, key: str, plan: str = "one_time", **kwargs) -> dict:
     body = {"user_id": user, "item_id": item, "amount": PRECO[item], "method": method, "plan": plan}
     return call("POST", PAYMENT, "/api/checkout", key=key, json=body, **kwargs)
@@ -164,10 +178,7 @@ def main() -> None:
     print(paint("1;36", "\nAprovaAí — serviços de Pagamentos e de Acesso"))
     print(f"Personagem: Ana, aluna nova (user_id = {user}). Nenhum pagamento real: o PSP é um mock.\n")
     for name, url in SERVICES.items():
-        try:
-            call("GET", url, "/api/health", show=False)
-        except httpx.HTTPError:
-            fail(f"serviço '{name}' não responde em {url}. Suba os serviços antes (backend/apps/README.md).")
+        wake(name, url)
         print(paint("32", f"  ✔ {name:<12} no ar em {url}"))
     call("POST", PSP, "/admin/reset-controls", show=False)
 
